@@ -10,6 +10,7 @@ import { cn } from '@nabd/ui-web';
 import type { Locale } from '@/lib/i18n';
 import { demoDoctors, demoOrganizations } from '@/lib/demo-data';
 import { addDays, dayName, formatDate, formatMoney, formatTime } from '@/lib/format';
+import { DoctorPhoto } from '@/components/site/doctor-photo';
 
 const steps = [
   { ar: 'الطبيب', en: 'Doctor' },
@@ -129,8 +130,8 @@ export function BookingFlow({
         ))}
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_300px]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5">
           {step === 0 && (
             <div>
               <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'اختر الطبيب' : 'Choose a doctor'}</h2>
@@ -146,10 +147,15 @@ export function BookingFlow({
                       doctorId === item.id ? 'border-navy-800 bg-blue-50/50 ring-1 ring-navy-800' : 'border-slate-200 hover:border-blue-300',
                     )}
                   >
-                    <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-extrabold text-navy-800', item.accent)}>{item.name.replace('د. ', '').charAt(0)}</span>
+                    <DoctorPhoto
+                      doctor={item}
+                      locale={locale}
+                      className="h-11 w-11 shrink-0 rounded-xl"
+                      sizes="44px"
+                    />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-navy-900">{item.name}</p>
-                      <p className="text-[10px] text-blue-600">{item.specialty}</p>
+                      <p className="truncate text-xs font-bold text-navy-900">{locale === 'ar' ? item.name : item.nameEn}</p>
+                      <p className="text-[10px] text-blue-600">{locale === 'ar' ? item.specialty : item.specialtyEn}</p>
                       <p className="mt-0.5 truncate text-[9px] text-slate-400">{item.organization} · {item.city}</p>
                     </div>
                     <div className="text-end">
@@ -239,10 +245,10 @@ export function BookingFlow({
               <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'راجع وأكد' : 'Review and confirm'}</h2>
               <div className="mt-4 rounded-xl bg-slate-50 p-4">
                 <div className="flex items-center gap-3">
-                  <span className={cn('flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br text-base font-extrabold text-navy-800', doctor.accent)}>{doctor.name.replace('د. ', '').charAt(0)}</span>
+                  <DoctorPhoto doctor={doctor} locale={locale} className="h-12 w-12 rounded-xl" sizes="48px" />
                   <div>
-                    <p className="text-xs font-bold text-navy-900">{doctor.name}</p>
-                    <p className="text-[10px] text-blue-600">{doctor.specialty} · {doctor.organization}</p>
+                    <p className="text-xs font-bold text-navy-900">{locale === 'ar' ? doctor.name : doctor.nameEn}</p>
+                    <p className="text-[10px] text-blue-600">{locale === 'ar' ? doctor.specialty : doctor.specialtyEn} · {doctor.organization}</p>
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-[10px]">
@@ -308,7 +314,7 @@ export function BookingFlow({
           </div>
         </div>
 
-        <aside className="space-y-3">
+        <aside className="min-w-0 space-y-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <h3 className="text-xs font-bold text-navy-900">{locale === 'ar' ? 'ملخص الحجز' : 'Booking summary'}</h3>
             <div className="mt-3 grid gap-2.5 text-[10px]">

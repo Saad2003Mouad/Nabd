@@ -2,11 +2,11 @@ import { colors as tokenColors, radii, spacing } from '@nabd/design-tokens';
 
 export const colors = {
   ...tokenColors,
-  canvas: '#F4F8FB',
-  card: '#FFFFFF',
-  ink: '#172B3A',
-  soft: '#F1F6FA',
-  line: '#E4ECF2',
+  canvas: tokenColors.background,
+  card: tokenColors.surface,
+  ink: tokenColors.text,
+  soft: '#FAF8F3',
+  line: tokenColors.border,
 } as const;
 
 export const radius = radii;
@@ -14,14 +14,14 @@ export const space = spacing;
 
 export const shadow = {
   card: {
-    shadowColor: '#163B5C',
+    shadowColor: '#162C34',
     shadowOpacity: 0.06,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 2,
   },
   floating: {
-    shadowColor: '#163B5C',
+    shadowColor: '#162C34',
     shadowOpacity: 0.16,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 10 },

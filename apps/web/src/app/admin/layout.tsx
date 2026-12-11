@@ -1,32 +1,29 @@
 import Link from 'next/link';
-import {
-  LayoutDashboard, Building2, Stethoscope, Users, BadgeCheck, CreditCard, Megaphone,
-  LifeBuoy, ScrollText, Settings, Shield, Info, ServerCog,
-} from 'lucide-react';
+import { Info } from 'lucide-react';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { getPortalUser } from '@/lib/session';
-import { PortalShell } from '@/components/portal/portal-shell';
+import { PortalShell, type PortalNavItem } from '@/components/portal/portal-shell';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const t = getDictionary(locale);
   const user = await getPortalUser();
 
-  const nav = [
-    { href: '/admin', label: t.admin.dashboard, icon: LayoutDashboard },
-    { href: '/admin/verification', label: t.admin.verificationQueue, icon: BadgeCheck },
-    { href: '/admin/organizations', label: t.admin.organizations, icon: Building2 },
-    { href: '/admin/doctors', label: t.admin.doctors, icon: Stethoscope },
-    { href: '/admin/users', label: t.admin.users, icon: Users },
-    { href: '/admin/subscriptions', label: t.admin.subscriptions, icon: CreditCard },
-    { href: '/admin/ads', label: t.admin.ads, icon: Megaphone },
-    { href: '/admin/support', label: t.admin.support, icon: LifeBuoy },
-    { href: '/admin/audit', label: t.admin.audit, icon: ScrollText },
+  const nav: PortalNavItem[] = [
+    { href: '/admin', label: t.admin.dashboard, icon: 'layout-dashboard' },
+    { href: '/admin/verification', label: t.admin.verificationQueue, icon: 'badge-check' },
+    { href: '/admin/organizations', label: t.admin.organizations, icon: 'building-2' },
+    { href: '/admin/doctors', label: t.admin.doctors, icon: 'stethoscope' },
+    { href: '/admin/users', label: t.admin.users, icon: 'users' },
+    { href: '/admin/subscriptions', label: t.admin.subscriptions, icon: 'credit-card' },
+    { href: '/admin/ads', label: t.admin.ads, icon: 'megaphone' },
+    { href: '/admin/support', label: t.admin.support, icon: 'life-buoy' },
+    { href: '/admin/audit', label: t.admin.audit, icon: 'scroll-text' },
   ];
 
-  const secondaryNav = [
-    { href: '/admin/settings', label: t.admin.settings, icon: Settings },
-    { href: '/admin/security', label: locale === 'ar' ? 'الأمان والامتثال' : 'Security & compliance', icon: Shield },
+  const secondaryNav: PortalNavItem[] = [
+    { href: '/admin/settings', label: t.admin.settings, icon: 'settings' },
+    { href: '/admin/security', label: locale === 'ar' ? 'الأمان والامتثال' : 'Security & compliance', icon: 'shield' },
   ];
 
   const name = user?.name || (locale === 'ar' ? 'سالم الإداري' : 'Salem Alidari');

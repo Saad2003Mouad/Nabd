@@ -9,6 +9,7 @@
     "packages/*"
   ],
   "scripts": {
+    "postinstall": "npm run db:generate",
     "dev": "concurrently -k -n API,WEB -c cyan,blue \"npm run dev -w @nabd/api\" \"npm run dev -w @nabd/web\"",
     "dev:web": "npm run dev -w @nabd/web",
     "dev:api": "npm run dev -w @nabd/api",

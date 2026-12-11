@@ -1,9 +1,9 @@
 /**
  * NABD design tokens.
  *
- * Single source of truth for web and mobile. Colors are intentionally calm:
- * navy and medical blue carry the interface, red is reserved for accents and
- * critical states. No decorative gradients.
+ * Shared semantic tokens for NABD web and mobile. Deep navy and medical blue
+ * establish trust; warm coral adds a recognizable human accent. Error red is
+ * reserved for validation and destructive states.
  */
 
 export const colors = {
@@ -11,13 +11,15 @@ export const colors = {
   blue: '#2878A8',
   blueSoft: '#69A9CE',
   blueMist: '#EAF3F9',
+  coral: '#FF8B7B',
+  coralMist: '#FFE4DE',
   red: '#D65B64',
   redMist: '#FBECEE',
-  background: '#F6F9FC',
+  background: '#F5F4EF',
   surface: '#FFFFFF',
-  text: '#172B3A',
-  textMuted: '#657889',
-  border: '#E2EAF0',
+  text: '#162C34',
+  textMuted: '#5E726B',
+  border: '#E4E8E3',
   success: '#2F8A70',
   warning: '#C58A35',
   error: '#C94B55',
@@ -72,6 +74,24 @@ export const colorScale = {
     800: '#334757',
     900: '#172B3A',
   },
+  coral: {
+    100: '#FFE4DE',
+    200: '#FFC9BF',
+    300: '#FFB3A7',
+    400: '#FF8B7B',
+    500: '#FF6B6B',
+    600: '#E85555',
+  },
+  sand: {
+    50: '#FAF8F3',
+    100: '#F3EFE5',
+    200: '#E9E2D2',
+    300: '#D9CFB8',
+    400: '#BFB093',
+    500: '#9E8D6D',
+    600: '#7D6D51',
+    700: '#60533E',
+  },
 } as const;
 
 export const fonts = {
@@ -107,9 +127,9 @@ export const spacing = {
 
 export const shadows = {
   xs: '0 1px 2px rgba(23, 43, 58, 0.04)',
-  sm: '0 2px 8px rgba(23, 43, 58, 0.05)',
-  md: '0 8px 24px rgba(23, 43, 58, 0.07)',
-  lg: '0 18px 50px rgba(23, 43, 58, 0.10)',
+  sm: '0 1px 2px rgba(22, 44, 52, 0.04), 0 12px 32px -18px rgba(22, 44, 52, 0.18)',
+  md: '0 24px 70px -24px rgba(16, 44, 69, 0.28)',
+  lg: '0 30px 80px -30px rgba(16, 44, 69, 0.35)',
 } as const;
 
 export const breakpoints = {

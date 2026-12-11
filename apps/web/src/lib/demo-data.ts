@@ -40,6 +40,8 @@ export type DemoDoctor = {
   bio: string;
   services: string[];
   accent: string;
+  photo: string;
+  photoPosition?: string;
   sponsored?: boolean;
 };
 
@@ -178,6 +180,8 @@ export const demoDoctors: DemoDoctor[] = [
     bio: 'استشارية طب أسرة بخبرة 12 عامًا في الرعاية الوقائية وإدارة الأمراض المزمنة وصحة المرأة.',
     services: ['استشارة طب أسرة', 'متابعة أمراض مزمنة', 'فحص شامل'],
     accent: 'from-blue-100 to-blue-50',
+    photo: '/images/doctors/sara.jpg',
+    photoPosition: 'center 20%',
   },
   {
     id: 'doc_ahmed',
@@ -200,6 +204,8 @@ export const demoDoctors: DemoDoctor[] = [
     bio: 'استشاري قلب وأوعية دموية، متخصص في ارتفاع ضغط الدم وقصور القلب والوقاية القلبية.',
     services: ['استشارة قلب', 'تخطيط القلب', 'متابعة ضغط الدم'],
     accent: 'from-red-50 to-slate-50',
+    photo: '/images/doctors/ahmed.jpg',
+    photoPosition: 'center 18%',
     sponsored: true,
   },
   {
@@ -223,6 +229,8 @@ export const demoDoctors: DemoDoctor[] = [
     bio: 'أخصائية طب أطفال وحديثي الولادة، متابعة النمو والتطعيمات والأمراض التنفسية.',
     services: ['استشارة أطفال', 'متابعة نمو', 'تطعيمات'],
     accent: 'from-blue-50 to-slate-50',
+    photo: '/images/doctors/mariam.jpg',
+    photoPosition: 'center 16%',
   },
   {
     id: 'doc_khalid',
@@ -245,6 +253,8 @@ export const demoDoctors: DemoDoctor[] = [
     bio: 'استشاري جراحة عامة وجراحة المناظير، خبرة واسعة في جراحات البطن والفتق.',
     services: ['استشارة جراحة', 'جراحة مناظير', 'متابعة ما بعد العملية'],
     accent: 'from-slate-100 to-slate-50',
+    photo: '/images/doctors/khalid.jpg',
+    photoPosition: 'center 22%',
   },
   {
     id: 'doc_noor',
@@ -267,6 +277,8 @@ export const demoDoctors: DemoDoctor[] = [
     bio: 'أخصائية نفسية سريرية، تقديم دعم للقلق والاكتئاب والضغوط الحياتية بخصوصية تامة.',
     services: ['استشارة نفسية', 'جلسات متابعة', 'دعم القلق'],
     accent: 'from-blue-100 to-blue-50',
+    photo: '/images/doctors/noor.jpg',
+    photoPosition: 'center 24%',
   },
   {
     id: 'doc_lina',
@@ -289,6 +301,8 @@ export const demoDoctors: DemoDoctor[] = [
     bio: 'أخصائية أمراض جلدية وتجميل طبي، علاج حب الشباب والأكزيما والتصبغات.',
     services: ['استشارة جلدية', 'علاج حب الشباب', 'فحص شامات'],
     accent: 'from-blue-50 to-slate-50',
+    photo: '/images/doctors/lina.jpg',
+    photoPosition: 'center 18%',
   },
   {
     id: 'doc_yousef',
@@ -311,6 +325,8 @@ export const demoDoctors: DemoDoctor[] = [
     bio: 'استشاري باطنة، متابعة السكري وضغط الدم وأمراض الجهاز الهضمي.',
     services: ['استشارة باطنة', 'متابعة سكري', 'فحص عام'],
     accent: 'from-slate-100 to-slate-50',
+    photo: '/images/doctors/yousef.jpg',
+    photoPosition: 'center 20%',
   },
   {
     id: 'doc_huda',
@@ -333,6 +349,8 @@ export const demoDoctors: DemoDoctor[] = [
     bio: 'استشارية نساء وولادة، رعاية الحمل والولادة وصحة المرأة.',
     services: ['استشارة نساء', 'متابعة حمل', 'سونار'],
     accent: 'from-blue-100 to-blue-50',
+    photo: '/images/doctors/huda.jpg',
+    photoPosition: 'center 22%',
   },
 ];
 

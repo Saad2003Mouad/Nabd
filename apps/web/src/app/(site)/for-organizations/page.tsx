@@ -93,7 +93,7 @@ export default async function ForOrganizationsPage() {
 
       <section className="mx-auto max-w-7xl px-6 py-14">
         <div className="text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">{locale === 'ar' ? 'كل ما تحتاجه' : 'Everything you need'}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{locale === 'ar' ? 'كل ما تحتاجه' : 'Everything you need'}</p>
           <h2 className="mt-2 text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'نظام واحد… بدل خمسة أنظمة' : 'One system instead of five'}</h2>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

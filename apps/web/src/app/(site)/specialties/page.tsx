@@ -16,7 +16,7 @@ export default async function SpecialtiesPage() {
     <>
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-6 py-12">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">{locale === 'ar' ? 'التخصصات الطبية' : 'Medical specialties'}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{locale === 'ar' ? 'التخصصات الطبية' : 'Medical specialties'}</p>
           <h1 className="mt-2 text-3xl font-extrabold text-navy-900">{locale === 'ar' ? 'كل تخصص… في مكان واحد' : 'Every specialty, one place'}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-500">
             {locale === 'ar'

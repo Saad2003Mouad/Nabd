@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
   },
   async rewrites() {
+    // On Vercel, the platform-level rewrite in vercel.json sends /api/* to the
+    // API service. Only proxy locally, where both apps run on separate ports.
+    if (process.env.VERCEL) return [];
     const apiUrl = process.env.NABD_API_URL || 'http://localhost:4000';
     return [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*` }];
   },

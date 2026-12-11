@@ -1,12 +1,9 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import {
-  LayoutDashboard, CalendarDays, FileHeart, ShieldCheck, MessagesSquare, UserRound,
-  CalendarPlus, Stethoscope, Info,
-} from 'lucide-react';
+import { Info } from 'lucide-react';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { getPortalUser } from '@/lib/session';
-import { PortalShell } from '@/components/portal/portal-shell';
+import { PortalShell, type PortalNavItem } from '@/components/portal/portal-shell';
 import { patientProfile } from '@/lib/demo-data';
 
 export default async function PatientLayout({ children }: { children: React.ReactNode }) {
@@ -14,18 +11,18 @@ export default async function PatientLayout({ children }: { children: React.Reac
   const t = getDictionary(locale);
   const user = await getPortalUser();
 
-  const nav = [
-    { href: '/patient', label: t.patient.home, icon: LayoutDashboard },
-    { href: '/patient/appointments', label: t.patient.appointments, icon: CalendarDays },
-    { href: '/patient/records', label: t.patient.records, icon: FileHeart },
-    { href: '/patient/consent', label: t.patient.consent, icon: ShieldCheck },
-    { href: '/patient/messages', label: t.patient.messages, icon: MessagesSquare },
-    { href: '/patient/profile', label: t.patient.profile, icon: UserRound },
+  const nav: PortalNavItem[] = [
+    { href: '/patient', label: t.patient.home, icon: 'layout-dashboard' },
+    { href: '/patient/appointments', label: t.patient.appointments, icon: 'calendar-days' },
+    { href: '/patient/records', label: t.patient.records, icon: 'file-heart' },
+    { href: '/patient/consent', label: t.patient.consent, icon: 'shield-check' },
+    { href: '/patient/messages', label: t.patient.messages, icon: 'messages-square' },
+    { href: '/patient/profile', label: t.patient.profile, icon: 'user-round' },
   ];
 
-  const secondaryNav = [
-    { href: '/patient/book', label: locale === 'ar' ? 'حجز موعد' : 'Book appointment', icon: CalendarPlus },
-    { href: '/doctors', label: locale === 'ar' ? 'دليل الأطباء' : 'Doctor directory', icon: Stethoscope },
+  const secondaryNav: PortalNavItem[] = [
+    { href: '/patient/book', label: locale === 'ar' ? 'حجز موعد' : 'Book appointment', icon: 'calendar-plus' },
+    { href: '/doctors', label: locale === 'ar' ? 'دليل الأطباء' : 'Doctor directory', icon: 'stethoscope' },
   ];
 
   const name = user?.name || (locale === 'ar' ? patientProfile.name : patientProfile.nameEn);

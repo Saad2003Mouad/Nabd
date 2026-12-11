@@ -6,9 +6,10 @@ import {
 import { getLocale } from '@/lib/i18n';
 import {
   patientProfile, patientAppointments, patientRecords, patientConsents, patientNotifications,
-  patientQuickActions,
+  patientQuickActions, demoDoctors,
 } from '@/lib/demo-data';
 import { formatDate, formatTime, formatDateTime } from '@/lib/format';
+import { DoctorPhoto } from '@/components/site/doctor-photo';
 
 const quickIcons = { calendar: CalendarDays, search: Stethoscope, file: FileHeart, shield: ShieldCheck } as const;
 const recordIcons = { encounter: Stethoscope, lab: FlaskConical, prescription: Pill, imaging: FileHeart } as const;
@@ -17,6 +18,7 @@ export default async function PatientDashboard() {
   const locale = await getLocale();
   const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
   const next = patientAppointments.filter((item) => item.status !== 'COMPLETED')[0];
+  const nextDoctor = next ? demoDoctors.find((doctor) => doctor.name === next.doctor) : undefined;
   const name = (locale === 'ar' ? patientProfile.name : patientProfile.nameEn).split(' ')[0];
 
   return (
@@ -50,7 +52,11 @@ export default async function PatientDashboard() {
 
           <div className="relative mt-4 flex flex-wrap items-center gap-4">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-xl font-extrabold ring-1 ring-white/15">
-              {next?.doctor.replace('د. ', '').charAt(0)}
+              {nextDoctor ? (
+                <DoctorPhoto doctor={nextDoctor} locale={locale} className="h-14 w-14 rounded-2xl" sizes="56px" />
+              ) : (
+                next?.doctor.replace('د. ', '').charAt(0)
+              )}
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-lg font-bold">{next?.doctor}</p>

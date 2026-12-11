@@ -50,7 +50,7 @@ export default async function AboutPage() {
       <section className="border-y border-slate-200 bg-white py-14">
         <div className="mx-auto grid max-w-7xl gap-10 px-6 lg:grid-cols-2">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">{locale === 'ar' ? 'مبادئنا' : 'Our principles'}</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{locale === 'ar' ? 'مبادئنا' : 'Our principles'}</p>
             <h2 className="mt-2 text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'قرارات تصميم لا نتنازل عنها' : 'Design decisions we do not compromise'}</h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -73,7 +73,7 @@ export default async function AboutPage() {
       <section className="mx-auto max-w-7xl px-6 py-14">
         <div className="grid gap-10 lg:grid-cols-2">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">{locale === 'ar' ? 'الرحلة' : 'The journey'}</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{locale === 'ar' ? 'الرحلة' : 'The journey'}</p>
             <h2 className="mt-2 text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'من فكرة إلى منصة' : 'From an idea to a platform'}</h2>
             <div className="mt-6 space-y-5">
               {[

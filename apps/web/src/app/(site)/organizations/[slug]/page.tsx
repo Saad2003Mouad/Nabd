@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import {
   BadgeCheck,
@@ -18,13 +19,19 @@ import {
 } from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
 import { demoDoctors, demoOrganizations, organizationServices } from '@/lib/demo-data';
+import { localizeOrganization, localizeService } from '@/lib/demo-i18n';
 import { formatMoney } from '@/lib/format';
 import { DoctorCard } from '@/components/site/doctor-card';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const locale = await getLocale();
   const { slug } = await params;
   const organization = demoOrganizations.find((item) => item.slug === slug);
-  return organization ? { title: organization.name, description: organization.description } : { title: 'مؤسسة غير موجودة' };
+  if (!organization) {
+    return { title: locale === 'ar' ? 'مؤسسة غير موجودة' : 'Organization not found' };
+  }
+  const view = localizeOrganization(organization, locale);
+  return { title: view.name, description: view.description };
 }
 
 const typeIcon = {
@@ -42,21 +49,34 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
   if (!organization) notFound();
 
   const Icon = typeIcon[organization.type] ?? Building2;
-  const name = locale === 'ar' ? organization.name : organization.nameEn;
+  const view = localizeOrganization(organization, locale);
+  const name = view.name;
   const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
   const doctors = demoDoctors.filter((doctor) => doctor.organizationSlug === organization.slug);
-  const services = organizationServices.slice(0, 4);
+  const services = organizationServices.slice(0, 4).map((service) => ({
+    ...service,
+    view: localizeService(service, locale),
+  }));
 
   return (
     <>
       <section className="border-b border-slate-200 bg-white">
-        <div className="relative h-40 overflow-hidden bg-gradient-to-br from-navy-800 to-blue-700 sm:h-52">
+        <div className="relative h-40 overflow-hidden bg-navy-900 sm:h-52">
+          <Image
+            src="/images/scenes/clinic.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center opacity-70"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-900/55 to-blue-900/25" aria-hidden />
           <div className="absolute inset-0 nabd-dots opacity-20" aria-hidden />
           <div className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-blue-400/20 blur-3xl" aria-hidden />
           <div className="absolute -right-10 bottom-0 h-48 w-48 rounded-full bg-red-400/10 blur-3xl" aria-hidden />
         </div>
         <div className="mx-auto max-w-7xl px-6">
-          <div className="-mt-12 flex flex-col gap-5 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="-mt-12 flex flex-col gap-5 pb-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex items-end gap-4">
               <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl border-4 border-white bg-blue-50 text-navy-800 shadow-md">
                 <Icon className="h-11 w-11" />
@@ -70,7 +90,7 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs font-semibold text-blue-600">{organization.typeLabel} · {organization.area}، {organization.city}</p>
+                <p className="mt-1 text-xs font-semibold text-blue-600">{view.typeLabel} · {view.area}، {view.city}</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -88,7 +108,7 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
               <Star className="h-4 w-4 fill-amber-400 text-amber-400" /> {organization.rating.toFixed(1)}
               <span className="font-normal text-slate-400">({organization.reviews} {locale === 'ar' ? 'تقييم' : 'reviews'})</span>
             </span>
-            <span className="flex items-center gap-1"><MapPin className="h-4 w-4 text-blue-500" /> {organization.city}</span>
+            <span className="flex items-center gap-1"><MapPin className="h-4 w-4 text-blue-500" /> {view.city}</span>
             <span className="flex items-center gap-1"><Clock className="h-4 w-4 text-blue-500" /> {locale === 'ar' ? 'مفتوح حتى 9:00 م' : 'Open until 9:00 PM'}</span>
             <span className="flex items-center gap-1"><Globe className="h-4 w-4 text-blue-500" /> nabd.health</span>
             <span className="flex items-center gap-1">{organization.doctors} {locale === 'ar' ? 'طبيبًا' : 'doctors'} · {organization.services} {locale === 'ar' ? 'خدمة' : 'services'}</span>
@@ -100,9 +120,9 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
         <div className="space-y-8">
           <div className="rounded-2xl border border-slate-200 bg-white p-6">
             <h2 className="text-base font-bold text-navy-900">{locale === 'ar' ? 'عن المؤسسة' : 'About'}</h2>
-            <p className="mt-3 text-sm leading-8 text-slate-600">{organization.description}</p>
+            <p className="mt-3 text-sm leading-8 text-slate-600">{view.description}</p>
             <div className="mt-4 flex flex-wrap gap-1.5">
-              {organization.tags.map((tag) => (
+              {view.tags.map((tag) => (
                 <span key={tag} className="rounded-full bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-100">{tag}</span>
               ))}
             </div>
@@ -123,12 +143,27 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
           <div>
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-navy-900">{locale === 'ar' ? 'الأطباء' : 'Doctors'}</h2>
-              <Link href={`/doctors?q=${encodeURIComponent(organization.name)}`} className="text-[11px] font-bold text-blue-600 hover:text-navy-800">{locale === 'ar' ? 'عرض الكل' : 'View all'}</Link>
+              <Link href={`/doctors?q=${encodeURIComponent(name)}`} className="text-[11px] font-bold text-blue-600 hover:text-navy-800">{locale === 'ar' ? 'عرض الكل' : 'View all'}</Link>
             </div>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {(doctors.length ? doctors : demoDoctors.slice(0, 2)).map((doctor) => (
+              {doctors.map((doctor) => (
                 <DoctorCard key={doctor.id} doctor={doctor} locale={locale} />
               ))}
+              {doctors.length === 0 && (
+                <div className="rounded-2xl border border-dashed border-line bg-sand-50/60 p-5 md:col-span-2">
+                  <p className="text-xs font-bold text-navy-900">
+                    {locale === 'ar' ? 'لا يوجد أطباء منشورون لهذه المؤسسة بعد' : 'No doctors are listed for this organization yet'}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-6 text-slate-500">
+                    {locale === 'ar'
+                      ? 'تظهر ملفات الأطباء هنا بعد اعتماد المؤسسة ونشر جداول الأطباء.'
+                      : 'Doctor profiles appear here once the organization is verified and publishes its schedules.'}
+                  </p>
+                  <Link href="/doctors" className="mt-3 inline-flex text-[11px] font-bold text-blue-600 hover:text-navy-800">
+                    {locale === 'ar' ? 'تصفح دليل الأطباء' : 'Browse the doctor directory'}
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
 
@@ -138,8 +173,8 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
               {services.map((service) => (
                 <div key={service.id} className="flex items-center justify-between gap-3 py-3">
                   <div>
-                    <p className="text-xs font-bold text-navy-900">{service.name}</p>
-                    <p className="mt-0.5 text-[10px] text-slate-400">{service.department} · {service.duration} {locale === 'ar' ? 'دقيقة' : 'min'}</p>
+                    <p className="text-xs font-bold text-navy-900">{service.view.name}</p>
+                    <p className="mt-0.5 text-[10px] text-slate-400">{service.view.department} · {service.duration} {locale === 'ar' ? 'دقيقة' : 'min'}</p>
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="text-xs font-extrabold text-navy-900">{formatMoney(service.price, 'YER', locale)}</span>
@@ -156,8 +191,8 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
             <h2 className="text-base font-bold text-navy-900">{locale === 'ar' ? 'الفروع' : 'Branches'}</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {[
-                { name: locale === 'ar' ? 'الفرع الرئيسي' : 'Main branch', address: `${organization.area}، ${organization.city}`, phone: '+967 1 234 567', primary: true },
-                { name: locale === 'ar' ? 'فرع إضافي' : 'Secondary branch', address: `${organization.city}`, phone: '+967 1 234 568', primary: false },
+                { name: locale === 'ar' ? 'الفرع الرئيسي' : 'Main branch', address: `${view.area}، ${view.city}`, phone: '+967 1 234 567', primary: true },
+                { name: locale === 'ar' ? 'فرع إضافي' : 'Secondary branch', address: `${view.city}`, phone: '+967 1 234 568', primary: false },
               ].map((branch) => (
                 <div key={branch.name} className="rounded-xl border border-slate-200 p-4">
                   <div className="flex items-center justify-between">
@@ -177,8 +212,8 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
             <h3 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'أوقات العمل' : 'Opening hours'}</h3>
             <div className="mt-3 grid gap-1.5 text-[11px]">
               {[
-                { day: locale === 'ar' ? 'السبت — الخميس' : 'Sat — Thu', hours: '8:00 ص — 9:00 م' },
-                { day: locale === 'ar' ? 'الجمعة' : 'Friday', hours: '2:00 م — 9:00 م' },
+                { day: locale === 'ar' ? 'السبت — الخميس' : 'Sat — Thu', hours: locale === 'ar' ? '8:00 ص — 9:00 م' : '8:00 AM — 9:00 PM' },
+                { day: locale === 'ar' ? 'الجمعة' : 'Friday', hours: locale === 'ar' ? '2:00 م — 9:00 م' : '2:00 PM — 9:00 PM' },
               ].map((row) => (
                 <div key={row.day} className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2">
                   <span className="text-slate-500">{row.day}</span>

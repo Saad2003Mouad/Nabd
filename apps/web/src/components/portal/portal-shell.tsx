@@ -3,11 +3,68 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Menu, X, Bell, Search, LogOut, ChevronDown, Globe } from 'lucide-react';
+import {
+  Menu, X, Bell, Search, LogOut, ChevronDown, Globe, LayoutDashboard, CalendarDays, FileHeart,
+  ShieldCheck, MessagesSquare, UserRound, CalendarPlus, Stethoscope, ListOrdered, Users, Clock4,
+  UserCog, BriefcaseMedical, Wallet, Building2, ChartNoAxesCombined, Megaphone, BadgeCheck,
+  Settings, CreditCard, LifeBuoy, ScrollText, Shield,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { cn } from '@nabd/ui-web';
 import type { Locale } from '@/lib/i18n';
 
-export type PortalNavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+export type PortalIconName =
+  | 'layout-dashboard'
+  | 'calendar-days'
+  | 'file-heart'
+  | 'shield-check'
+  | 'messages-square'
+  | 'user-round'
+  | 'calendar-plus'
+  | 'stethoscope'
+  | 'list-ordered'
+  | 'users'
+  | 'clock'
+  | 'user-cog'
+  | 'briefcase-medical'
+  | 'wallet'
+  | 'building-2'
+  | 'chart-no-axes-combined'
+  | 'megaphone'
+  | 'badge-check'
+  | 'settings'
+  | 'credit-card'
+  | 'life-buoy'
+  | 'scroll-text'
+  | 'shield';
+
+export type PortalNavItem = { href: string; label: string; icon: PortalIconName };
+
+const portalIcons: Record<PortalIconName, LucideIcon> = {
+  'layout-dashboard': LayoutDashboard,
+  'calendar-days': CalendarDays,
+  'file-heart': FileHeart,
+  'shield-check': ShieldCheck,
+  'messages-square': MessagesSquare,
+  'user-round': UserRound,
+  'calendar-plus': CalendarPlus,
+  stethoscope: Stethoscope,
+  'list-ordered': ListOrdered,
+  users: Users,
+  clock: Clock4,
+  'user-cog': UserCog,
+  'briefcase-medical': BriefcaseMedical,
+  wallet: Wallet,
+  'building-2': Building2,
+  'chart-no-axes-combined': ChartNoAxesCombined,
+  megaphone: Megaphone,
+  'badge-check': BadgeCheck,
+  settings: Settings,
+  'credit-card': CreditCard,
+  'life-buoy': LifeBuoy,
+  'scroll-text': ScrollText,
+  shield: Shield,
+};
 
 export function PortalShell({
   locale,
@@ -38,17 +95,18 @@ export function PortalShell({
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[11px] font-extrabold text-navy-900">N</span>
           <span className="leading-none">
             <span className="block text-sm font-extrabold text-white">NABD</span>
-            <span className="mt-0.5 block text-[9px] font-semibold tracking-[0.18em] text-blue-300">نَبْض</span>
+            <span className="mt-0.5 block text-[9px] font-semibold tracking-[0.18em] text-blue-300 rtl:tracking-normal">نَبْض</span>
           </span>
         </Link>
         <span className="ms-auto rounded-md bg-white/10 px-2 py-1 text-[8px] font-bold text-blue-100">{portalLabel}</span>
       </div>
 
       <div className="px-3 py-4">
-        <p className="px-2 text-[9px] font-bold uppercase tracking-[0.16em] text-blue-300/70">{portalName}</p>
+        <p className="px-2 text-[9px] font-bold uppercase tracking-[0.16em] text-blue-300/70 rtl:tracking-normal">{portalName}</p>
         <nav className="mt-2 grid gap-0.5">
           {nav.map((item) => {
             const active = pathname === item.href || (item.href !== homeHref && pathname.startsWith(item.href));
+            const Icon = portalIcons[item.icon];
             return (
               <Link
                 key={item.href}
@@ -59,7 +117,7 @@ export function PortalShell({
                   active ? 'bg-white/10 text-white ring-1 ring-white/10' : 'text-blue-100/70 hover:bg-white/5 hover:text-white',
                 )}
               >
-                <item.icon className={cn('h-4 w-4', active ? 'text-blue-300' : 'text-blue-200/50')} />
+                <Icon className={cn('h-4 w-4', active ? 'text-blue-300' : 'text-blue-200/50')} />
                 {item.label}
               </Link>
             );
@@ -70,17 +128,20 @@ export function PortalShell({
           <>
             <div className="my-3 h-px bg-white/10" />
             <nav className="grid gap-0.5">
-              {secondaryNav.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-blue-100/60 transition hover:bg-white/5 hover:text-white"
-                >
-                  <item.icon className="h-4 w-4 text-blue-200/40" />
-                  {item.label}
-                </Link>
-              ))}
+              {secondaryNav.map((item) => {
+                const Icon = portalIcons[item.icon];
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-blue-100/60 transition hover:bg-white/5 hover:text-white"
+                  >
+                    <Icon className="h-4 w-4 text-blue-200/40" />
+                    {item.label}
+                  </Link>
+                );
+              })}
             </nav>
           </>
         )}

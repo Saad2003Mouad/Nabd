@@ -1,31 +1,41 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import {
-  Search,
-  ShieldCheck,
-  Star,
   ArrowLeft,
   ArrowRight,
-  CalendarClock,
-  HeartPulse,
   Baby,
   Brain,
-  Stethoscope,
-  Activity,
-  Sparkles,
-  FlaskConical,
-  ScanLine,
-  CheckCircle2,
-  Lock,
-  FileHeart,
   Building2,
-  Users,
+  CheckCircle2,
+  FileHeart,
+  FlaskConical,
   Globe2,
+  HeartPulse,
+  Lock,
+  MapPin,
+  ScanLine,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Stethoscope,
+  Users,
+  Activity,
 } from 'lucide-react';
-import { getDictionary, getLocale } from '@/lib/i18n';
-import { demoDoctors, demoOrganizations, demoSpecialties, doctorToday } from '@/lib/demo-data';
+import { getLocale } from '@/lib/i18n';
+import { demoDoctors, demoOrganizations, demoSpecialties } from '@/lib/demo-data';
+import { localizeDoctor, localizeOrganization } from '@/lib/demo-i18n';
 import { DoctorCard } from '@/components/site/doctor-card';
-import { OrganizationCard } from '@/components/site/organization-card';
-import { formatNumber } from '@/lib/format';
+import { DoctorPhoto } from '@/components/site/doctor-photo';
+import { HeroSearch } from '@/components/site/hero-search';
+import { HeroStage } from '@/components/site/hero-stage';
+import { HeroGlow } from '@/components/site/hero-glow';
+import { AnimatedCounter } from '@/components/site/animated-counter';
+import { ScrollStatement } from '@/components/site/scroll-statement';
+import { Tilt } from '@/components/site/tilt';
+import { HowItWorks } from '@/components/site/how-it-works';
+import { ConsentPreview } from '@/components/site/consent-preview';
+import { Reveal } from '@/components/site/reveal';
+import { cn } from '@nabd/ui-web';
 
 const specialtyIcons = {
   family: Stethoscope,
@@ -35,477 +45,662 @@ const specialtyIcons = {
   skin: Sparkles,
   mind: Brain,
   women: HeartPulse,
-  surgery: Activity,
+  surgery: Stethoscope,
+} as const;
+
+const organizationIcons = {
+  CLINIC: Stethoscope,
+  HOSPITAL: Building2,
+  MEDICAL_CENTER: Building2,
+  LABORATORY: FlaskConical,
+  IMAGING_CENTER: ScanLine,
 } as const;
 
 export default async function HomePage() {
   const locale = await getLocale();
-  const t = getDictionary(locale);
   const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
+  const featuredDoctors = ['doc_sara', 'doc_noor', 'doc_ahmed', 'doc_mariam']
+    .map((id) => demoDoctors.find((doctor) => doctor.id === id))
+    .filter((doctor): doctor is (typeof demoDoctors)[number] => Boolean(doctor));
+  const heroDoctor = demoDoctors.find((doctor) => doctor.id === 'doc_noor') ?? demoDoctors[0];
+  const cities = Array.from(
+    new Map(
+      demoDoctors.map((doctor) => [
+        doctor.city,
+        { name: doctor.city, nameEn: localizeDoctor(doctor, 'en').city },
+      ]),
+    ).values(),
+  );
+  const popularSpecialties = [
+    { ar: 'طب الأسرة', en: 'Family medicine' },
+    { ar: 'الأطفال', en: 'Pediatrics' },
+    { ar: 'القلب', en: 'Cardiology' },
+    { ar: 'الصحة النفسية', en: 'Mental health' },
+  ];
+  const avatarDoctors = ['doc_sara', 'doc_mariam', 'doc_yousef']
+    .map((id) => demoDoctors.find((doctor) => doctor.id === id))
+    .filter((doctor): doctor is (typeof demoDoctors)[number] => Boolean(doctor));
+
+  const stats = [
+    { value: demoDoctors.length, ar: 'طبيب معتمد', en: 'Verified doctors' },
+    { value: demoOrganizations.length, ar: 'مؤسسة صحية', en: 'Care organizations' },
+    { value: demoSpecialties.length, ar: 'تخصصًا طبيًا', en: 'Medical specialties' },
+    { value: cities.length, ar: 'مدن مغطاة', en: 'Cities covered' },
+  ];
+
+  const marqueeItems = [
+    { ar: 'أطباء موثقون', en: 'Verified doctors' },
+    { ar: 'مواعيد مؤكدة فورًا', en: 'Instant booking' },
+    { ar: 'سجل طبي موحد', en: 'One health record' },
+    { ar: 'خصوصية بالتصميم', en: 'Privacy by design' },
+    { ar: 'مؤسسات معتمدة', en: 'Trusted organizations' },
+    { ar: 'عربي أولًا', en: 'Arabic-first' },
+  ];
 
   return (
     <>
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden border-b border-slate-200 bg-white">
-        <div className="pointer-events-none absolute inset-0 nabd-dots opacity-60" aria-hidden />
-        <div className="pointer-events-none absolute -left-40 top-[-10%] h-[420px] w-[420px] rounded-full bg-blue-100/50 blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute -right-32 bottom-[-20%] h-[360px] w-[360px] rounded-full bg-red-50 blur-3xl" aria-hidden />
+      <section className="hero-mesh noise relative overflow-hidden text-white">
+        <HeroGlow />
+        <div className="nabd-grid-dark pointer-events-none absolute inset-0 opacity-45" aria-hidden />
+        <div className="hero-aurora animate-aurora pointer-events-none absolute -start-32 -top-44 h-[560px] w-[560px] rounded-full bg-blue-500/35" aria-hidden />
+        <div className="hero-aurora animate-aurora-delayed pointer-events-none absolute -end-24 top-24 h-[480px] w-[480px] rounded-full bg-coral-500/20" aria-hidden />
+        <div className="hero-aurora pointer-events-none absolute start-1/3 bottom-0 h-[440px] w-[440px] rounded-full bg-blue-400/15" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#06151f] to-transparent" aria-hidden />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
-          <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3 py-1.5 text-[11px] font-bold text-navy-800">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+        <div className="relative mx-auto max-w-[1320px] px-6 pb-10 pt-14 sm:pt-16 lg:pb-14 lg:pt-20">
+          <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10">
+            <div className="animate-fade-up">
+              <span className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-[10px] font-bold text-blue-100/75 backdrop-blur">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-coral-400 opacity-70" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-coral-400" />
+                </span>
+                {locale === 'ar' ? 'منصة الرعاية الصحية الرقمية · عربي أولًا' : 'The digital health platform · Arabic-first'}
+                <span className="h-3 w-px bg-white/15" aria-hidden />
+                <span className="font-latin tracking-[0.22em] text-blue-200/60">NABD</span>
               </span>
-              {locale === 'ar' ? 'منصة صحية رقمية واحدة · عالمية التصميم' : 'One digital health platform · global by design'}
-            </span>
 
-            <h1 className="mt-6 text-balance text-4xl font-extrabold leading-[1.15] tracking-tight text-navy-900 sm:text-5xl lg:text-[3.4rem]">
-              {locale === 'ar' ? (
-                <>
-                  صحتك…
-                  <span className="relative mx-2 inline-block text-blue-600">
-                    بنبض واحد
-                    <svg className="absolute -bottom-2 right-0 w-full text-red-300" viewBox="0 0 200 10" fill="none" aria-hidden>
-                      <path d="M2 7c24-5 44-5 66 0s44 3 66-1 40-3 64 1" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                    </svg>
-                  </span>
-                  <br />
-                  مواعيدك وسجلك الطبي في مكان واحد.
-                </>
-              ) : (
-                <>
-                  Your health, <span className="text-blue-600">one pulse.</span>
-                  <br />
-                  Appointments and records in one place.
-                </>
-              )}
-            </h1>
+              <h1 className="display-xl mt-7 text-[clamp(2.9rem,7.2vw,5.5rem)] text-white">
+                {locale === 'ar' ? (
+                  <>
+                    <span className="block font-light text-white/90">صحتك تبدأ</span>
+                    <span className="relative mt-1 block">
+                      <span className="text-shimmer font-medium">بنبضة واحدة.</span>
+                      <svg
+                        className="absolute -bottom-4 start-0 h-3.5 w-[72%] text-coral-400/80"
+                        viewBox="0 0 260 12"
+                        fill="none"
+                        aria-hidden
+                      >
+                        <path
+                          d="M2 8c22-4 40-5 60-1 18 4 30 3 46-1 14-3 26-2 40 1 18 4 34 2 52-2 20-4 38-4 58 0"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="block font-light text-white/90">Your health starts</span>
+                    <span className="relative mt-1 block">
+                      <span className="text-shimmer font-medium">with one pulse.</span>
+                      <svg
+                        className="absolute -bottom-4 start-0 h-3.5 w-[72%] text-coral-400/80"
+                        viewBox="0 0 260 12"
+                        fill="none"
+                        aria-hidden
+                      >
+                        <path
+                          d="M2 8c22-4 40-5 60-1 18 4 30 3 46-1 14-3 26-2 40 1 18 4 34 2 52-2 20-4 38-4 58 0"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </span>
+                  </>
+                )}
+              </h1>
 
-            <p className="mt-6 max-w-xl text-pretty text-base leading-8 text-slate-500">
-              {locale === 'ar'
-                ? 'ابحث عن طبيب أو مؤسسة صحية موثوقة، احجز موعدك في دقائق، وامتلك سجلًا طبيًا موحدًا ينتقل معك أينما ذهبت — بموافقتك وحدها.'
-                : 'Find a trusted doctor or healthcare organization, book in minutes, and own a unified medical record that moves with you — only with your consent.'}
-            </p>
+              <p className="mt-7 max-w-xl text-pretty text-[15px] leading-8 text-blue-100/65">
+                {locale === 'ar'
+                  ? 'أطباء ومؤسسات صحية موثوقة، مواعيد بلا انتظار، وسجل طبي موحد يتحرك معك — بينما تبقى أنت صاحب القرار.'
+                  : 'Trusted doctors and organizations, appointments without the wait, and one health record that moves with you — while you stay in control.'}
+              </p>
 
-            <form action="/doctors" className="mt-8 rounded-2xl border border-slate-200 bg-white p-2 shadow-md shadow-navy-900/5">
-              <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-                <label className="relative flex items-center">
-                  <Search className="pointer-events-none absolute start-3.5 h-4 w-4 text-slate-400" />
-                  <input
-                    name="q"
-                    placeholder={t.common.searchPlaceholder}
-                    className="h-12 w-full rounded-xl bg-slate-50/70 ps-10 pe-3 text-sm outline-none transition placeholder:text-slate-400 focus:bg-white"
-                    aria-label={t.common.search}
-                  />
-                </label>
-                <div className="relative">
-                  <select
-                    name="city"
-                    aria-label={locale === 'ar' ? 'المدينة' : 'City'}
-                    className="h-12 w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 pe-9 text-sm font-semibold text-navy-800 outline-none sm:w-40"
-                  >
-                    <option value="">{locale === 'ar' ? 'كل المدن' : 'All cities'}</option>
-                    <option value="sanaa">{locale === 'ar' ? 'صنعاء' : 'Sana’a'}</option>
-                    <option value="aden">{locale === 'ar' ? 'عدن' : 'Aden'}</option>
-                    <option value="taiz">{locale === 'ar' ? 'تعز' : 'Taiz'}</option>
-                    <option value="ibb">{locale === 'ar' ? 'إب' : 'Ibb'}</option>
-                  </select>
-                </div>
-                <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-navy-800 px-6 text-sm font-bold text-white transition hover:bg-navy-900">
-                  {t.common.search}
-                  <Arrow className="h-4 w-4" />
-                </button>
-              </div>
-            </form>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-slate-400">{locale === 'ar' ? 'الأكثر بحثًا:' : 'Popular:'}</span>
-              {['طب الأسرة', 'الأطفال', 'القلب', 'الجلدية'].map((item) => (
-                <Link
-                  key={item}
-                  href={`/doctors?q=${encodeURIComponent(item)}`}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-blue-300 hover:text-navy-800"
-                >
-                  {item}
-                </Link>
-              ))}
-            </div>
-
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-[11px] text-slate-500">
-              <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-emerald-500" /> {locale === 'ar' ? 'مؤسسات وأطباء معتمدون' : 'Verified organizations & doctors'}</span>
-              <span className="flex items-center gap-1.5"><Lock className="h-4 w-4 text-blue-500" /> {locale === 'ar' ? 'خصوصية المريض أولًا' : 'Patient privacy first'}</span>
-              <span className="flex items-center gap-1.5"><Globe2 className="h-4 w-4 text-navy-500" /> {locale === 'ar' ? 'عربي وإنجليزي' : 'Arabic & English'}</span>
-            </div>
-          </div>
-
-          {/* Hero visual: appointment + queue mockup */}
-          <div className="relative mx-auto w-full max-w-md animate-fade-up stagger-2 lg:max-w-none">
-            <div className="absolute -right-4 -top-4 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-500 shadow-md sm:flex sm:items-center sm:gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-50"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /></span>
-              {locale === 'ar' ? 'تم تأكيد الموعد' : 'Appointment confirmed'}
-            </div>
-
-            <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_24px_70px_rgba(23,43,58,0.13)]">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy-800 text-[10px] font-extrabold text-white">N</span>
-                  <div>
-                    <p className="text-[11px] font-bold text-navy-900">NABD · نَبْض</p>
-                    <p className="text-[9px] text-slate-400">{locale === 'ar' ? 'الطابور المباشر — اليوم' : 'Live queue — today'}</p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                  {locale === 'ar' ? 'مباشر' : 'Live'}
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] font-semibold text-blue-100/45">
+                <span className="inline-flex items-center gap-1.5">
+                  <HeartPulse className="h-3.5 w-3.5 text-coral-300" />
+                  {locale === 'ar' ? 'مواعيد مؤكدة فورًا' : 'Instant confirmed visits'}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
+                  {locale === 'ar' ? 'خصوصية بالتصميم' : 'Privacy by design'}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Users className="h-3.5 w-3.5 text-blue-300" />
+                  {locale === 'ar' ? 'سجل واحد يتحرك معك' : 'One record that follows you'}
                 </span>
               </div>
 
-              <div className="mt-4 rounded-2xl bg-gradient-to-br from-navy-800 to-navy-900 p-4 text-white">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-semibold text-blue-200">{locale === 'ar' ? 'موعدك القادم' : 'Your next appointment'}</p>
-                  <CalendarClock className="h-4 w-4 text-blue-200" />
-                </div>
-                <p className="mt-2 text-lg font-bold">د. سارة العبسي</p>
-                <p className="text-[11px] text-blue-200">{locale === 'ar' ? 'استشارية طب الأسرة · مركز نبض الطبي' : 'Family medicine · NABD Medical Center'}</p>
-                <div className="mt-3 flex items-center gap-2 text-[10px]">
-                  <span className="rounded-lg bg-white/10 px-2.5 py-1.5 font-semibold">اليوم · 4:30 م</span>
-                  <span className="rounded-lg bg-white/10 px-2.5 py-1.5 font-semibold">حضوري</span>
-                  <span className="ms-auto rounded-lg bg-emerald-400/15 px-2.5 py-1.5 font-bold text-emerald-300">{locale === 'ar' ? 'مؤكد' : 'Confirmed'}</span>
-                </div>
+              <div className="mt-7 max-w-2xl">
+                <HeroSearch
+                  locale={locale}
+                  cities={cities}
+                  specialties={demoSpecialties.map((specialty) => (locale === 'ar' ? specialty.name : specialty.nameEn))}
+                />
               </div>
 
-              <div className="mt-4 space-y-2">
-                {doctorToday.slice(3, 6).map((item, index) => (
-                  <div key={item.id} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[10px] font-extrabold text-navy-700 ring-1 ring-slate-200">
-                      {index + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[11px] font-bold text-navy-900">{item.patient}</p>
-                      <p className="truncate text-[9px] text-slate-400">{item.reason}</p>
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-500">{item.time}</span>
-                    <span className={`rounded-md px-1.5 py-0.5 text-[8px] font-bold ${item.status === 'WAITING' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}`}>
-                      {item.status === 'WAITING' ? (locale === 'ar' ? 'بانتظار' : 'Waiting') : (locale === 'ar' ? 'قادم' : 'Upcoming')}
-                    </span>
-                  </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-semibold text-blue-100/35">
+                  {locale === 'ar' ? 'الأكثر طلبًا:' : 'Popular:'}
+                </span>
+                {popularSpecialties.map((item) => (
+                  <Link
+                    key={item.en}
+                    href={`/doctors?q=${encodeURIComponent(locale === 'ar' ? item.ar : item.en)}`}
+                    className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-[10px] font-semibold text-blue-100/70 transition hover:border-blue-300/40 hover:bg-white/10 hover:text-white"
+                  >
+                    {locale === 'ar' ? item.ar : item.en}
+                  </Link>
                 ))}
               </div>
 
-              <div className="mt-4 flex items-center justify-between rounded-xl bg-blue-50/70 px-3 py-2.5">
-                <span className="flex items-center gap-2 text-[10px] font-semibold text-navy-800">
-                  <FileHeart className="h-3.5 w-3.5 text-blue-600" />
-                  {locale === 'ar' ? 'سجل طبي موحد ومحمي' : 'Unified, protected record'}
-                </span>
-                <span className="flex -space-x-1.5 rtl:space-x-reverse">
-                  {['م', 'س', 'ن'].map((letter) => (
-                    <span key={letter} className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[9px] font-bold text-navy-700 ring-2 ring-blue-50">{letter}</span>
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <div className="flex items-center">
+                  {avatarDoctors.map((doctor, index) => (
+                    <DoctorPhoto
+                      key={doctor.id}
+                      doctor={doctor}
+                      locale={locale}
+                      className={cn(
+                        'h-9 w-9 rounded-full ring-2 ring-[#0a2231]',
+                        index > 0 && '-ms-2.5',
+                      )}
+                      sizes="36px"
+                    />
                   ))}
-                </span>
+                  <span className="ms-3 flex h-9 items-center rounded-full border border-white/15 bg-white/[0.07] px-3 text-[10px] font-bold text-white">
+                    +5
+                  </span>
+                </div>
+                <div>
+                  <span className="flex items-center gap-0.5 text-amber-400">
+                    {Array.from({ length: 5 }).map((_, index) => (
+                      <Star key={index} className="h-3 w-3 fill-amber-400 text-amber-400" />
+                    ))}
+                    <span className="ms-1 text-[10px] font-bold text-white">4.9</span>
+                  </span>
+                  <p className="mt-0.5 text-[10px] text-blue-100/45">
+                    {locale === 'ar' ? 'تقييمات من زيارات مؤكدة فقط' : 'Reviews from confirmed visits only'}
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="absolute -bottom-5 -left-3 hidden items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-md sm:flex">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50">
-                <HeartPulse className="h-4 w-4 text-red-500" />
-              </span>
-              <div>
-                <p className="text-[9px] text-slate-400">{locale === 'ar' ? 'معدل رضا المرضى' : 'Patient satisfaction'}</p>
-                <p className="text-xs font-extrabold text-navy-900">4.9 / 5.0</p>
-              </div>
+            <div className="relative animate-fade-up stagger-2 lg:justify-self-end">
+              <HeroStage doctor={heroDoctor} nextDoctor={demoDoctors[0]} locale={locale} />
             </div>
           </div>
         </div>
 
-        <div className="relative border-t border-slate-100 bg-slate-50/60">
-          <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-slate-200/70 px-6 text-center lg:grid-cols-4 rtl:divide-x-reverse">
-            {[
-              { value: '48', label: locale === 'ar' ? 'مؤسسة صحية' : 'Healthcare organizations' },
-              { value: '312', label: locale === 'ar' ? 'طبيبًا معتمدًا' : 'Verified doctors' },
-              { value: '18k+', label: locale === 'ar' ? 'مستخدم نشط' : 'Active users' },
-              { value: '99.97%', label: locale === 'ar' ? 'جهوزية المنصة' : 'Platform uptime' },
-            ].map((stat) => (
-              <div key={stat.label} className="px-4 py-5">
-                <p className="text-xl font-extrabold text-navy-900">{stat.value}</p>
-                <p className="mt-0.5 text-[10px] text-slate-500">{stat.label}</p>
+        <div className="relative border-t border-white/10">
+          <div className="mx-auto grid max-w-[1320px] grid-cols-2 divide-x divide-white/[0.08] px-6 rtl:divide-x-reverse lg:grid-cols-4">
+            {stats.map((stat) => (
+              <div
+                key={stat.en}
+                className="flex flex-col items-center px-4 py-6 text-center sm:flex-row sm:justify-center sm:gap-3 sm:text-start"
+              >
+                <p className="tabular text-3xl font-semibold text-white">
+                  <AnimatedCounter value={stat.value} />
+                </p>
+                <p className="mt-0.5 text-[10px] text-blue-100/45 sm:mt-0">
+                  {locale === 'ar' ? stat.ar : stat.en}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── Specialties ──────────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">{locale === 'ar' ? 'التخصصات' : 'Specialties'}</p>
-            <h2 className="mt-2 text-2xl font-extrabold text-navy-900 sm:text-3xl">{locale === 'ar' ? 'ابحث حسب ما تحتاجه' : 'Find care by specialty'}</h2>
-            <p className="mt-2 max-w-xl text-sm text-slate-500">
-              {locale === 'ar' ? 'من الرعاية الأولية إلى التخصصات الدقيقة — اختر التخصص وابدأ الحجز مباشرة.' : 'From primary care to subspecialties — choose a specialty and start booking.'}
-            </p>
+      <div className="relative overflow-hidden border-b border-line bg-sand-100/80">
+        <div className="marquee py-3.5">
+          <div className="marquee-track">
+            {[...marqueeItems, ...marqueeItems].map((item, index) => (
+              <span
+                key={`${item.en}-${index}`}
+                className="inline-flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.18em] text-navy-800/55 rtl:tracking-normal"
+              >
+                <HeartPulse className="h-3.5 w-3.5 text-coral-500" />
+                {locale === 'ar' ? item.ar : item.en}
+                <span className="ms-4 h-1 w-1 rounded-full bg-navy-900/20" aria-hidden />
+              </span>
+            ))}
           </div>
-          <Link href="/specialties" className="inline-flex items-center gap-1.5 text-xs font-bold text-navy-800 hover:text-blue-600">
-            {t.common.viewAll} <Arrow className="h-3.5 w-3.5" />
-          </Link>
         </div>
+      </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {demoSpecialties.map((specialty) => {
+      {/* ── Specialties ──────────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-[1320px] px-6 py-16 sm:py-24">
+        <Reveal>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <p className="eyebrow">{locale === 'ar' ? 'التخصصات' : 'Specialties'}</p>
+              <h2 className="display-xl mt-3 text-3xl text-navy-900 sm:text-4xl lg:text-5xl">
+                {locale === 'ar' ? 'الرعاية المناسبة، في التخصص المناسب.' : 'The right care, in the right specialty.'}
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-7 text-slate-500">
+                {locale === 'ar'
+                  ? 'من الرعاية الأولية إلى التخصصات الدقيقة — اختر ما تحتاجه وابدأ من هناك.'
+                  : 'From primary care to subspecialties — choose what you need and start there.'}
+              </p>
+            </div>
+            <Link href="/specialties" className="link-sweep inline-flex items-center gap-1.5 pb-1 text-xs font-bold text-navy-800 hover:text-blue-600">
+              {locale === 'ar' ? 'كل التخصصات' : 'All specialties'}
+              <Arrow className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </Reveal>
+
+        <div className="mt-10 grid grid-cols-2 gap-3 [perspective:1200px] sm:grid-cols-3 lg:grid-cols-4">
+          {demoSpecialties.map((specialty, index) => {
             const Icon = specialtyIcons[specialty.key as keyof typeof specialtyIcons] ?? Stethoscope;
             return (
-              <Link
-                key={specialty.key}
-                href={`/doctors?q=${encodeURIComponent(specialty.name)}`}
-                className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
-              >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-navy-800 group-hover:text-white">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-navy-900">{locale === 'ar' ? specialty.name : specialty.nameEn}</p>
-                  <p className="text-[10px] text-slate-400">{specialty.count} {locale === 'ar' ? 'طبيبًا' : 'doctors'}</p>
-                </div>
-              </Link>
+              <Reveal key={specialty.key} delay={index * 40}>
+                <Link
+                  href={`/doctors?specialty=${encodeURIComponent(specialty.name)}`}
+                  className="specialty-depth group relative flex h-full min-h-[158px] flex-col justify-between overflow-hidden rounded-[22px] border border-line bg-white p-5 hover:border-navy-900 hover:bg-navy-900 hover:shadow-float"
+                >
+                  <span
+                    className="pointer-events-none absolute -end-10 -top-10 h-28 w-28 rounded-full bg-blue-100/70 blur-2xl transition-colors duration-500 group-hover:bg-blue-400/20"
+                    aria-hidden
+                  />
+                  <span
+                    className="tabular pointer-events-none absolute -bottom-4 end-3 text-[4rem] font-light leading-none text-navy-900/[0.05] transition-colors duration-500 group-hover:text-white/[0.08]"
+                    aria-hidden
+                  >
+                    0{index + 1}
+                  </span>
+                  <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-50 to-sand-100 text-blue-600 ring-1 ring-blue-100 transition duration-500 group-hover:from-white/15 group-hover:to-white/5 group-hover:text-white group-hover:ring-white/15">
+                    <Icon className="h-[19px] w-[19px]" />
+                  </span>
+                  <span className="relative mt-7 flex items-end justify-between gap-2">
+                    <span>
+                      <span className="block text-[13px] font-bold text-navy-900 transition group-hover:text-white">
+                        {locale === 'ar' ? specialty.name : specialty.nameEn}
+                      </span>
+                      <span className="mt-0.5 block text-[10px] text-slate-400 transition group-hover:text-blue-200/80">
+                        {specialty.count} {locale === 'ar' ? 'طبيبًا' : 'doctors'}
+                      </span>
+                    </span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line text-slate-300 transition duration-300 group-hover:border-white/20 group-hover:bg-white/10 group-hover:text-white">
+                      <Arrow className="h-3.5 w-3.5" />
+                    </span>
+                  </span>
+                </Link>
+              </Reveal>
             );
           })}
         </div>
       </section>
 
-      {/* ── Featured doctors ─────────────────────────────────────────────── */}
-      <section className="border-y border-slate-200 bg-white py-16">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">{locale === 'ar' ? 'أطباء مميزون' : 'Featured doctors'}</p>
-              <h2 className="mt-2 text-2xl font-extrabold text-navy-900 sm:text-3xl">{locale === 'ar' ? 'نخبة من الأطباء المعتمدين' : 'A selection of verified doctors'}</h2>
-            </div>
-            <Link href="/doctors" className="inline-flex items-center gap-1.5 text-xs font-bold text-navy-800 hover:text-blue-600">
-              {t.common.viewAll} <Arrow className="h-3.5 w-3.5" />
-            </Link>
+      {/* ── Manifesto ────────────────────────────────────────────────────── */}
+      <section className="relative overflow-hidden border-t border-line/70 py-20 sm:py-28">
+        <div className="pointer-events-none absolute inset-0 nabd-grid opacity-40" aria-hidden />
+        <div className="pulse-ring pointer-events-none absolute start-1/2 top-1/2 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-coral-300/25" aria-hidden />
+        <div className="pointer-events-none absolute start-1/2 top-1/2 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-blue-200/50" aria-hidden />
+        <div className="pointer-events-none absolute start-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-line/70" aria-hidden />
+        <div className="relative mx-auto max-w-[1100px] px-6 text-center">
+          <div className="flex justify-center">
+            <p className="eyebrow">{locale === 'ar' ? 'لماذا نبض' : 'Why NABD'}</p>
           </div>
-          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {demoDoctors.slice(0, 6).map((doctor) => (
-              <DoctorCard key={doctor.id} doctor={doctor} locale={locale} />
+          <ScrollStatement
+            className="mt-6"
+            words={
+              locale === 'ar'
+                ? [
+                    { text: 'الرعاية' },
+                    { text: 'الجيدة' },
+                    { text: 'ليست' },
+                    { text: 'رفاهية.', accent: true },
+                    { text: 'إنها' },
+                    { text: 'حقٌّ' },
+                    { text: 'واضح', accent: true },
+                    { text: 'للجميع.' },
+                  ]
+                : [
+                    { text: 'Great' },
+                    { text: 'care' },
+                    { text: "isn't" },
+                    { text: 'a' },
+                    { text: 'luxury.', accent: true },
+                    { text: "It's" },
+                    { text: 'a' },
+                    { text: 'clear' },
+                    { text: 'right', accent: true },
+                    { text: 'for' },
+                    { text: 'everyone.' },
+                  ]
+            }
+          />
+          <p className="mx-auto mt-7 max-w-xl text-sm leading-8 text-slate-500">
+            {locale === 'ar'
+              ? 'لذلك بنينا نبض حول ثلاثة أشياء لا نساوم عليها: طبيب تستطيع الوثوق به، سجل تفهمه، وقرار يبقى بيدك.'
+              : 'So we built NABD around three things we never compromise on: a doctor you can trust, a record you understand, and a decision that stays yours.'}
+          </p>
+        </div>
+      </section>
+
+      {/* ── Featured doctors ─────────────────────────────────────────────── */}
+      <section className="border-y border-line bg-white py-16 sm:py-24">
+        <div className="mx-auto max-w-[1320px] px-6">
+          <Reveal>
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <div className="max-w-2xl">
+                <p className="eyebrow">{locale === 'ar' ? 'أطباء يستحقون ثقتك' : 'Doctors worth trusting'}</p>
+                <h2 className="display-xl mt-3 text-3xl text-navy-900 sm:text-4xl lg:text-5xl">
+                  {locale === 'ar' ? 'وجوه تعرف معنى الرعاية.' : 'Faces that understand care.'}
+                </h2>
+                <p className="mt-3 max-w-xl text-sm leading-7 text-slate-500">
+                  {locale === 'ar'
+                    ? 'ملفات موثقة، خبرات واضحة، وتقييمات لا تُنشر إلا بعد زيارة حقيقية.'
+                    : 'Verified profiles, clear experience, and reviews published only after a real visit.'}
+                </p>
+              </div>
+              <Link href="/doctors" className="link-sweep inline-flex items-center gap-1.5 pb-1 text-xs font-bold text-navy-800 hover:text-blue-600">
+                {locale === 'ar' ? 'استعرض كل الأطباء' : 'Browse all doctors'}
+                <Arrow className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </Reveal>
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {featuredDoctors.map((doctor, index) => (
+              <Reveal key={doctor.id} delay={index * 60}>
+                <Tilt className="h-full" intensity={4} glare={false}>
+                  <DoctorCard doctor={doctor} locale={locale} />
+                </Tilt>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
       {/* ── How it works ─────────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">{locale === 'ar' ? 'كيف يعمل نبض' : 'How NABD works'}</p>
-            <h2 className="mt-2 text-2xl font-extrabold text-navy-900 sm:text-3xl">
-              {locale === 'ar' ? 'ثلاث خطوات… وتبدأ الرعاية' : 'Three steps to better care'}
-            </h2>
-            <p className="mt-3 text-sm leading-7 text-slate-500">
-              {locale === 'ar'
-                ? 'صممنا كل خطوة لتكون واضحة وسريعة، مع إشعارات وتذكيرات تلقائية، وسجل يبقى معك.'
-                : 'Every step is clear and fast, with automatic reminders and a record that stays with you.'}
-            </p>
-            <Link href="/patient/book" className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-navy-800 px-5 text-sm font-bold text-white transition hover:bg-navy-900">
-              {locale === 'ar' ? 'ابدأ الحجز الآن' : 'Start booking'} <Arrow className="h-4 w-4" />
-            </Link>
+      <section className="relative overflow-hidden bg-navy-900 py-16 text-white sm:py-24">
+        <div className="nabd-grid-dark pointer-events-none absolute inset-0 opacity-70" aria-hidden />
+        <div className="pointer-events-none absolute -end-32 top-0 h-96 w-96 rounded-full bg-blue-500/15 blur-3xl" aria-hidden />
+        <div className="relative mx-auto max-w-[1320px] px-6">
+          <Reveal>
+            <div className="max-w-2xl">
+              <p className="eyebrow !text-blue-200">{locale === 'ar' ? 'كيف يعمل نبض' : 'How NABD works'}</p>
+              <h2 className="display-xl mt-3 text-3xl text-white sm:text-4xl lg:text-5xl">
+                {locale === 'ar' ? 'ثلاث خطوات. ورعاية تبدأ فورًا.' : 'Three steps. Care starts now.'}
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-7 text-blue-100/70">
+                {locale === 'ar'
+                  ? 'صمّمنا كل خطوة لتكون واضحة وسريعة. بلا مكالمات، بلا أوراق، وبلا انتظار غير ضروري.'
+                  : 'Every step is clear and fast. No calls, no paperwork, no unnecessary waiting.'}
+              </p>
+            </div>
+          </Reveal>
+          <div className="mt-12">
+            <HowItWorks locale={locale} />
           </div>
+        </div>
+      </section>
 
-          <div className="space-y-4">
-            {[
-              {
-                step: '01',
-                title: locale === 'ar' ? 'ابحث وقارن' : 'Search & compare',
-                body: locale === 'ar' ? 'اختر التخصص، المدينة، والمؤسسة. شاهد التقييمات، الخدمات، وأقرب موعد متاح.' : 'Choose specialty, city, and organization. Compare ratings, services, and next available slots.',
-                icon: Search,
-              },
-              {
-                step: '02',
-                title: locale === 'ar' ? 'احجز وادفع بأمان' : 'Book & pay securely',
-                body: locale === 'ar' ? 'اختر الوقت المناسب، أكد الحجز خلال دقيقة، وادفع نقدًا أو إلكترونيًا عند التفعيل.' : 'Pick a time, confirm in under a minute, and pay cash or online when payments are enabled.',
-                icon: CalendarClock,
-              },
-              {
-                step: '03',
-                title: locale === 'ar' ? 'راجع سجلك وشاركه بموافقتك' : 'Review & share on your terms',
-                body: locale === 'ar' ? 'كل زيارة ووصفة وتحليل في سجل واحد. أنت من يقرر من يرى، ولأي مدة.' : 'Visits, prescriptions, and labs in one record. You decide who sees it, and for how long.',
-                icon: ShieldCheck,
-              },
-            ].map((item) => (
-              <div key={item.step} className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex flex-col items-center">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-800 text-[11px] font-extrabold text-white">
-                    {item.step}
-                  </span>
-                  <span className="mt-2 h-full w-px bg-slate-100" />
-                </div>
-                <div>
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-navy-900">
-                    <item.icon className="h-4 w-4 text-blue-500" /> {item.title}
-                  </h3>
-                  <p className="mt-1 text-xs leading-6 text-slate-500">{item.body}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+      {/* ── Privacy & consent ────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-[1320px] px-6 py-16 sm:py-24">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+          <Reveal>
+            <p className="eyebrow">{locale === 'ar' ? 'الخصوصية بالتصميم' : 'Privacy by design'}</p>
+            <h2 className="display-xl mt-3 max-w-xl text-3xl text-navy-900 sm:text-4xl lg:text-5xl">
+              {locale === 'ar' ? 'سجل واحد. موافقة واضحة. أنت المتحكم.' : 'One record. Clear consent. You control it.'}
+            </h2>
+            <p className="mt-4 max-w-xl text-sm leading-8 text-slate-600">
+              {locale === 'ar'
+                ? 'كل مؤسسة ترى فقط ما تسمح به أنت — لنطاق محدد ومدة محددة. يمكنك سحب الوصول في أي لحظة، وكل محاولة وصول تُسجَّل في سجل تدقيق.'
+                : 'Each organization sees only what you allow — for a specific scope and duration. Revoke access anytime, and every access attempt is written to an audit log.'}
+            </p>
+
+            <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+              {[
+                {
+                  icon: FileHeart,
+                  ar: 'موافقات بنطاق ومدة',
+                  en: 'Scoped, time-limited consent',
+                },
+                {
+                  icon: ShieldCheck,
+                  ar: 'سجل تدقيق لكل وصول',
+                  en: 'Audit trail for every access',
+                },
+                {
+                  icon: Users,
+                  ar: 'عزل كامل بين المؤسسات',
+                  en: 'Full tenant isolation',
+                },
+                {
+                  icon: Lock,
+                  ar: 'تشفير أثناء النقل والتخزين',
+                  en: 'Encryption in transit & at rest',
+                },
+              ].map((item) => (
+                <li key={item.en} className="flex items-start gap-2.5 rounded-xl border border-line bg-white/60 p-3 text-xs font-semibold text-slate-600">
+                  <item.icon className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" />
+                  {locale === 'ar' ? item.ar : item.en}
+                </li>
+              ))}
+            </ul>
+
+            <Link
+              href="/patient/consent"
+              className="group mt-7 inline-flex h-11 items-center gap-2 rounded-full border border-navy-200 bg-white px-5 text-sm font-bold text-navy-900 transition hover:border-blue-300 hover:bg-blue-50"
+            >
+              {locale === 'ar' ? 'شاهد مركز الخصوصية' : 'Explore the privacy center'}
+              <Arrow className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
+            </Link>
+          </Reveal>
+
+          <Reveal delay={120} className="mx-auto w-full max-w-md lg:mx-0">
+            <ConsentPreview locale={locale} />
+          </Reveal>
         </div>
       </section>
 
       {/* ── Organizations ────────────────────────────────────────────────── */}
-      <section className="border-y border-slate-200 bg-white py-16">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">{locale === 'ar' ? 'مؤسسات صحية' : 'Care organizations'}</p>
-              <h2 className="mt-2 text-2xl font-extrabold text-navy-900 sm:text-3xl">{locale === 'ar' ? 'رعاية قريبة منك' : 'Care close to you'}</h2>
+      <section className="border-y border-line bg-white py-16 sm:py-24">
+        <div className="mx-auto max-w-[1320px] px-6">
+          <Reveal>
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <div className="max-w-2xl">
+                <p className="eyebrow">{locale === 'ar' ? 'مؤسسات صحية' : 'Care organizations'}</p>
+                <h2 className="display-xl mt-3 text-3xl text-navy-900 sm:text-4xl lg:text-5xl">
+                  {locale === 'ar' ? 'مؤسسات تُعنى بالتفاصيل.' : 'Organizations that care about details.'}
+                </h2>
+              </div>
+              <Link href="/organizations" className="link-sweep inline-flex items-center gap-1.5 pb-1 text-xs font-bold text-navy-800 hover:text-blue-600">
+                {locale === 'ar' ? 'كل المؤسسات' : 'All organizations'}
+                <Arrow className="h-3.5 w-3.5" />
+              </Link>
             </div>
-            <Link href="/organizations" className="inline-flex items-center gap-1.5 text-xs font-bold text-navy-800 hover:text-blue-600">
-              {t.common.viewAll} <Arrow className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {demoOrganizations.slice(0, 4).map((organization) => (
-              <OrganizationCard key={organization.id} organization={organization} locale={locale} />
-            ))}
+          </Reveal>
+
+          <div className="mt-10 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+            <Reveal className="h-full">
+              <Link href="/organizations" className="group relative block h-full min-h-[360px] overflow-hidden rounded-[28px]">
+                <Image
+                  src="/images/scenes/clinic.jpg"
+                  alt={locale === 'ar' ? 'استقبال حديث في مؤسسة صحية' : 'A modern healthcare reception'}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 55vw"
+                  className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-[#071b27]/95 via-[#071b27]/45 to-[#071b27]/10" aria-hidden />
+                <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[9px] font-bold backdrop-blur">
+                    <Globe2 className="h-3 w-3" />
+                    {locale === 'ar' ? 'شبكة رعاية واحدة' : 'One care network'}
+                  </span>
+                  <h3 className="mt-3 max-w-md text-2xl font-semibold leading-9 sm:text-3xl">
+                    {locale === 'ar' ? 'عيادات ومستشفيات ومختبرات… بمعيار واحد واضح.' : 'Clinics, hospitals, and labs — one clear standard.'}
+                  </h3>
+                  <p className="mt-2 max-w-md text-[12px] leading-6 text-white/70">
+                    {locale === 'ar'
+                      ? 'خدمات وأسعار وأطباء واضحون قبل الحجز، وتقييمات من زيارات فعلية.'
+                      : 'Clear services, fees, and doctors before booking, with reviews from real visits.'}
+                  </p>
+                </div>
+              </Link>
+            </Reveal>
+
+            <div className="grid gap-2.5">
+              {demoOrganizations.slice(0, 4).map((organization, index) => {
+                const Icon = organizationIcons[organization.type] ?? Building2;
+                const orgView = localizeOrganization(organization, locale);
+                return (
+                  <Reveal key={organization.id} delay={index * 50}>
+                    <Link
+                      href={`/organizations/${organization.slug}`}
+                      className="group flex items-center gap-3.5 rounded-[20px] border border-line bg-sand-50/50 p-3.5 transition-all duration-200 hover:border-blue-200 hover:bg-white hover:shadow-card"
+                    >
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 ring-1 ring-line transition group-hover:bg-navy-900 group-hover:text-white">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate text-[13px] font-bold text-navy-900">
+                            {orgView.name}
+                          </p>
+                          {organization.verified && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />}
+                        </div>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500">
+                          <span>{orgView.typeLabel} · {orgView.city} · {orgView.area}</span>
+                          <span className="inline-flex items-center gap-0.5 font-bold text-amber-600">
+                            <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+                            {organization.rating.toFixed(1)}
+                            <span className="font-normal text-slate-400">({organization.reviews})</span>
+                          </span>
+                        </p>
+                      </div>
+                      <Arrow className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:-translate-x-0.5 group-hover:text-navy-900 rtl:group-hover:translate-x-0.5" />
+                    </Link>
+                  </Reveal>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── Record & consent ─────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <div className="grid lg:grid-cols-2">
-            <div className="p-8 sm:p-12">
-              <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-bold text-blue-700 ring-1 ring-blue-100">
-                <Lock className="h-3.5 w-3.5" /> {locale === 'ar' ? 'خصوصية محمية بالتصميم' : 'Privacy by design'}
-              </span>
-              <h2 className="mt-5 text-2xl font-extrabold text-navy-900 sm:text-3xl">
-                {locale === 'ar' ? 'سجل واحد. موافقة واضحة. أنت المتحكم.' : 'One record. Clear consent. You are in control.'}
-              </h2>
-              <p className="mt-3 text-sm leading-7 text-slate-500">
-                {locale === 'ar'
-                  ? 'كل مؤسسة ترى فقط ما تسمح به أنت. يمكنك منح الوصول لنطاق محدد، لمدة محددة، وسحبه في أي لحظة. كل وصول يُسجَّل في سجل تدقيق غير قابل للتعديل.'
-                  : 'Each organization sees only what you allow. Grant access to a specific scope, for a specific time, and revoke it anytime. Every access is written to a tamper-evident audit log.'}
-              </p>
-              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                {[
-                  locale === 'ar' ? 'موافقات بنطاق ومدة' : 'Scope & duration consent',
-                  locale === 'ar' ? 'سجل تدقيق لكل وصول' : 'Audit trail for every access',
-                  locale === 'ar' ? 'عزل كامل بين المؤسسات' : 'Full tenant isolation',
-                  locale === 'ar' ? 'تشفير أثناء النقل والتخزين' : 'Encryption in transit & at rest',
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-xs font-semibold text-slate-600">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> {item}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/patient/consent" className="mt-7 inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-sm font-bold text-navy-800 transition hover:border-blue-300 hover:bg-blue-50">
-                {locale === 'ar' ? 'شاهد مركز الخصوصية' : 'Explore the privacy center'} <Arrow className="h-4 w-4" />
-              </Link>
-            </div>
-
-            <div className="relative flex items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50/60 p-8 sm:p-12">
-              <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-lg">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <span className="flex items-center gap-2 text-xs font-bold text-navy-900">
-                    <ShieldCheck className="h-4 w-4 text-blue-600" /> {locale === 'ar' ? 'موافقاتي النشطة' : 'My active consents'}
-                  </span>
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-700">2</span>
-                </div>
-                <div className="mt-3 space-y-2.5">
-                  {[
-                    { org: 'مستشفى راحة', scope: 'الزيارات والوصفات', expiry: '90 يومًا', active: true },
-                    { org: 'مختبر أمين الطبي', scope: 'نتائج المختبر', expiry: '60 يومًا', active: true },
-                    { org: 'عيادة السلام', scope: 'السجل الكامل', expiry: 'منتهية', active: false },
-                  ].map((consent) => (
-                    <div key={consent.org} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[11px] font-bold text-navy-900">{consent.org}</p>
-                        <span className={`rounded-full px-1.5 py-0.5 text-[8px] font-bold ${consent.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
-                          {consent.active ? (locale === 'ar' ? 'نشطة' : 'Active') : (locale === 'ar' ? 'منتهية' : 'Expired')}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[10px] text-slate-500">{consent.scope} · {consent.expiry}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 flex items-center gap-2 rounded-xl bg-navy-800 px-3 py-2.5 text-white">
-                  <Users className="h-4 w-4 text-blue-200" />
-                  <p className="text-[9px] leading-4 text-blue-100">{locale === 'ar' ? 'أنت من يقرر من يرى سجلك — ويمكنك السحب في أي وقت.' : 'You decide who sees your record — revoke anytime.'}</p>
-                </div>
+      {/* ── Join NABD ────────────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-[1320px] px-6 py-16 sm:py-20">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Reveal>
+            <div className="relative h-full overflow-hidden rounded-[28px] bg-navy-900 p-7 text-white sm:p-9">
+              <div className="nabd-grid-dark pointer-events-none absolute inset-0 opacity-60" aria-hidden />
+              <div className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-blue-500/20 blur-2xl" aria-hidden />
+              <div className="relative">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-blue-200">
+                  <Building2 className="h-5 w-5" />
+                </span>
+                <h2 className="mt-5 text-2xl font-semibold">
+                  {locale === 'ar' ? 'لمؤسسات الرعاية الصحية' : 'For healthcare organizations'}
+                </h2>
+                <p className="mt-2 max-w-md text-[13px] leading-7 text-blue-100/70">
+                  {locale === 'ar'
+                    ? 'أدر الفروع والأطباء والمواعيد والفواتير من لوحة واحدة — بعزل بيانات صارم وأدوار دقيقة.'
+                    : 'Run branches, doctors, appointments, and invoices from one console — with strict isolation and precise roles.'}
+                </p>
+                <Link
+                  href="/for-organizations"
+                  className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-navy-900 transition hover:bg-blue-50"
+                >
+                  {locale === 'ar' ? 'اطلب انضمام مؤسستك' : 'Apply your organization'}
+                  <Arrow className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
+                </Link>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </Reveal>
 
-      {/* ── For organizations / doctors ──────────────────────────────────── */}
-      <section className="mx-auto max-w-7xl px-6 pb-16">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="relative overflow-hidden rounded-3xl bg-navy-900 p-8 text-white sm:p-10">
-            <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-blue-500/20 blur-2xl" aria-hidden />
-            <Building2 className="h-8 w-8 text-blue-200" />
-            <h3 className="mt-4 text-xl font-extrabold">{locale === 'ar' ? 'لمؤسسات الرعاية الصحية' : 'For healthcare organizations'}</h3>
-            <p className="mt-2 max-w-md text-sm leading-7 text-blue-100/90">
-              {locale === 'ar'
-                ? 'أدر الفروع والأطباء والمواعيد والفواتير من لوحة واحدة. عزل بيانات صارم، وأدوار وصلاحيات دقيقة، وتجربة عربية أولًا.'
-                : 'Run branches, doctors, appointments, and invoices from one console. Strict data isolation, precise roles, and an Arabic-first experience.'}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Link href="/for-organizations" className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-navy-900 transition hover:bg-blue-50">
-                {locale === 'ar' ? 'اطلب انضمام مؤسستك' : 'Apply your organization'} <Arrow className="h-3.5 w-3.5" />
-              </Link>
-              <Link href="/pricing" className="inline-flex h-10 items-center rounded-xl border border-white/20 px-4 text-xs font-bold text-white transition hover:bg-white/10">
-                {locale === 'ar' ? 'الأسعار' : 'Pricing'}
-              </Link>
+          <Reveal delay={80}>
+            <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[28px] border border-line bg-white p-7 shadow-card sm:p-9">
+              <div className="pointer-events-none absolute -end-12 -top-12 h-48 w-48 rounded-full bg-red-50" aria-hidden />
+              <div className="relative">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                    <Stethoscope className="h-5 w-5" />
+                  </span>
+                  <DoctorPhoto doctor={demoDoctors[4]} locale={locale} className="h-12 w-12 rounded-2xl ring-2 ring-white" sizes="48px" />
+                </div>
+                <h2 className="mt-5 text-2xl font-semibold text-navy-900">
+                  {locale === 'ar' ? 'للأطباء' : 'For doctors'}
+                </h2>
+                <p className="mt-2 max-w-md text-[13px] leading-7 text-slate-500">
+                  {locale === 'ar'
+                    ? 'ملف مهني واحد يظهر في كل المؤسسات التي تعمل بها، وجدول أذكى، وطابور مرضى أوضح.'
+                    : 'One professional profile across every organization you work with, a smarter schedule, and a clearer patient queue.'}
+                </p>
+              </div>
+              <div className="relative mt-6 flex flex-wrap gap-2">
+                <Link
+                  href="/for-doctors"
+                  className="group inline-flex h-11 items-center gap-2 rounded-full bg-navy-900 px-5 text-sm font-bold text-white transition hover:bg-blue-700"
+                >
+                  {locale === 'ar' ? 'انضم كطبيب' : 'Join as a doctor'}
+                  <Arrow className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
+                </Link>
+                <Link
+                  href="/login?role=doctor"
+                  className="inline-flex h-11 items-center rounded-full border border-line px-5 text-sm font-bold text-navy-800 transition hover:bg-sand-50"
+                >
+                  {locale === 'ar' ? 'بوابة الطبيب' : 'Doctor portal'}
+                </Link>
+              </div>
             </div>
-          </div>
-
-          <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
-            <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-blue-100/60 blur-2xl" aria-hidden />
-            <Stethoscope className="h-8 w-8 text-blue-600" />
-            <h3 className="mt-4 text-xl font-extrabold text-navy-900">{locale === 'ar' ? 'للأطباء' : 'For doctors'}</h3>
-            <p className="mt-2 max-w-md text-sm leading-7 text-slate-500">
-              {locale === 'ar'
-                ? 'ملف مهني موحد يظهر في كل المؤسسات التي تعمل بها، جدول عالمي واحد، وطابور مرضى أذكى — مع احترام خصوصية كل مؤسسة.'
-                : 'One professional profile across every organization you work with, one global schedule, and a smarter patient queue — with each tenant’s privacy respected.'}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Link href="/for-doctors" className="inline-flex h-10 items-center gap-2 rounded-xl bg-navy-800 px-4 text-xs font-bold text-white transition hover:bg-navy-900">
-                {locale === 'ar' ? 'انضم كطبيب' : 'Join as a doctor'} <Arrow className="h-3.5 w-3.5" />
-              </Link>
-              <Link href="/login?role=doctor" className="inline-flex h-10 items-center rounded-xl border border-slate-200 px-4 text-xs font-bold text-navy-800 transition hover:bg-slate-50">
-                {locale === 'ar' ? 'بوابة الطبيب' : 'Doctor portal'}
-              </Link>
-            </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ── Final CTA ────────────────────────────────────────────────────── */}
-      <section className="border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-6 py-16">
-          <div className="flex flex-col items-center gap-6 rounded-3xl bg-gradient-to-br from-blue-50 via-white to-red-50/60 p-8 text-center ring-1 ring-slate-200 sm:p-12">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-800 text-white shadow-lg">
-              <HeartPulse className="h-6 w-6" />
-            </span>
-            <h2 className="text-balance text-2xl font-extrabold text-navy-900 sm:text-3xl">
-              {locale === 'ar' ? 'صحتك تستحق نبضًا أفضل' : 'Your health deserves a better pulse'}
-            </h2>
-            <p className="max-w-xl text-sm leading-7 text-slate-500">
-              {locale === 'ar'
-                ? 'أنشئ حسابك، ابحث عن الطبيب المناسب، واحجز أول موعد اليوم. مجاني للمرضى دائمًا.'
-                : 'Create your account, find the right doctor, and book your first appointment today. Always free for patients.'}
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Link href="/patient/book" className="inline-flex h-12 items-center gap-2 rounded-xl bg-navy-800 px-6 text-sm font-bold text-white shadow-sm transition hover:bg-navy-900">
-                {locale === 'ar' ? 'احجز موعدك الأول' : 'Book your first appointment'} <Arrow className="h-4 w-4" />
-              </Link>
-              <Link href="/join" className="inline-flex h-12 items-center rounded-xl border border-slate-200 bg-white px-6 text-sm font-bold text-navy-800 transition hover:border-blue-300 hover:bg-blue-50">
-                {locale === 'ar' ? 'إنشاء حساب' : 'Create an account'}
-              </Link>
-            </div>
+      <section className="relative overflow-hidden border-t border-line bg-sand-100/60">
+        <div className="pointer-events-none absolute inset-0 nabd-grid opacity-60" aria-hidden />
+        <div className="pointer-events-none absolute -start-24 bottom-0 h-72 w-72 rounded-full bg-blue-200/30 blur-3xl" aria-hidden />
+        <div className="relative mx-auto max-w-[1320px] px-6 py-20 text-center sm:py-24">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-navy-900 text-white shadow-float">
+            <HeartPulse className="h-7 w-7" />
+          </span>
+          <h2 className="display-xl mx-auto mt-6 max-w-2xl text-balance text-4xl text-navy-900 sm:text-5xl">
+            {locale === 'ar' ? 'صحتك تستحق نبضًا أهدأ.' : 'Your health deserves a calmer pulse.'}
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-600">
+            {locale === 'ar'
+              ? 'أنشئ حسابك، اعثر على الطبيب المناسب، واحجز أول موعد اليوم. مجاني للمرضى دائمًا.'
+              : 'Create your account, find the right doctor, and book your first visit today. Always free for patients.'}
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-2">
+            <Link
+              href="/patient/book"
+              className="group inline-flex h-12 items-center gap-2 rounded-full bg-navy-900 px-6 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
+            >
+              {locale === 'ar' ? 'احجز موعدك الأول' : 'Book your first visit'}
+              <Arrow className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
+            </Link>
+            <Link
+              href="/join"
+              className="inline-flex h-12 items-center rounded-full border border-navy-200 bg-white px-6 text-sm font-bold text-navy-900 transition hover:border-blue-300 hover:bg-blue-50"
+            >
+              {locale === 'ar' ? 'إنشاء حساب' : 'Create an account'}
+            </Link>
           </div>
+          <p className="mt-4 inline-flex items-center gap-1.5 text-[10px] text-slate-400">
+            <MapPin className="h-3 w-3" />
+            {locale === 'ar' ? 'بيئة تجريبية — بيانات وهمية بالكامل' : 'Demo environment — all data is fictional'}
+          </p>
         </div>
       </section>
     </>

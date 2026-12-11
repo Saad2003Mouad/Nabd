@@ -1,34 +1,31 @@
 import Link from 'next/link';
-import {
-  LayoutDashboard, CalendarDays, Users, UserCog, BriefcaseMedical, Wallet, Building2,
-  ChartNoAxesCombined, Settings, Megaphone, BadgeCheck, Stethoscope, Info, ListOrdered,
-} from 'lucide-react';
+import { Info } from 'lucide-react';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { getPortalUser } from '@/lib/session';
-import { PortalShell } from '@/components/portal/portal-shell';
+import { PortalShell, type PortalNavItem } from '@/components/portal/portal-shell';
 
 export default async function OrgLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const t = getDictionary(locale);
   const user = await getPortalUser();
 
-  const nav = [
-    { href: '/org', label: t.organization.dashboard, icon: LayoutDashboard },
-    { href: '/org/appointments', label: t.organization.appointments, icon: CalendarDays },
-    { href: '/org/queue', label: locale === 'ar' ? 'الطابور المباشر' : 'Live queue', icon: ListOrdered },
-    { href: '/org/patients', label: t.organization.patients, icon: Users },
-    { href: '/org/staff', label: t.organization.staff, icon: UserCog },
-    { href: '/org/services', label: t.organization.services, icon: BriefcaseMedical },
-    { href: '/org/finance', label: t.organization.finance, icon: Wallet },
-    { href: '/org/branches', label: t.organization.branches, icon: Building2 },
-    { href: '/org/reports', label: t.organization.reports, icon: ChartNoAxesCombined },
-    { href: '/org/ads', label: t.organization.ads, icon: Megaphone },
+  const nav: PortalNavItem[] = [
+    { href: '/org', label: t.organization.dashboard, icon: 'layout-dashboard' },
+    { href: '/org/appointments', label: t.organization.appointments, icon: 'calendar-days' },
+    { href: '/org/queue', label: locale === 'ar' ? 'الطابور المباشر' : 'Live queue', icon: 'list-ordered' },
+    { href: '/org/patients', label: t.organization.patients, icon: 'users' },
+    { href: '/org/staff', label: t.organization.staff, icon: 'user-cog' },
+    { href: '/org/services', label: t.organization.services, icon: 'briefcase-medical' },
+    { href: '/org/finance', label: t.organization.finance, icon: 'wallet' },
+    { href: '/org/branches', label: t.organization.branches, icon: 'building-2' },
+    { href: '/org/reports', label: t.organization.reports, icon: 'chart-no-axes-combined' },
+    { href: '/org/ads', label: t.organization.ads, icon: 'megaphone' },
   ];
 
-  const secondaryNav = [
-    { href: '/org/verification', label: t.organization.verification, icon: BadgeCheck },
-    { href: '/org/settings', label: t.organization.settings, icon: Settings },
-    { href: '/doctors', label: locale === 'ar' ? 'الدليل العام' : 'Public directory', icon: Stethoscope },
+  const secondaryNav: PortalNavItem[] = [
+    { href: '/org/verification', label: t.organization.verification, icon: 'badge-check' },
+    { href: '/org/settings', label: t.organization.settings, icon: 'settings' },
+    { href: '/doctors', label: locale === 'ar' ? 'الدليل العام' : 'Public directory', icon: 'stethoscope' },
   ];
 
   const name = user?.name || (locale === 'ar' ? 'د. سارة العبسي' : 'Dr. Sara Alabsi');

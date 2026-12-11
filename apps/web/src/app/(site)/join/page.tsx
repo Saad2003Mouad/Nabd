@@ -14,7 +14,7 @@ export default async function JoinPage() {
     <section className="mx-auto max-w-7xl px-6 py-12">
       <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">{locale === 'ar' ? 'انضم إلى نبض' : 'Join NABD'}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{locale === 'ar' ? 'انضم إلى نبض' : 'Join NABD'}</p>
           <h1 className="mt-2 text-3xl font-extrabold text-navy-900">
             {locale === 'ar' ? 'ابدأ رحلتك الصحية… أو وسّع مؤسستك.' : 'Start your care journey — or grow your organization.'}
           </h1>

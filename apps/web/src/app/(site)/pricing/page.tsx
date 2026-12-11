@@ -14,7 +14,7 @@ export default async function PricingPage() {
     <>
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-6 py-14 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">{locale === 'ar' ? 'الباقات' : 'Plans'}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{locale === 'ar' ? 'الباقات' : 'Plans'}</p>
           <h1 className="mt-2 text-3xl font-extrabold text-navy-900 sm:text-4xl">{locale === 'ar' ? 'باقات تناسب كل مؤسسة' : 'Plans for every organization'}</h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-slate-500">
             {locale === 'ar'

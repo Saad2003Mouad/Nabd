@@ -4,12 +4,15 @@ export function formatMoney(value: number, currency = 'YER', locale: Locale = 'a
   return new Intl.NumberFormat(locale === 'ar' ? 'ar-YE' : 'en-US', {
     style: 'currency',
     currency,
+    numberingSystem: 'latn',
     maximumFractionDigits: 0,
   }).format(value);
 }
 
 export function formatNumber(value: number, locale: Locale = 'ar') {
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar-YE' : 'en-US').format(value);
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-YE' : 'en-US', {
+    numberingSystem: 'latn',
+  }).format(value);
 }
 
 export function formatDate(value: Date | string, locale: Locale = 'ar', options?: Intl.DateTimeFormatOptions) {
