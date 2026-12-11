@@ -58,10 +58,10 @@ export function HeroStage({
     >
       <div className="pointer-events-none absolute inset-8 rounded-full bg-blue-500/10 blur-3xl" aria-hidden />
       <div className="pointer-events-none absolute -inset-x-6 bottom-2 top-16 rounded-[48px] border border-white/[0.06]" aria-hidden />
-      <div className="pointer-events-none absolute inset-0 [perspective:1200px]" aria-hidden>
-        <div className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 sm:h-[500px] sm:w-[500px]" />
-        <div className="pulse-ring absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-blue-300/25" />
-        <div className="pulse-ring pulse-ring-delayed absolute left-1/2 top-1/2 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-coral-300/15" />
+        <div className="pointer-events-none absolute inset-0 [perspective:1200px]" aria-hidden>
+        <div className="absolute left-1/2 top-1/2 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 sm:h-[420px] sm:w-[420px] xl:h-[500px] xl:w-[500px]" />
+        <div className="pulse-ring absolute left-1/2 top-1/2 h-[280px] w-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-blue-300/25 sm:h-[360px] sm:w-[360px]" />
+        <div className="pulse-ring pulse-ring-delayed absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-coral-300/15 sm:h-[460px] sm:w-[460px]" />
       </div>
 
       <div
@@ -129,7 +129,7 @@ export function HeroStage({
         </div>
 
         <div
-          className="absolute left-0 top-20 hidden w-[205px] rounded-2xl border border-white/15 bg-[#071b27]/75 p-3 shadow-2xl backdrop-blur-xl sm:-left-6 sm:block sm:w-[215px]"
+          className="absolute left-0 top-20 hidden w-[205px] rounded-2xl border border-white/15 bg-[#071b27]/75 p-3 shadow-2xl backdrop-blur-xl xl:-left-6 xl:block xl:w-[215px]"
           style={{ transform: 'translateZ(80px)' }}
         >
           <div className="flex items-center gap-2.5">
@@ -147,7 +147,7 @@ export function HeroStage({
         </div>
 
         <div
-          className="absolute -end-2 bottom-12 w-[215px] rounded-2xl border border-white/15 bg-[#071b27]/75 p-3.5 shadow-2xl backdrop-blur-xl sm:-end-4 sm:bottom-14 sm:w-[230px]"
+          className="relative mx-auto mt-3 w-full max-w-[230px] rounded-2xl border border-white/15 bg-[#071b27]/85 p-3.5 shadow-2xl backdrop-blur-xl xl:absolute xl:-end-4 xl:bottom-14 xl:mt-0"
           style={{ transform: 'translateZ(95px)' }}
         >
           <div className="flex items-center gap-2.5">
@@ -178,7 +178,7 @@ export function HeroStage({
       </div>
 
       <svg
-        className="pointer-events-none absolute inset-x-0 bottom-4 h-14 w-full text-blue-300/40"
+        className="pointer-events-none absolute inset-x-0 bottom-4 hidden h-14 w-full text-blue-300/40 xl:block"
         viewBox="0 0 560 56"
         fill="none"
         aria-hidden

@@ -109,7 +109,7 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#06151f] to-transparent" aria-hidden />
 
         <div className="relative mx-auto max-w-[1320px] px-6 pb-10 pt-14 sm:pt-16 lg:pb-14 lg:pt-20">
-          <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-8 2xl:gap-14">
             <div className="animate-fade-up">
               <span className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-[10px] font-bold text-blue-100/75 backdrop-blur">
                 <span className="relative flex h-2 w-2">

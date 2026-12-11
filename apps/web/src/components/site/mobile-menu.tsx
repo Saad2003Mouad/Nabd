@@ -23,7 +23,7 @@ export function MobileMenu({
   const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}

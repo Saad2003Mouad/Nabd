@@ -28,7 +28,7 @@ export async function SiteHeader() {
 
         <SiteNav links={links} inverted />
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           <LocaleSwitcher locale={locale} inverted />
           <form action="/doctors" className="relative hidden xl:block">
             <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-blue-100/35" />
@@ -53,7 +53,7 @@ export async function SiteHeader() {
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-2 xl:hidden">
           <LocaleSwitcher locale={locale} inverted />
           <MobileMenu links={links} loginLabel={t.nav.login} joinLabel={t.nav.join} locale={locale} />
         </div>

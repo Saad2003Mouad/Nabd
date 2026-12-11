@@ -14,7 +14,7 @@ export function SiteNav({
   const pathname = usePathname();
 
   return (
-    <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main">
+    <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main">
       {links.map((link) => {
         const active =
           pathname === link.href ||
