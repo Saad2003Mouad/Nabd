@@ -241,7 +241,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="relative animate-fade-up stagger-2 lg:justify-self-end">
+            <div className="relative w-full animate-fade-up stagger-2">
               <HeroStage doctor={heroDoctor} nextDoctor={demoDoctors[0]} locale={locale} />
             </div>
           </div>
