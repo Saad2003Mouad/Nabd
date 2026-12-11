@@ -9,6 +9,7 @@ import {
 import { cn } from '@nabd/ui-web';
 import type { Locale } from '@/lib/i18n';
 import { demoDoctors, demoOrganizations } from '@/lib/demo-data';
+import { localizeDoctor } from '@/lib/demo-i18n';
 import { addDays, dayName, formatDate, formatMoney, formatTime } from '@/lib/format';
 import { DoctorPhoto } from '@/components/site/doctor-photo';
 
@@ -42,6 +43,7 @@ export function BookingFlow({
   const [error, setError] = useState('');
 
   const doctor = demoDoctors.find((item) => item.id === doctorId) ?? demoDoctors[0];
+  const view = localizeDoctor(doctor, locale);
   const organization = demoOrganizations.find((item) => item.slug === doctor.organizationSlug);
 
   const days = useMemo(
@@ -96,8 +98,8 @@ export function BookingFlow({
               <span className="font-mono text-xs font-bold text-navy-900">NBD-APT-{Math.floor(100000 + Math.random() * 899999)}</span>
             </div>
             <div className="mt-3 grid gap-2 text-[11px]">
-              <Row label={locale === 'ar' ? 'الطبيب' : 'Doctor'} value={doctor.name} />
-              <Row label={locale === 'ar' ? 'المؤسسة' : 'Organization'} value={doctor.organization} />
+              <Row label={locale === 'ar' ? 'الطبيب' : 'Doctor'} value={view.name} />
+              <Row label={locale === 'ar' ? 'المؤسسة' : 'Organization'} value={view.organization} />
               <Row label={locale === 'ar' ? 'التاريخ' : 'Date'} value={formatDate(selectedDate, locale)} />
               <Row label={locale === 'ar' ? 'الوقت' : 'Time'} value={formatTime(`${selectedDate.toISOString().slice(0, 10)}T${slot}:00`, locale)} />
               <Row label={locale === 'ar' ? 'النوع' : 'Type'} value={type === 'IN_PERSON' ? (locale === 'ar' ? 'حضوري' : 'In person') : (locale === 'ar' ? 'عن بُعد' : 'Video')} />
@@ -137,7 +139,9 @@ export function BookingFlow({
               <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'اختر الطبيب' : 'Choose a doctor'}</h2>
               <p className="mt-0.5 text-[10px] text-slate-400">{locale === 'ar' ? 'أطباء معتمدون من مؤسسات موثوقة.' : 'Verified doctors from trusted organizations.'}</p>
               <div className="mt-4 grid gap-2">
-                {demoDoctors.slice(0, 6).map((item) => (
+                {demoDoctors.slice(0, 6).map((item) => {
+                  const itemView = localizeDoctor(item, locale);
+                  return (
                   <button
                     key={item.id}
                     type="button"
@@ -154,17 +158,18 @@ export function BookingFlow({
                       sizes="44px"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-navy-900">{locale === 'ar' ? item.name : item.nameEn}</p>
-                      <p className="text-[10px] text-blue-600">{locale === 'ar' ? item.specialty : item.specialtyEn}</p>
-                      <p className="mt-0.5 truncate text-[9px] text-slate-400">{item.organization} · {item.city}</p>
+                      <p className="truncate text-xs font-bold text-navy-900">{itemView.name}</p>
+                      <p className="text-[10px] text-blue-600">{itemView.specialty}</p>
+                      <p className="mt-0.5 truncate text-[9px] text-slate-400">{itemView.organization} · {itemView.city}</p>
                     </div>
                     <div className="text-end">
                       <p className="text-[10px] font-extrabold text-navy-900">{formatMoney(item.fee, 'YER', locale)}</p>
-                      <p className="text-[8px] text-emerald-600">{item.nextSlot}</p>
+                      <p className="text-[8px] text-emerald-600">{itemView.nextSlot}</p>
                     </div>
                     {doctorId === item.id && <CheckCircle2 className="h-4 w-4 shrink-0 text-navy-800" />}
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -172,7 +177,7 @@ export function BookingFlow({
           {step === 1 && (
             <div>
               <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'اختر التاريخ والوقت' : 'Choose date and time'}</h2>
-              <p className="mt-0.5 text-[10px] text-slate-400">{doctor.name} · {doctor.organization}</p>
+              <p className="mt-0.5 text-[10px] text-slate-400">{view.name} · {view.organization}</p>
 
               <div className="mt-4 flex gap-1.5 overflow-x-auto pb-2 no-scrollbar">
                 {days.map((day, index) => (
@@ -225,7 +230,7 @@ export function BookingFlow({
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 <button type="button" onClick={() => setType('IN_PERSON')} className={cn('flex items-center gap-2.5 rounded-xl border p-3 text-start', type === 'IN_PERSON' ? 'border-navy-800 bg-blue-50/40' : 'border-slate-200')}>
                   <MapPin className="h-4 w-4 text-blue-600" />
-                  <div><p className="text-[11px] font-bold text-navy-900">{locale === 'ar' ? 'زيارة حضورية' : 'In-person visit'}</p><p className="text-[9px] text-slate-400">{doctor.branch}</p></div>
+                  <div><p className="text-[11px] font-bold text-navy-900">{locale === 'ar' ? 'زيارة حضورية' : 'In-person visit'}</p><p className="text-[9px] text-slate-400">{view.branch}</p></div>
                 </button>
                 <button type="button" onClick={() => setType('TELEMEDICINE')} className={cn('flex items-center gap-2.5 rounded-xl border p-3 text-start', type === 'TELEMEDICINE' ? 'border-navy-800 bg-blue-50/40' : 'border-slate-200')}>
                   <Video className="h-4 w-4 text-blue-600" />
@@ -247,8 +252,8 @@ export function BookingFlow({
                 <div className="flex items-center gap-3">
                   <DoctorPhoto doctor={doctor} locale={locale} className="h-12 w-12 rounded-xl" sizes="48px" />
                   <div>
-                    <p className="text-xs font-bold text-navy-900">{locale === 'ar' ? doctor.name : doctor.nameEn}</p>
-                    <p className="text-[10px] text-blue-600">{locale === 'ar' ? doctor.specialty : doctor.specialtyEn} · {doctor.organization}</p>
+                    <p className="text-xs font-bold text-navy-900">{view.name}</p>
+                    <p className="text-[10px] text-blue-600">{view.specialty} · {view.organization}</p>
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-[10px]">
@@ -320,11 +325,11 @@ export function BookingFlow({
             <div className="mt-3 grid gap-2.5 text-[10px]">
               <div className="flex items-center gap-2.5">
                 <Stethoscope className="h-3.5 w-3.5 text-blue-500" />
-                <div><p className="text-slate-400">{locale === 'ar' ? 'الطبيب' : 'Doctor'}</p><p className="font-bold text-navy-900">{doctor.name}</p></div>
+                <div><p className="text-slate-400">{locale === 'ar' ? 'الطبيب' : 'Doctor'}</p><p className="font-bold text-navy-900">{view.name}</p></div>
               </div>
               <div className="flex items-center gap-2.5">
                 <MapPin className="h-3.5 w-3.5 text-blue-500" />
-                <div><p className="text-slate-400">{locale === 'ar' ? 'المؤسسة' : 'Organization'}</p><p className="font-bold text-navy-900">{doctor.organization}</p></div>
+                <div><p className="text-slate-400">{locale === 'ar' ? 'المؤسسة' : 'Organization'}</p><p className="font-bold text-navy-900">{view.organization}</p></div>
               </div>
               <div className="flex items-center gap-2.5">
                 <CalendarDays className="h-3.5 w-3.5 text-blue-500" />

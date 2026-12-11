@@ -1,9 +1,11 @@
 import { Search, Paperclip, Send, ShieldCheck, CheckCheck } from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
 import { messages } from '@/lib/demo-data';
+import { localizeMessage } from '@/lib/demo-i18n';
 
 export default async function PatientMessagesPage() {
   const locale = await getLocale();
+  const t = (ar: string, en: string) => (locale === 'ar' ? ar : en);
 
   return (
     <div className="space-y-5">
@@ -21,19 +23,22 @@ export default async function PatientMessagesPage() {
             </div>
           </div>
           <div className="divide-y divide-slate-100">
-            {messages.map((message, index) => (
+            {messages.map((message, index) => {
+              const view = localizeMessage(message, locale);
+              return (
               <button key={message.id} type="button" className={`flex w-full items-start gap-2.5 px-4 py-3 text-start transition ${index === 0 ? 'bg-blue-50/60' : 'hover:bg-slate-50'}`}>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold text-navy-800">{message.avatar}</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold text-navy-800">{view.avatar}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-[11px] font-bold text-navy-900">{message.from}</p>
-                    <span className="shrink-0 text-[8px] text-slate-400">{message.time}</span>
+                    <p className="truncate text-[11px] font-bold text-navy-900">{view.from}</p>
+                    <span className="shrink-0 text-[8px] text-slate-400">{view.time}</span>
                   </div>
-                  <p className="mt-0.5 line-clamp-2 text-[10px] leading-5 text-slate-500">{message.preview}</p>
+                  <p className="mt-0.5 line-clamp-2 text-[10px] leading-5 text-slate-500">{view.preview}</p>
                 </div>
                 {message.unread && <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />}
               </button>
-            ))}
+              );
+            })}
           </div>
           <div className="p-3">
             <div className="flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2">
@@ -45,9 +50,9 @@ export default async function PatientMessagesPage() {
 
         <section className="flex min-h-[520px] flex-col">
           <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold text-navy-800">س</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold text-navy-800">{t('س', 'S')}</span>
             <div>
-              <p className="text-xs font-bold text-navy-900">د. سارة العبسي</p>
+              <p className="text-xs font-bold text-navy-900">{t('د. سارة العبسي', 'Dr. Sara Alabsi')}</p>
               <p className="text-[9px] text-emerald-600">● {locale === 'ar' ? 'متصل الآن' : 'Online now'}</p>
             </div>
             <span className="ms-auto rounded-full bg-slate-50 px-2 py-0.5 text-[8px] font-semibold text-slate-500">{locale === 'ar' ? 'استشارة طب أسرة' : 'Family medicine'}</span>
@@ -57,13 +62,13 @@ export default async function PatientMessagesPage() {
             <div className="flex justify-center">
               <span className="rounded-full bg-white px-3 py-1 text-[8px] text-slate-400 ring-1 ring-slate-100">{locale === 'ar' ? 'اليوم' : 'Today'}</span>
             </div>
-            <Message side="in" text={locale === 'ar' ? 'صباح الخير أمل، اطلعت على نتائج تحاليلك الأخيرة. الهيموغلوبين والسكر ضمن المعدل الطبيعي.' : 'Good morning Amal. I reviewed your recent labs — hemoglobin and glucose are within normal range.'} time="10:18 ص" />
-            <Message side="in" text={locale === 'ar' ? 'هل لديك أي أعراض جديدة منذ آخر زيارة؟ دوخة، خفقان، أو صداع؟' : 'Any new symptoms since your last visit? Dizziness, palpitations, or headache?'} time="10:20 ص" />
-            <Message side="out" text={locale === 'ar' ? 'صباح النور دكتورة. لا، الحمد لله. فقط بعض التعب بعد العمل.' : 'Good morning, doctor. No, thank God. Just some fatigue after work.'} time="10:22 ص" />
-            <Message side="in" text={locale === 'ar' ? 'جيد. استمري على الدواء بنفس الجرعة وسجلّي الضغط مرتين يوميًا هذا الأسبوع. سنراجعه في موعدك اليوم.' : 'Good. Continue the same dose and log your blood pressure twice daily this week. We will review it at today’s appointment.'} time="10:24 ص" />
+            <Message side="in" text={locale === 'ar' ? 'صباح الخير أمل، اطلعت على نتائج تحاليلك الأخيرة. الهيموغلوبين والسكر ضمن المعدل الطبيعي.' : 'Good morning Amal. I reviewed your recent labs — hemoglobin and glucose are within normal range.'} time={t('10:18 ص', '10:18 AM')} />
+            <Message side="in" text={locale === 'ar' ? 'هل لديك أي أعراض جديدة منذ آخر زيارة؟ دوخة، خفقان، أو صداع؟' : 'Any new symptoms since your last visit? Dizziness, palpitations, or headache?'} time={t('10:20 ص', '10:20 AM')} />
+            <Message side="out" text={locale === 'ar' ? 'صباح النور دكتورة. لا، الحمد لله. فقط بعض التعب بعد العمل.' : 'Good morning, doctor. No, thank God. Just some fatigue after work.'} time={t('10:22 ص', '10:22 AM')} />
+            <Message side="in" text={locale === 'ar' ? 'جيد. استمري على الدواء بنفس الجرعة وسجلّي الضغط مرتين يوميًا هذا الأسبوع. سنراجعه في موعدك اليوم.' : 'Good. Continue the same dose and log your blood pressure twice daily this week. We will review it at today’s appointment.'} time={t('10:24 ص', '10:24 AM')} />
             <div className="flex justify-end">
               <span className="flex items-center gap-1 text-[8px] text-slate-400">
-                <CheckCheck className="h-3 w-3 text-blue-500" /> {locale === 'ar' ? 'تم القراءة' : 'Read'} · 10:24 ص
+                <CheckCheck className="h-3 w-3 text-blue-500" /> {locale === 'ar' ? 'تم القراءة' : 'Read'} · {t('10:24 ص', '10:24 AM')}
               </span>
             </div>
           </div>

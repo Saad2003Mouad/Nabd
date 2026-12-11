@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CalendarDays, Clock, MapPin, Video, CheckCircle2, XCircle, AlertCircle, Plus } from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
 import { patientAppointments } from '@/lib/demo-data';
+import { localizePatientAppointment } from '@/lib/demo-i18n';
 import { formatDate, formatTime } from '@/lib/format';
 
 export default async function PatientAppointmentsPage() {
@@ -40,7 +41,9 @@ export default async function PatientAppointmentsPage() {
       <section>
         <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'المواعيد القادمة' : 'Upcoming'}</h2>
         <div className="mt-3 grid gap-3">
-          {upcoming.map((appointment) => (
+          {upcoming.map((appointment) => {
+            const view = localizePatientAppointment(appointment, locale);
+            return (
             <article key={appointment.id} className="rounded-2xl border border-slate-200 bg-white p-5">
               <div className="flex flex-wrap items-start gap-4">
                 <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-navy-800 text-white">
@@ -50,7 +53,7 @@ export default async function PatientAppointmentsPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-navy-900">{appointment.doctor}</h3>
+                    <h3 className="text-sm font-bold text-navy-900">{view.doctor}</h3>
                     <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${appointment.status === 'CONFIRMED' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                       {appointment.status === 'CONFIRMED' ? (locale === 'ar' ? 'مؤكد' : 'Confirmed') : (locale === 'ar' ? 'بانتظار التأكيد' : 'Pending confirmation')}
                     </span>
@@ -58,11 +61,11 @@ export default async function PatientAppointmentsPage() {
                       {appointment.type === 'IN_PERSON' ? (locale === 'ar' ? 'حضوري' : 'In person') : (locale === 'ar' ? 'عن بُعد' : 'Video')}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] font-semibold text-blue-600">{appointment.specialty} · {appointment.organization}</p>
+                  <p className="mt-1 text-[11px] font-semibold text-blue-600">{view.specialty} · {view.organization}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-500">
                     <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-blue-500" /> {formatTime(appointment.date, locale)}</span>
-                    <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-blue-500" /> {appointment.branch}</span>
-                    <span className="flex items-center gap-1"><AlertCircle className="h-3.5 w-3.5 text-blue-500" /> {appointment.reason}</span>
+                    <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-blue-500" /> {view.branch}</span>
+                    <span className="flex items-center gap-1"><AlertCircle className="h-3.5 w-3.5 text-blue-500" /> {view.reason}</span>
                   </div>
                 </div>
                 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -79,7 +82,8 @@ export default async function PatientAppointmentsPage() {
                 {locale === 'ar' ? 'سيصلك رابط الزيارة قبل الموعد بـ 30 دقيقة عبر التطبيق والرسائل.' : 'Your visit link arrives 30 minutes before the appointment via app and messages.'}
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -97,15 +101,18 @@ export default async function PatientAppointmentsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {past.map((appointment) => (
+              {past.map((appointment) => {
+                const view = localizePatientAppointment(appointment, locale);
+                return (
                 <tr key={appointment.id}>
                   <td className="px-4 py-3 text-slate-500">{formatDate(appointment.date, locale, { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-                  <td className="px-4 py-3 font-semibold text-navy-900">{appointment.doctor}</td>
-                  <td className="hidden px-4 py-3 text-slate-500 sm:table-cell">{appointment.organization}</td>
+                  <td className="px-4 py-3 font-semibold text-navy-900">{view.doctor}</td>
+                  <td className="hidden px-4 py-3 text-slate-500 sm:table-cell">{view.organization}</td>
                   <td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold text-slate-500">{locale === 'ar' ? 'مكتمل' : 'Completed'}</span></td>
                   <td className="px-4 py-3"><Link href="/patient/records" className="font-bold text-blue-600 hover:underline">{locale === 'ar' ? 'عرض' : 'View'}</Link></td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -25,7 +25,9 @@ export default async function PatientLayout({ children }: { children: React.Reac
     { href: '/doctors', label: locale === 'ar' ? 'دليل الأطباء' : 'Doctor directory', icon: 'stethoscope' },
   ];
 
-  const name = user?.name || (locale === 'ar' ? patientProfile.name : patientProfile.nameEn);
+  const name = locale === 'ar'
+    ? user?.name || patientProfile.name
+    : patientProfile.nameEn;
   const initials = name.split(' ').slice(0, 2).map((part) => part[0]).join('');
 
   return (

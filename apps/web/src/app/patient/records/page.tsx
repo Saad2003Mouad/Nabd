@@ -1,6 +1,7 @@
 import { FileHeart, FlaskConical, Pill, ScanLine, Stethoscope, AlertTriangle, Activity, Download, ShieldCheck } from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
 import { patientProfile, patientRecords } from '@/lib/demo-data';
+import { localizePatientProfile, localizePatientRecord } from '@/lib/demo-i18n';
 import { formatDate } from '@/lib/format';
 
 const icons = { encounter: Stethoscope, lab: FlaskConical, prescription: Pill, imaging: ScanLine } as const;
@@ -13,6 +14,7 @@ const labels = {
 
 export default async function PatientRecordsPage() {
   const locale = await getLocale();
+  const profile = localizePatientProfile(locale);
 
   return (
     <div className="space-y-5">
@@ -27,7 +29,7 @@ export default async function PatientRecordsPage() {
         <aside className="space-y-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex items-center gap-3">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-xl font-extrabold text-navy-800">{patientProfile.name.charAt(0)}</span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-xl font-extrabold text-navy-800">{(locale === 'ar' ? patientProfile.name : patientProfile.nameEn).charAt(0)}</span>
               <div>
                 <p className="text-sm font-bold text-navy-900">{locale === 'ar' ? patientProfile.name : patientProfile.nameEn}</p>
                 <p className="text-[10px] text-slate-400">{patientProfile.fileNumber} · {patientProfile.age} {locale === 'ar' ? 'سنة' : 'yrs'}</p>
@@ -37,8 +39,8 @@ export default async function PatientRecordsPage() {
               {[
                 { label: locale === 'ar' ? 'فصيلة الدم' : 'Blood type', value: patientProfile.bloodType },
                 { label: locale === 'ar' ? 'الجنس' : 'Sex', value: locale === 'ar' ? 'أنثى' : 'Female' },
-                { label: locale === 'ar' ? 'المدينة' : 'City', value: patientProfile.city },
-                { label: locale === 'ar' ? 'عضو منذ' : 'Member since', value: patientProfile.memberSince },
+                { label: locale === 'ar' ? 'المدينة' : 'City', value: profile.city },
+                { label: locale === 'ar' ? 'عضو منذ' : 'Member since', value: profile.memberSince },
               ].map((item) => (
                 <div key={item.label} className="rounded-lg bg-slate-50 p-2.5">
                   <p className="text-slate-400">{item.label}</p>
@@ -51,8 +53,8 @@ export default async function PatientRecordsPage() {
           <div className="rounded-2xl border border-red-200 bg-red-50/60 p-4">
             <h2 className="flex items-center gap-1.5 text-xs font-bold text-red-800"><AlertTriangle className="h-4 w-4" /> {locale === 'ar' ? 'الحساسية' : 'Allergies'}</h2>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {patientProfile.allergies.map((allergy) => (
-                <span key={allergy} className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-red-700 ring-1 ring-red-200">{allergy}</span>
+              {patientProfile.allergies.map((allergy, index) => (
+                <span key={allergy} className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-red-700 ring-1 ring-red-200">{profile.allergies[index] ?? allergy}</span>
               ))}
             </div>
           </div>
@@ -60,14 +62,14 @@ export default async function PatientRecordsPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <h2 className="flex items-center gap-1.5 text-xs font-bold text-navy-900"><Activity className="h-4 w-4 text-blue-500" /> {locale === 'ar' ? 'الأمراض المزمنة' : 'Conditions'}</h2>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {patientProfile.conditions.map((condition) => (
-                <span key={condition} className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 ring-1 ring-amber-100">{condition}</span>
+              {patientProfile.conditions.map((condition, index) => (
+                <span key={condition} className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 ring-1 ring-amber-100">{profile.conditions[index] ?? condition}</span>
               ))}
             </div>
             <h2 className="mt-4 flex items-center gap-1.5 text-xs font-bold text-navy-900"><Pill className="h-4 w-4 text-blue-500" /> {locale === 'ar' ? 'الأدوية الحالية' : 'Current medications'}</h2>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {patientProfile.medications.map((medication) => (
-                <span key={medication} className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700 ring-1 ring-blue-100">{medication}</span>
+              {patientProfile.medications.map((medication, index) => (
+                <span key={medication} className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700 ring-1 ring-blue-100">{profile.medications[index] ?? medication}</span>
               ))}
             </div>
           </div>
@@ -102,6 +104,7 @@ export default async function PatientRecordsPage() {
 
           <div className="space-y-3">
             {patientRecords.map((record) => {
+              const view = localizePatientRecord(record, locale);
               const Icon = icons[record.type as keyof typeof icons] ?? FileHeart;
               const label = labels[record.type as keyof typeof labels];
               return (
@@ -111,13 +114,13 @@ export default async function PatientRecordsPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <h2 className="text-xs font-bold text-navy-900">{record.diagnosis}</h2>
+                          <h2 className="text-xs font-bold text-navy-900">{view.diagnosis}</h2>
                           <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[8px] font-bold text-blue-700">{locale === 'ar' ? label.ar : label.en}</span>
                         </div>
                         <span className="text-[9px] text-slate-400">{formatDate(record.date, locale)}</span>
                       </div>
-                      <p className="mt-1 text-[10px] text-slate-500">{record.organization} · {record.doctor}</p>
-                      <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] leading-6 text-slate-600">{record.summary}</p>
+                      <p className="mt-1 text-[10px] text-slate-500">{view.organization} · {view.doctor}</p>
+                      <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] leading-6 text-slate-600">{view.summary}</p>
                       <div className="mt-2 flex items-center gap-3">
                         <button type="button" className="text-[10px] font-bold text-blue-600 hover:underline">{locale === 'ar' ? 'عرض التفاصيل' : 'View details'}</button>
                         <button type="button" className="text-[10px] font-bold text-slate-400 hover:text-navy-800">{locale === 'ar' ? 'تنزيل PDF' : 'Download PDF'}</button>

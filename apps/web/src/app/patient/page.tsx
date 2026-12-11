@@ -9,6 +9,15 @@ import {
   patientQuickActions, demoDoctors,
 } from '@/lib/demo-data';
 import { formatDate, formatTime, formatDateTime } from '@/lib/format';
+import {
+  localizeDoctor,
+  localizePatientAppointment,
+  localizePatientConsent,
+  localizePatientNotification,
+  localizePatientProfile,
+  localizePatientRecord,
+  localizeQuickAction,
+} from '@/lib/demo-i18n';
 import { DoctorPhoto } from '@/components/site/doctor-photo';
 
 const quickIcons = { calendar: CalendarDays, search: Stethoscope, file: FileHeart, shield: ShieldCheck } as const;
@@ -19,6 +28,9 @@ export default async function PatientDashboard() {
   const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
   const next = patientAppointments.filter((item) => item.status !== 'COMPLETED')[0];
   const nextDoctor = next ? demoDoctors.find((doctor) => doctor.name === next.doctor) : undefined;
+  const nextView = next ? localizePatientAppointment(next, locale) : undefined;
+  const nextDoctorView = nextDoctor ? localizeDoctor(nextDoctor, locale) : undefined;
+  const profile = localizePatientProfile(locale);
   const name = (locale === 'ar' ? patientProfile.name : patientProfile.nameEn).split(' ')[0];
 
   return (
@@ -59,8 +71,8 @@ export default async function PatientDashboard() {
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-bold">{next?.doctor}</p>
-              <p className="text-[11px] text-blue-200">{next?.specialty} · {next?.organization}</p>
+              <p className="text-lg font-bold">{nextDoctorView?.name ?? nextView?.doctor}</p>
+              <p className="text-[11px] text-blue-200">{nextDoctorView?.specialty ?? nextView?.specialty} · {nextDoctorView?.organization ?? nextView?.organization}</p>
             </div>
             <div className="rounded-xl bg-white/10 px-3 py-2 text-center">
               <p className="text-sm font-extrabold">{next?.date ? formatTime(next.date, locale) : '—'}</p>
@@ -69,7 +81,7 @@ export default async function PatientDashboard() {
           </div>
 
           <div className="relative mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] text-blue-100/80">
-            <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> {next?.branch}</span>
+            <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> {nextDoctorView?.branch ?? nextView?.branch}</span>
             <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> {locale === 'ar' ? '30 دقيقة' : '30 minutes'}</span>
             <span className="flex items-center gap-1.5"><Video className="h-3.5 w-3.5" /> {locale === 'ar' ? 'جاهز للرابط' : 'Link ready'}</span>
           </div>
@@ -94,8 +106,8 @@ export default async function PatientDashboard() {
             {[
               { label: locale === 'ar' ? 'فصيلة الدم' : 'Blood type', value: patientProfile.bloodType, tone: 'text-navy-900' },
               { label: locale === 'ar' ? 'العمر' : 'Age', value: `${patientProfile.age}`, tone: 'text-navy-900' },
-              { label: locale === 'ar' ? 'الحساسية' : 'Allergies', value: patientProfile.allergies[0], tone: 'text-red-600' },
-              { label: locale === 'ar' ? 'حالة مزمنة' : 'Condition', value: patientProfile.conditions[0], tone: 'text-amber-600' },
+              { label: locale === 'ar' ? 'الحساسية' : 'Allergies', value: profile.allergies[0], tone: 'text-red-600' },
+              { label: locale === 'ar' ? 'حالة مزمنة' : 'Condition', value: profile.conditions[0], tone: 'text-amber-600' },
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-slate-50 p-3">
                 <p className="text-[9px] text-slate-400">{item.label}</p>
@@ -116,12 +128,13 @@ export default async function PatientDashboard() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {patientQuickActions.map((action) => {
           const Icon = quickIcons[action.icon as keyof typeof quickIcons] ?? CalendarDays;
+          const label = localizeQuickAction(action, locale).label;
           return (
             <Link key={action.href} href={action.href} className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-navy-800 group-hover:text-white">
                 <Icon className="h-4.5 w-4.5" />
               </span>
-              <span className="text-[11px] font-bold text-navy-900">{action.label}</span>
+              <span className="text-[11px] font-bold text-navy-900">{label}</span>
             </Link>
           );
         })}
@@ -135,15 +148,17 @@ export default async function PatientDashboard() {
             <Link href="/patient/appointments" className="text-[10px] font-bold text-blue-600 hover:underline">{locale === 'ar' ? 'عرض الكل' : 'View all'}</Link>
           </div>
           <div className="divide-y divide-slate-100">
-            {patientAppointments.filter((item) => item.status !== 'COMPLETED').map((appointment) => (
+            {patientAppointments.filter((item) => item.status !== 'COMPLETED').map((appointment) => {
+              const view = localizePatientAppointment(appointment, locale);
+              return (
               <div key={appointment.id} className="flex items-center gap-3 px-5 py-3.5">
                 <div className="flex h-12 w-12 flex-col items-center justify-center rounded-xl bg-blue-50 text-navy-800">
                   <span className="text-[8px] font-semibold">{appointment.date.toLocaleDateString(locale === 'ar' ? 'ar-YE' : 'en-US', { month: 'short' })}</span>
                   <span className="text-sm font-extrabold">{appointment.date.getDate()}</span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-navy-900">{appointment.doctor}</p>
-                  <p className="truncate text-[10px] text-slate-400">{appointment.reason} · {formatTime(appointment.date, locale)}</p>
+                  <p className="truncate text-xs font-bold text-navy-900">{view.doctor}</p>
+                  <p className="truncate text-[10px] text-slate-400">{view.reason} · {formatTime(appointment.date, locale)}</p>
                 </div>
                 <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${appointment.status === 'CONFIRMED' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                   {appointment.status === 'CONFIRMED' ? (locale === 'ar' ? 'مؤكد' : 'Confirmed') : (locale === 'ar' ? 'بانتظار' : 'Pending')}
@@ -152,7 +167,8 @@ export default async function PatientDashboard() {
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </Link>
               </div>
-            ))}
+              );
+            })}
             <div className="px-5 py-3">
               <Link href="/patient/book" className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 py-2.5 text-[10px] font-bold text-slate-500 transition hover:border-blue-300 hover:text-navy-800">
                 <CalendarDays className="h-3.5 w-3.5" /> {locale === 'ar' ? 'حجز موعد جديد' : 'Book a new appointment'}
@@ -168,16 +184,19 @@ export default async function PatientDashboard() {
             <span className="rounded-full bg-red-50 px-2 py-0.5 text-[9px] font-bold text-red-600">2 {locale === 'ar' ? 'جديد' : 'new'}</span>
           </div>
           <div className="divide-y divide-slate-100">
-            {patientNotifications.map((notification) => (
+            {patientNotifications.map((notification) => {
+              const view = localizePatientNotification(notification, locale);
+              return (
               <div key={notification.id} className="flex items-start gap-2.5 px-5 py-3">
                 <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${notification.unread ? 'bg-blue-500' : 'bg-slate-200'}`} />
                 <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-navy-900">{notification.title}</p>
-                  <p className="mt-0.5 text-[10px] leading-5 text-slate-500">{notification.body}</p>
-                  <p className="mt-1 text-[9px] text-slate-400">{notification.time}</p>
+                  <p className="text-[11px] font-bold text-navy-900">{view.title}</p>
+                  <p className="mt-0.5 text-[10px] leading-5 text-slate-500">{view.body}</p>
+                  <p className="mt-1 text-[9px] text-slate-400">{view.time}</p>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
@@ -191,16 +210,17 @@ export default async function PatientDashboard() {
           </div>
           <div className="divide-y divide-slate-100">
             {patientRecords.slice(0, 3).map((record) => {
+              const view = localizePatientRecord(record, locale);
               const Icon = recordIcons[record.type as keyof typeof recordIcons] ?? FileHeart;
               return (
                 <div key={record.id} className="flex items-start gap-3 px-5 py-3.5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-500"><Icon className="h-4 w-4" /></span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-[11px] font-bold text-navy-900">{record.diagnosis}</p>
+                      <p className="truncate text-[11px] font-bold text-navy-900">{view.diagnosis}</p>
                       <span className="shrink-0 text-[9px] text-slate-400">{formatDate(record.date, locale, { day: '2-digit', month: 'short' })}</span>
                     </div>
-                    <p className="mt-0.5 truncate text-[10px] text-slate-500">{record.organization} · {record.doctor}</p>
+                    <p className="mt-0.5 truncate text-[10px] text-slate-500">{view.organization} · {view.doctor}</p>
                   </div>
                 </div>
               );
@@ -215,15 +235,18 @@ export default async function PatientDashboard() {
             <Link href="/patient/consent" className="text-[10px] font-bold text-blue-600 hover:underline">{locale === 'ar' ? 'إدارة' : 'Manage'}</Link>
           </div>
           <div className="mt-3 space-y-2">
-            {patientConsents.filter((consent) => consent.status === 'ACTIVE').map((consent) => (
-              <div key={consent.id} className="rounded-xl bg-slate-50 p-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-bold text-navy-900">{consent.organization}</p>
-                  <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">{locale === 'ar' ? 'نشطة' : 'Active'}</span>
+            {patientConsents.filter((consent) => consent.status === 'ACTIVE').map((consent) => {
+              const view = localizePatientConsent(consent, locale);
+              return (
+                <div key={consent.id} className="rounded-xl bg-slate-50 p-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-bold text-navy-900">{view.organization}</p>
+                    <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">{locale === 'ar' ? 'نشطة' : 'Active'}</span>
+                  </div>
+                  <p className="mt-1 text-[9px] text-slate-500">{view.scope} · {locale === 'ar' ? 'تنتهي' : 'Expires'} {formatDate(consent.expiresAt, locale, { day: '2-digit', month: 'short' })}</p>
                 </div>
-                <p className="mt-1 text-[9px] text-slate-500">{consent.scope} · {locale === 'ar' ? 'تنتهي' : 'Expires'} {formatDate(consent.expiresAt, locale, { day: '2-digit', month: 'short' })}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2">
             <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />

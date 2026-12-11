@@ -17,12 +17,12 @@ export default async function PatientProfilePage() {
           <section className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="flex items-center gap-2 text-sm font-bold text-navy-900"><UserRound className="h-4 w-4 text-blue-500" /> {locale === 'ar' ? 'البيانات الشخصية' : 'Personal information'}</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Field label={locale === 'ar' ? 'الاسم الأول' : 'First name'} defaultValue="أمل" />
-              <Field label={locale === 'ar' ? 'اسم العائلة' : 'Last name'} defaultValue="محمد الحميري" />
+              <Field label={locale === 'ar' ? 'الاسم الأول' : 'First name'} defaultValue={locale === 'ar' ? 'أمل' : 'Amal'} />
+              <Field label={locale === 'ar' ? 'اسم العائلة' : 'Last name'} defaultValue={locale === 'ar' ? 'محمد الحميري' : 'Mohammed Alhimiari'} />
               <Field label={locale === 'ar' ? 'البريد الإلكتروني' : 'Email'} defaultValue={patientProfile.email} dir="ltr" icon={Mail} />
               <Field label={locale === 'ar' ? 'رقم الهاتف' : 'Phone'} defaultValue={patientProfile.phone} dir="ltr" icon={Phone} />
               <Field label={locale === 'ar' ? 'تاريخ الميلاد' : 'Date of birth'} defaultValue="1994-03-12" />
-              <Field label={locale === 'ar' ? 'المدينة' : 'City'} defaultValue="صنعاء" icon={MapPin} />
+              <Field label={locale === 'ar' ? 'المدينة' : 'City'} defaultValue={locale === 'ar' ? 'صنعاء' : "Sana'a"} icon={MapPin} />
             </div>
             <button type="button" className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-navy-800 px-4 text-xs font-bold text-white hover:bg-navy-900">
               <CheckCircle2 className="h-4 w-4" /> {locale === 'ar' ? 'حفظ التغييرات' : 'Save changes'}
@@ -74,7 +74,7 @@ export default async function PatientProfilePage() {
 
         <aside className="space-y-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center">
-            <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-100 text-2xl font-extrabold text-navy-800">أم</span>
+            <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-100 text-2xl font-extrabold text-navy-800">{locale === 'ar' ? 'أم' : 'AM'}</span>
             <h2 className="mt-3 text-sm font-bold text-navy-900">{locale === 'ar' ? patientProfile.name : patientProfile.nameEn}</h2>
             <p className="text-[10px] text-slate-400">{patientProfile.fileNumber}</p>
             <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[9px] font-bold text-emerald-700">

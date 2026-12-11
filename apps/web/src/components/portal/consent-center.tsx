@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ShieldCheck, Lock, Eye, Clock, XCircle, Plus, CheckCircle2, History, Building2 } from 'lucide-react';
 import type { Locale } from '@/lib/i18n';
 import { patientConsents } from '@/lib/demo-data';
+import { localizePatientConsent } from '@/lib/demo-i18n';
 import { formatDate } from '@/lib/format';
 
 type Consent = (typeof patientConsents)[number];
@@ -18,10 +19,17 @@ const scopeOptions = [
 ];
 
 const auditTrail = [
-  { id: 'a1', actor: 'د. أحمد الحداد', org: 'مستشفى راحة', action: 'فتح سجل الزيارة', time: 'قبل 18 يومًا', ip: '10.0.4.18' },
-  { id: 'a2', actor: 'مختبر أمين الطبي', org: 'مختبر أمين', action: 'إضافة نتيجة تحليل', time: 'قبل 20 يومًا', ip: '10.0.4.22' },
-  { id: 'a3', actor: 'أنت', org: 'NABD', action: 'منح موافقة لمستشفى راحة', time: 'قبل 18 يومًا', ip: '—' },
-  { id: 'a4', actor: 'عيادة السلام', org: 'عيادة السلام', action: 'محاولة وصول — موافقة منتهية', time: 'قبل 10 أيام', ip: '10.0.9.7' },
+  { id: 'a1', actor: 'د. أحمد الحداد', actorEn: 'Dr. Ahmed Alhaddad', org: 'مستشفى راحة', orgEn: 'Raha Hospital', action: 'فتح سجل الزيارة', actionEn: 'Opened visit record', time: 'قبل 18 يومًا', timeEn: '18 days ago', ip: '10.0.4.18' },
+  { id: 'a2', actor: 'مختبر أمين الطبي', actorEn: 'Ameen Medical Lab', org: 'مختبر أمين', orgEn: 'Ameen Lab', action: 'إضافة نتيجة تحليل', actionEn: 'Added lab result', time: 'قبل 20 يومًا', timeEn: '20 days ago', ip: '10.0.4.22' },
+  { id: 'a3', actor: 'أنت', actorEn: 'You', org: 'NABD', orgEn: 'NABD', action: 'منح موافقة لمستشفى راحة', actionEn: 'Granted consent to Raha Hospital', time: 'قبل 18 يومًا', timeEn: '18 days ago', ip: '—' },
+  { id: 'a4', actor: 'عيادة السلام', actorEn: 'Salam Clinic', org: 'عيادة السلام', orgEn: 'Salam Clinic', action: 'محاولة وصول — موافقة منتهية', actionEn: 'Access attempt — expired consent', time: 'قبل 10 أيام', timeEn: '10 days ago', ip: '10.0.9.7' },
+];
+
+const organizationOptions = [
+  { ar: 'مركز نبض الطبي', en: 'NABD Medical Center' },
+  { ar: 'مستشفى راحة', en: 'Raha Hospital' },
+  { ar: 'عيادة السلام التخصصية', en: 'Salam Specialist Clinic' },
+  { ar: 'مختبر أمين الطبي', en: 'Ameen Medical Lab' },
 ];
 
 export function ConsentCenter({ locale }: { locale: Locale }) {
@@ -41,10 +49,11 @@ export function ConsentCenter({ locale }: { locale: Locale }) {
   function grant(event: React.FormEvent) {
     event.preventDefault();
     const scopeLabel = scopeOptions.find((item) => item.value === scope);
+    const organizationLabel = organizationOptions.find((item) => item.ar === organization);
     setConsents((current) => [
       {
         id: `consent_${Date.now()}`,
-        organization,
+        organization: locale === 'ar' ? organization : organizationLabel?.en ?? organization,
         scope: locale === 'ar' ? scopeLabel?.ar ?? scope : scopeLabel?.en ?? scope,
         grantedAt: new Date(),
         expiresAt: new Date(Date.now() + Number(duration) * 86_400_000),
@@ -78,14 +87,16 @@ export function ConsentCenter({ locale }: { locale: Locale }) {
                   {locale === 'ar' ? 'لا توجد موافقات نشطة حاليًا.' : 'No active consents right now.'}
                 </p>
               )}
-              {active.map((consent) => (
+              {active.map((consent) => {
+                const view = localizePatientConsent(consent, locale);
+                return (
                 <div key={consent.id} className="rounded-xl border border-slate-200 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><Building2 className="h-4 w-4" /></span>
                       <div>
-                        <p className="text-xs font-bold text-navy-900">{consent.organization}</p>
-                        <p className="text-[9px] text-slate-400">{consent.scope}</p>
+                        <p className="text-xs font-bold text-navy-900">{view.organization}</p>
+                        <p className="text-[9px] text-slate-400">{view.scope}</p>
                       </div>
                     </div>
                     <button
@@ -102,7 +113,8 @@ export function ConsentCenter({ locale }: { locale: Locale }) {
                     <span className="flex items-center gap-1 text-emerald-600"><Eye className="h-3 w-3" /> {locale === 'ar' ? 'مقروء فقط' : 'Read only'}</span>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
@@ -114,10 +126,10 @@ export function ConsentCenter({ locale }: { locale: Locale }) {
                 <div key={entry.id} className="flex items-center gap-3 py-2.5">
                   <span className={`h-2 w-2 shrink-0 rounded-full ${entry.action.includes('محاولة') ? 'bg-red-400' : 'bg-emerald-400'}`} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[10px] font-bold text-navy-900">{entry.action}</p>
-                    <p className="truncate text-[9px] text-slate-400">{entry.actor} · {entry.org} · IP {entry.ip}</p>
+                    <p className="truncate text-[10px] font-bold text-navy-900">{locale === 'ar' ? entry.action : entry.actionEn}</p>
+                    <p className="truncate text-[9px] text-slate-400">{locale === 'ar' ? entry.actor : entry.actorEn} · {locale === 'ar' ? entry.org : entry.orgEn} · IP {entry.ip}</p>
                   </div>
-                  <span className="shrink-0 text-[9px] text-slate-400">{entry.time}</span>
+                  <span className="shrink-0 text-[9px] text-slate-400">{locale === 'ar' ? entry.time : entry.timeEn}</span>
                 </div>
               ))}
             </div>
@@ -130,7 +142,7 @@ export function ConsentCenter({ locale }: { locale: Locale }) {
             <label className="mt-3 grid gap-1.5 text-[10px] font-semibold text-slate-600">
               {locale === 'ar' ? 'المؤسسة' : 'Organization'}
               <select value={organization} onChange={(event) => setOrganization(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-normal text-navy-800">
-                {['مركز نبض الطبي', 'مستشفى راحة', 'عيادة السلام التخصصية', 'مختبر أمين الطبي'].map((item) => <option key={item}>{item}</option>)}
+                {organizationOptions.map((item) => <option key={item.ar} value={item.ar}>{locale === 'ar' ? item.ar : item.en}</option>)}
               </select>
             </label>
             <label className="mt-3 grid gap-1.5 text-[10px] font-semibold text-slate-600">
@@ -164,12 +176,15 @@ export function ConsentCenter({ locale }: { locale: Locale }) {
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'موافقات منتهية' : 'Expired consents'}</h2>
             <div className="mt-3 space-y-2">
-              {inactive.map((consent) => (
+              {inactive.map((consent) => {
+                const view = localizePatientConsent(consent, locale);
+                return (
                 <div key={consent.id} className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[10px] font-bold text-slate-600">{consent.organization}</p>
-                  <p className="mt-0.5 text-[9px] text-slate-400">{consent.scope} · {locale === 'ar' ? 'منتهية' : 'Expired'}</p>
+                  <p className="text-[10px] font-bold text-slate-600">{view.organization}</p>
+                  <p className="mt-0.5 text-[9px] text-slate-400">{view.scope} · {locale === 'ar' ? 'منتهية' : 'Expired'}</p>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
