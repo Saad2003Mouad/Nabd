@@ -61,24 +61,32 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
   return (
     <>
       <section className="border-b border-slate-200 bg-white">
-        <div className="relative h-40 overflow-hidden bg-navy-900 sm:h-52">
+        <div className="relative h-[280px] overflow-hidden bg-[#102b39] sm:h-[360px]">
           <Image
             src="/images/scenes/clinic.jpg"
             alt=""
             fill
             priority
             sizes="100vw"
-            className="object-cover object-center opacity-70"
+            className="scale-110 object-cover opacity-45 blur-2xl"
+            aria-hidden
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-900/55 to-blue-900/25" aria-hidden />
-          <div className="absolute inset-0 nabd-dots opacity-20" aria-hidden />
-          <div className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-blue-400/20 blur-3xl" aria-hidden />
-          <div className="absolute -right-10 bottom-0 h-48 w-48 rounded-full bg-red-400/10 blur-3xl" aria-hidden />
+          <Image
+            src="/images/scenes/clinic.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-contain"
+            aria-hidden
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#102b39]/45 via-transparent to-coral-600/15" aria-hidden />
+          <div className="pointer-events-none absolute inset-0 nabd-dots opacity-15" aria-hidden />
         </div>
         <div className="mx-auto max-w-7xl px-6">
-          <div className="-mt-12 flex flex-col gap-5 pb-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="relative z-10 flex flex-col gap-5 pb-6 pt-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex items-end gap-4">
-              <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl border-4 border-white bg-blue-50 text-navy-800 shadow-md">
+              <div className="-mt-12 flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl border-4 border-white bg-coral-100 text-coral-700 shadow-md">
                 <Icon className="h-11 w-11" />
               </div>
               <div className="pb-1">
@@ -90,14 +98,14 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs font-semibold text-blue-600">{view.typeLabel} · {view.area}، {view.city}</p>
+                <p className="mt-1 text-xs font-semibold text-coral-600">{view.typeLabel} · {view.area}، {view.city}</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/patient/book?organization=${organization.slug}`} className="inline-flex h-11 items-center gap-2 rounded-xl bg-navy-800 px-5 text-sm font-bold text-white transition hover:bg-navy-900">
+              <Link href={`/patient/book?organization=${organization.slug}`} className="inline-flex h-11 items-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-bold text-white transition hover:bg-coral-700">
                 {locale === 'ar' ? 'احجز في المؤسسة' : 'Book here'} <Arrow className="h-4 w-4" />
               </Link>
-              <button type="button" className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-navy-800 transition hover:bg-slate-50">
+              <button type="button" className="inline-flex h-11 items-center gap-2 rounded-xl border border-coral-200 bg-white px-4 text-sm font-bold text-coral-700 transition hover:bg-coral-50">
                 <Phone className="h-4 w-4" /> {locale === 'ar' ? 'اتصال' : 'Call'}
               </button>
             </div>

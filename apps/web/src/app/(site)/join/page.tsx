@@ -57,7 +57,7 @@ export default async function JoinPage() {
               {[
                 locale === 'ar' ? 'لا نطلب رقم الهوية الوطنية عند التسجيل' : 'No national ID required at sign-up',
                 locale === 'ar' ? 'يمكنك حذف حسابك وبياناتك' : 'You can delete your account and data',
-                locale === 'ar' ? 'بيئة تجريبية ببيانات وهمية' : 'Demo environment with fictional data',
+                locale === 'ar' ? 'يُنشأ حسابك من بيانات التسجيل التي تقدمها' : 'Your account uses the registration details you provide',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-1.5 text-[10px] text-slate-500"><CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" /> {item}</li>
               ))}

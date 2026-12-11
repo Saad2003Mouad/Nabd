@@ -699,7 +699,7 @@ export default async function HomePage() {
           </div>
           <p className="mt-4 inline-flex items-center gap-1.5 text-[10px] text-slate-400">
             <MapPin className="h-3 w-3" />
-            {locale === 'ar' ? 'بيئة تجريبية — بيانات وهمية بالكامل' : 'Demo environment — all data is fictional'}
+            {locale === 'ar' ? 'صنعاء · اليمن' : 'Sana’a · Yemen'}
           </p>
         </div>
       </section>

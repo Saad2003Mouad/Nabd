@@ -134,8 +134,8 @@ export default async function ForOrganizationsPage() {
             <h2 className="text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'طلب انضمام مؤسسة' : 'Organization application'}</h2>
             <p className="mt-2 text-sm leading-7 text-slate-500">
               {locale === 'ar'
-                ? 'املأ البيانات الأساسية. سيراجع فريق الامتثال الطلب ويتواصل معك لاستكمال المستندات. لا يتم تفعيل المؤسسة قبل الاعتماد.'
-                : 'Fill in the basics. Compliance reviews the request and contacts you for documents. No organization goes live before approval.'}
+                ? 'أرسل بيانات المؤسسة الأساسية للحصول على رقم متابعة. لن تظهر المؤسسة في الدليل العام قبل اعتمادها.'
+                : 'Submit the organization details to receive a tracking reference. The organization will not appear in the public directory before approval.'}
             </p>
             <ul className="mt-5 grid gap-2.5">
               {[
@@ -148,11 +148,6 @@ export default async function ForOrganizationsPage() {
                 </li>
               ))}
             </ul>
-            <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[11px] leading-6 text-amber-900">
-              {locale === 'ar'
-                ? 'ملاحظة: هذه نسخة تجريبية. الطلبات تُحفظ محليًا ولا تُرسل إلى جهة خارجية.'
-                : 'Note: this is a demo build. Applications are stored locally and are not sent to an external party.'}
-            </div>
           </div>
           <OrganizationApplyForm locale={locale} />
         </div>

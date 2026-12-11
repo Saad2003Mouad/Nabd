@@ -19,6 +19,7 @@ const types = [
 export function OrganizationApplyForm({ locale }: { locale: Locale }) {
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [message, setMessage] = useState('');
+  const [reference, setReference] = useState('');
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,10 +33,9 @@ export function OrganizationApplyForm({ locale }: { locale: Locale }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        throw new Error(body?.error?.message || 'تعذر إرسال الطلب');
-      }
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error?.message || 'تعذر إرسال الطلب');
+      setReference(body?.data?.reference ?? '');
       setState('done');
     } catch (error) {
       setState('error');
@@ -49,8 +49,9 @@ export function OrganizationApplyForm({ locale }: { locale: Locale }) {
         <CheckCircle2 className="h-12 w-12 text-emerald-600" />
         <h3 className="mt-4 text-base font-bold text-navy-900">{locale === 'ar' ? 'تم استلام طلبك' : 'Application received'}</h3>
         <p className="mt-2 max-w-sm text-xs leading-6 text-slate-600">
-          {locale === 'ar' ? 'سيتواصل معك فريق الامتثال خلال 2–3 أيام عمل لاستكمال المستندات.' : 'Our compliance team will contact you within 2–3 business days to complete documents.'}
+          {locale === 'ar' ? 'أُرسل طلبك للمراجعة. احتفظ برقم الطلب للمتابعة.' : 'Your application was submitted for review. Keep the reference number for follow-up.'}
         </p>
+        {reference && <p className="mt-4 rounded-xl bg-white px-4 py-2 font-mono text-sm font-bold tracking-wide text-navy-900 ring-1 ring-emerald-200" dir="ltr">{reference}</p>}
       </div>
     );
   }

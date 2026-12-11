@@ -14,7 +14,7 @@ export default async function TermsPage() {
           ['الاستخدام المقبول', 'يُمنع إدخال بيانات غير دقيقة، انتحال هوية، محاولة الوصول غير المصرح، أو استخدام المنصة لأي غرض غير قانوني.'],
           ['المواعيد والإلغاء', 'تخضع سياسات الإلغاء وإعادة الجدولة لسياسة كل مؤسسة، وتظهر بوضوح قبل تأكيد الحجز.'],
           ['المحتوى والملكية', 'العلامة التجارية نبض وتصميمها ومحتواها مملوكة للمنصة. لا يجوز نسخها أو إعادة استخدامها دون إذن.'],
-          ['النسخة التجريبية', 'هذه نسخة تطويرية. قد تتغير الميزات أو تُعاد تهيئة البيانات دون إشعار، ولا تُستخدم لرعاية مرضى حقيقيين.'],
+          ['حدود الخدمة', 'نبض منصة رقمية لإدارة الحسابات والوصول إلى خدمات الرعاية التي تعرضها المؤسسات. لا تقدم المنصة تشخيصًا أو علاجًا مباشرًا، ولا تُعد بديلًا عن استشارة طبيب مرخص.'],
         ]
       : [
           ['Nature of service', 'NABD connects patients with healthcare organizations. The platform does not provide direct diagnosis or treatment; the clinical relationship is with a licensed doctor.'],
@@ -22,7 +22,7 @@ export default async function TermsPage() {
           ['Acceptable use', 'No inaccurate data, impersonation, unauthorized access attempts, or unlawful use.'],
           ['Appointments and cancellation', 'Cancellation and rescheduling follow each organization’s policy, shown clearly before confirmation.'],
           ['Content and ownership', 'The NABD brand, design, and content are owned by the platform and may not be reused without permission.'],
-          ['Demo build', 'This is a development build. Features may change or data may be reset without notice, and it must not be used for real patient care.'],
+          ['Service limitations', 'NABD provides digital accounts and access to services listed by healthcare organizations. It does not diagnose or treat patients and is not a substitute for care from a licensed clinician.'],
         ];
 
   return (

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, MapPin, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { Logo } from '@/components/brand/logo';
 import { LocaleSwitcher } from './locale-switcher';
@@ -76,17 +76,13 @@ export async function SiteFooter() {
             <Logo inverted />
             <p className="mt-5 max-w-sm text-[13px] leading-7 text-blue-100/70">
               {locale === 'ar'
-                ? 'نبض منصة صحية رقمية عالمية تربط المرضى بالأطباء والمؤسسات الصحية، مع سجل طبي موحد وخصوصية محمية بالتصميم.'
-                : 'NABD is a global digital health platform connecting patients with doctors and organizations, built around a unified record and privacy by design.'}
+                ? 'نبض منصة صحية رقمية تساعد المرضى ومقدمي الرعاية والمؤسسات على إدارة رحلة الرعاية بوضوح.'
+                : 'NABD is a digital health platform that helps patients, care teams, and organizations manage care with clarity.'}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3 text-[11px] text-blue-100/60">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5 text-blue-300" />
-                {locale === 'ar' ? 'صنعاء · اليمن — منصة عالمية' : 'Sana’a · Yemen — global platform'}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
-                {locale === 'ar' ? 'نسخة تجريبية للعرض' : 'Demo build'}
+                {locale === 'ar' ? 'صنعاء · اليمن' : 'Sana’a · Yemen'}
               </span>
             </div>
           </div>
@@ -116,10 +112,6 @@ export async function SiteFooter() {
         <div className="relative flex flex-col items-start justify-between gap-4 border-t border-white/10 py-5 text-[10px] text-blue-100/50 sm:flex-row sm:items-center">
           <p>© {year} NABD | نَبْض. {locale === 'ar' ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}</p>
           <div className="flex flex-wrap items-center gap-4">
-            <p className="flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              {locale === 'ar' ? 'بيانات عرض وهمية — لا تُستخدم بيانات مرضى حقيقية' : 'Fictional demo data — no real patient data'}
-            </p>
             <LocaleSwitcher locale={locale} inverted />
           </div>
         </div>

@@ -112,9 +112,6 @@ export default async function ForDoctorsPage() {
                 </li>
               ))}
             </ul>
-            <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[11px] leading-6 text-amber-900">
-              {locale === 'ar' ? 'نسخة تجريبية: يتم حفظ الطلب محليًا ولا يُرسل خارجيًا.' : 'Demo build: the application is stored locally and not sent externally.'}
-            </div>
           </div>
           <DoctorApplyForm locale={locale} />
         </div>

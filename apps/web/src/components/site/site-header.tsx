@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, MapPin, Search, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { Logo } from '@/components/brand/logo';
 import { LocaleSwitcher } from './locale-switcher';
@@ -23,36 +23,13 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#061923]/85 text-white backdrop-blur-xl supports-[backdrop-filter]:bg-[#061923]/70">
-      <div className="hidden border-b border-white/10 bg-white/[0.03] lg:block">
-        <div className="mx-auto flex h-8 max-w-[1320px] items-center justify-between px-6 text-[10px]">
-          <p className="flex items-center gap-2 font-semibold text-blue-100/55">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-400" />
-            </span>
-            {locale === 'ar' ? 'نسخة تجريبية للعرض — بيانات وهمية بالكامل' : 'Demo build — all data is fictional'}
-          </p>
-          <div className="flex items-center gap-4 text-blue-100/45">
-            <span className="flex items-center gap-1.5">
-              <MapPin className="h-3 w-3 text-blue-300" />
-              {locale === 'ar' ? 'اليمن · منصة عالمية' : 'Yemen · global platform'}
-            </span>
-            <span className="h-3 w-px bg-white/15" aria-hidden />
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="h-3 w-3 text-emerald-400" />
-              {locale === 'ar' ? 'خصوصية المريض أولًا' : 'Patient privacy first'}
-            </span>
-            <LocaleSwitcher locale={locale} inverted />
-          </div>
-        </div>
-      </div>
-
       <div className="relative mx-auto flex h-[72px] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
         <Logo inverted />
 
         <SiteNav links={links} inverted />
 
         <div className="hidden items-center gap-2 lg:flex">
+          <LocaleSwitcher locale={locale} inverted />
           <form action="/doctors" className="relative hidden xl:block">
             <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-blue-100/35" />
             <input

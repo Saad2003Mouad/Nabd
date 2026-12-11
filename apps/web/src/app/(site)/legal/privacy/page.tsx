@@ -9,20 +9,20 @@ export default async function PrivacyPage() {
   const sections =
     locale === 'ar'
       ? [
-          { title: 'نطاق هذه السياسة', body: 'تنطبق على منصة نبض بنسختها التجريبية، وتوضح كيف نتعامل مع البيانات في بيئة التطوير. لا تُدخل بيانات مرضى حقيقية في هذه النسخة.' },
-          { title: 'البيانات التي نجمعها', body: 'بيانات الحساب (الاسم، البريد، الهاتف)، بيانات المؤسسة، وبيانات الاستخدام اللازمة لتشغيل المنصة واختبارها. البيانات المعروضة في النسخة التجريبية وهمية.' },
+          { title: 'نطاق هذه السياسة', body: 'توضح هذه السياسة كيفية التعامل مع بيانات الحساب وطلبات الانضمام واستخدام منصة نبض.' },
+          { title: 'البيانات التي نجمعها', body: 'نجمع بيانات الحساب التي تقدمها مثل الاسم والبريد ورقم الهاتف، وبيانات المؤسسة ضمن طلبات الانضمام، والبيانات التشغيلية اللازمة لإدارة الحساب والخدمات.' },
           { title: 'كيف نستخدم البيانات', body: 'لتشغيل الحجوزات، عرض السجل الطبي داخل المؤسسة المصرح لها، إدارة الموافقات، وإنتاج سجلات تدقيق. لا نبيع البيانات ولا نشاركها مع معلنين.' },
           { title: 'الوصول والموافقة', body: 'لا تُشارك بيانات السجل الطبي بين المؤسسات إلا بموافقة نشطة من المريض، وبحدود النطاق والمدة المحددين. يمكن سحب الموافقة في أي وقت.' },
           { title: 'الأمان', body: 'نستخدم جلسات HttpOnly، تشفير النقل TLS، عزل بيانات على مستوى المؤسسة، وفحوص صلاحيات على الخادم. التخزين السحابي الآمن يبقى معطلًا حتى تهيئة مفاتيحه.' },
-          { title: 'حقوقك', body: 'يمكنك طلب الوصول إلى بياناتك أو تصحيحها أو حذف حسابك. في النسخة التجريبية، تواصل معنا عبر البريد لإدارة طلبك.' },
+          { title: 'حقوقك', body: 'يمكنك طلب الوصول إلى بياناتك أو تصحيحها أو حذف حسابك عبر قنوات التواصل الرسمية للمنصة.' },
         ]
       : [
-          { title: 'Scope', body: 'This policy applies to the NABD demo platform and explains how data is handled in development. Do not enter real patient data in this build.' },
-          { title: 'Data we collect', body: 'Account data (name, email, phone), organization data, and usage data required to run and test the platform. All demo data is fictional.' },
+          { title: 'Scope', body: 'This policy describes how NABD handles account information, organization applications, and platform usage data.' },
+          { title: 'Data we collect', body: 'We collect account details you submit, such as name, email, and phone, organization details submitted with applications, and operational data needed to manage accounts and services.' },
           { title: 'How we use data', body: 'To operate bookings, display records within authorized organizations, manage consent, and produce audit logs. We do not sell data or share it with advertisers.' },
           { title: 'Access and consent', body: 'Records are not shared across organizations without active patient consent, limited by scope and duration. Consent can be revoked at any time.' },
           { title: 'Security', body: 'We use HttpOnly sessions, TLS in transit, tenant-scoped data, and server-side permission checks. Secure cloud storage remains disabled until keys are configured.' },
-          { title: 'Your rights', body: 'You may request access, correction, or deletion of your data. In the demo build, contact us by email to manage your request.' },
+          { title: 'Your rights', body: 'You may request access, correction, or deletion of your data through the platform’s official contact channels.' },
         ];
 
   return (
