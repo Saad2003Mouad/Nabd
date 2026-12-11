@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "noEmit": true,
+    "incremental": true,
+    "baseUrl": ".",
+    "paths": {
+      "@nabd/db": ["packages/db/src/index.ts"],
+      "@nabd/contracts": ["packages/contracts/src/index.ts"],
+      "@nabd/core": ["packages/core/src/index.ts"],
+      "@nabd/auth": ["packages/auth/src/index.ts"],
+      "@nabd/design-tokens": ["packages/design-tokens/src/index.ts"],
+      "@nabd/ui-web": ["packages/ui-web/src/index.tsx"]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@nabd/core",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@nabd/db": "*",
+    "@nabd/contracts": "*",
+    "date-fns": "^4.1.0",
+    "zod": "^4.1.12"
+  }
+}

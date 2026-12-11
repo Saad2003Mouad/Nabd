@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "نبض | NABD",
+    "slug": "nabd",
+    "scheme": "nabd",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nabd.health",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "يُستخدم Face ID لتسجيل الدخول الآمن إلى حساب نبض."
+      }
+    },
+    "android": {
+      "package": "com.nabd.health",
+      "permissions": ["USE_BIOMETRIC", "USE_FINGERPRINT"]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiUrl": "http://localhost:4000"
+    }
+  }
+}

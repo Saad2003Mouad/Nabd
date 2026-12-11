@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-50: #f0f5f9;
+  --color-navy-100: #dce8f1;
+  --color-navy-200: #b9d1e2;
+  --color-navy-300: #8fb4ce;
+  --color-navy-400: #5e90b3;
+  --color-navy-500: #2878a8;
+  --color-navy-600: #1f638c;
+  --color-navy-700: #1a4f70;
+  --color-navy-800: #163b5c;
+  --color-navy-900: #102c45;
+
+  --color-blue-50: #eaf3f9;
+  --color-blue-100: #d3e8f3;
+  --color-blue-200: #a8d1e7;
+  --color-blue-300: #69a9ce;
+  --color-blue-400: #3f91bd;
+  --color-blue-500: #2878a8;
+  --color-blue-600: #1f638c;
+  --color-blue-700: #1a4f70;
+  --color-blue-800: #163b5c;
+  --color-blue-900: #102c45;
+
+  --color-red-50: #fbecee;
+  --color-red-100: #f7d9dd;
+  --color-red-200: #efb3ba;
+  --color-red-300: #e38d97;
+  --color-red-400: #d65b64;
+  --color-red-500: #c94b55;
+  --color-red-600: #b23c46;
+  --color-red-700: #93303a;
+
+  --color-slate-50: #f6f9fc;
+  --color-slate-100: #edf2f7;
+  --color-slate-200: #e2eaf0;
+  --color-slate-300: #cbd7e1;
+  --color-slate-400: #a9bac8;
+  --color-slate-500: #8297a8;
+  --color-slate-600: #657889;
+  --color-slate-700: #4b5f70;
+  --color-slate-800: #334757;
+  --color-slate-900: #172b3a;
+
+  --color-canvas: #f6f9fc;
+  --color-surface: #ffffff;
+  --color-ink: #172b3a;
+  --color-muted: #657889;
+  --color-line: #e2eaf0;
+  --color-success: #2f8a70;
+  --color-warning: #c58a35;
+  --color-error: #c94b55;
+
+  --font-sans: "IBM Plex Sans Arabic", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans Arabic", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-latin: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-card: 0 2px 10px rgba(23, 43, 58, 0.04);
+  --shadow-float: 0 18px 50px rgba(23, 43, 58, 0.1);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01" on, "cv01" on;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: #cfe6f4;
+    color: #102c45;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-blue-500);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .nabd-dots {
+    background-image: radial-gradient(circle, rgba(40, 120, 168, 0.14) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .nabd-rule {
+    background-image: linear-gradient(to left, transparent, var(--color-line), transparent);
+  }
+
+  .card-hover {
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease,
+      border-color 180ms ease;
+  }
+
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-float);
+    border-color: var(--color-blue-200);
+  }
+
+  .animate-fade-up {
+    animation: nabd-fade-up 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-fade-in {
+    animation: nabd-fade-in 350ms ease both;
+  }
+
+  .stagger-1 {
+    animation-delay: 60ms;
+  }
+  .stagger-2 {
+    animation-delay: 120ms;
+  }
+  .stagger-3 {
+    animation-delay: 180ms;
+  }
+  .stagger-4 {
+    animation-delay: 240ms;
+  }
+}
+
+@keyframes nabd-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nabd-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

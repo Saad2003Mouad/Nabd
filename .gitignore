@@ -1,0 +1,60 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# builds
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# env & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# database
+.data/
+*.sqlite
+*.sqlite-journal
+
+# uploads / private assets
+/uploads/
+/private-assets/
+/apps/web/public/uploads/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# os
+.DS_Store
+Thumbs.db
+
+# editor / harness
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.opencode/
+
+# test output
+playwright-report/
+test-results/
+
+# mobile
+.expo/
+apps/mobile/.expo/
+apps/mobile/android/
+apps/mobile/ios/
+*.jks
+*.keystore
+
+# migration staging (temporary, never commit)
+_migration/
+__recycle_bin__/

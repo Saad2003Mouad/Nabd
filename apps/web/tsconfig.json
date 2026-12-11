@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "plugins": [{ "name": "next" }],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@nabd/db": ["../../packages/db/src/index.ts"],
+      "@nabd/contracts": ["../../packages/contracts/src/index.ts"],
+      "@nabd/core": ["../../packages/core/src/index.ts"],
+      "@nabd/auth": ["../../packages/auth/src/index.ts"],
+      "@nabd/design-tokens": ["../../packages/design-tokens/src/index.ts"],
+      "@nabd/ui-web": ["../../packages/ui-web/src/index.tsx"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}
