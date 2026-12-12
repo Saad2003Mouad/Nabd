@@ -714,3 +714,23 @@
     transform: none;
   }
 }
+@media print {
+  @page { margin: 14mm; }
+  body * { visibility: hidden !important; }
+  .print-root, .print-root * { visibility: visible !important; }
+  .print-root {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+  }
+  .no-print { display: none !important; }
+  .print-root section, .print-root article, .print-root details { break-inside: avoid; }
+  .print-root * { color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

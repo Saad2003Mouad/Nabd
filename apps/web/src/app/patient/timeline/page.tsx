@@ -5,6 +5,7 @@ import { formatDateInZone } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
 import { requirePatient } from '@/lib/portal';
 import { EmptyState, PageHeader, Panel, StatusBadge } from '@/components/portal/ui';
+import { PrintButton } from '@/components/portal/print-button';
 
 type HealthEvent = {
   id: string;
@@ -29,8 +30,8 @@ export default async function PatientTimelinePage() {
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
   const Back = ar ? ArrowRight : ArrowLeft;
 
-  return <div className="space-y-5">
-    <PageHeader title={ar ? 'الخط الزمني الصحي' : 'Health timeline'} subtitle={ar ? 'رحلة سجلك الصحي عبر الزيارات والوصفات والفحوص المسجلة في المؤسسات.' : 'A chronological view of visits, prescriptions, and tests recorded by your care providers.'} action={<Link href="/patient/records" className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 px-3 text-[10px] font-bold text-navy-800"><Back className="h-3.5 w-3.5" />{ar ? 'السجل الصحي' : 'Health record'}</Link>} />
+  return <div className="print-root space-y-5">
+    <PageHeader title={ar ? 'الخط الزمني الصحي' : 'Health timeline'} subtitle={ar ? 'رحلة سجلك الصحي عبر الزيارات والوصفات والفحوص المسجلة في المؤسسات.' : 'A chronological view of visits, prescriptions, and tests recorded by your care providers.'} action={<div className="no-print flex flex-wrap gap-2"><PrintButton locale={locale} /><Link href="/patient/records" className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 px-3 text-[10px] font-bold text-navy-800"><Back className="h-3.5 w-3.5" />{ar ? 'السجل الصحي' : 'Health record'}</Link></div>} />
     {events.length ? <Panel>
       <ol className="relative space-y-0 before:absolute before:bottom-4 before:start-[15px] before:top-4 before:w-px before:bg-slate-200 sm:before:start-[17px]">
         {events.map((event) => {
