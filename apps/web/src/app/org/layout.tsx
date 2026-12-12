@@ -14,6 +14,7 @@ export default async function OrgLayout({ children }: { children: React.ReactNod
     { href: '/org/queue', label: locale === 'ar' ? 'قائمة الانتظار' : 'Live queue', icon: 'list-ordered' },
     { href: '/org/patients', label: t.organization.patients, icon: 'users' },
     { href: '/org/labs', label: locale === 'ar' ? 'المختبر والنتائج' : 'Lab & results', icon: 'briefcase-medical' },
+    { href: '/org/imaging', label: locale === 'ar' ? 'الأشعة والتقارير' : 'Imaging & reports', icon: 'briefcase-medical' },
     { href: '/org/staff', label: t.organization.staff, icon: 'user-cog' },
     { href: '/org/services', label: t.organization.services, icon: 'briefcase-medical' },
     { href: '/org/finance', label: t.organization.finance, icon: 'wallet' },
