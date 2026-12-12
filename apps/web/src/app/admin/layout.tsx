@@ -3,6 +3,7 @@ import { Info } from 'lucide-react';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { getPortalUser } from '@/lib/session';
 import { PortalShell, type PortalNavItem } from '@/components/portal/portal-shell';
+import { NabdAssistant } from '@/components/assistant/nabd-assistant';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
@@ -30,6 +31,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const initials = name.split(' ').slice(0, 2).map((part) => part[0]).join('');
 
   return (
+    <>
     <PortalShell
       locale={locale}
       portalLabel={locale === 'ar' ? 'الإدارة المركزية' : 'Central administration'}
@@ -53,5 +55,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </div>
       {children}
     </PortalShell>
+    <NabdAssistant locale={locale} surface="admin" signedIn={Boolean(user)} />
+    </>
   );
 }

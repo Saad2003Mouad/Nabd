@@ -3,7 +3,7 @@
 A global, multi-tenant healthcare platform: one shared backend, a patient/doctor/organization web portal, a marketing website, and a separate mobile app.
 
 > **Status: early development (not production-ready).**
-> The database, authentication API, and public application/booking APIs are real and tested. Most portal screens currently render clearly-labeled demo data and are not yet wired to the API. The mobile app is a scaffold with no screens yet. Payments, external AI, secure file storage, email and SMS are **disabled by design**.
+> The database, authentication API, public application/booking APIs, and a read-only bilingual AI assistant are real and tested. Most portal screens still render clearly labeled demo data and are not yet wired to the API. The mobile app is a scaffold with no screens yet. Payments, secure file storage, email and SMS are **disabled by design**. External AI is optional and runs only when configured.
 
 ## Repository layout
 
@@ -29,8 +29,9 @@ scripts/      Database diagnostics and brand processing
 ## What actually works
 
 - **Database** — PostgreSQL (Supabase) with a 56-model multi-tenant schema. Initial migrations are applied and the demo seed runs successfully.
-- **API** — 17 route modules, including:
+- **API** — 19 route modules, including:
   - `GET /api/v1/health` — service and database health
+  - `POST /api/v1/ai/chat`, `GET /api/v1/ai/status` — role-aware read-only assistant
   - `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`
   - `POST /api/v1/auth/register/patient`
   - `POST /api/v1/public/applications/organization`, `.../doctor`
@@ -40,7 +41,8 @@ scripts/      Database diagnostics and brand processing
   - `GET/POST /api/v1/appointments`, `POST /api/v1/appointments/[id]/cancel`
   - `GET/PATCH /api/v1/me`
   - `GET /api/v1/notifications`, `POST /api/v1/notifications/read-all`
-- **Web** — 50 pages: marketing site (Arabic RTL default + English LTR), legal pages, application forms, login/registration, and patient, doctor, organization and admin portal interfaces.
+- **Web** — marketing site (Arabic RTL default + English LTR), legal pages, application forms, login/registration, patient, doctor, organization and admin portal interfaces, plus a floating bilingual assistant on the public site and every portal.
+- **AI assistant** — role-scoped, read-only answers grounded in live Prisma data for public, patient, doctor, organization and admin surfaces. Uses Groq when `NABD_AI_API_KEY` is configured; otherwise falls back to deterministic grounded answers. Every exchange is written to the audit log. The assistant never books, cancels, signs, pays or changes records.
 - **Security foundations** — argon2 password hashing, signed HTTP-only session cookies, RBAC roles/permissions, tenant-scoped queries, audit logging, input validation with Zod, and basic per-process rate limiting.
 
 Verified locally:
@@ -54,9 +56,10 @@ Verified locally:
 - Portal dashboards, queues, reports, finance and settings screens use static demo data. They are **UI previews**, not live records.
 - Booking flow UI is not yet connected to the slots/appointment API.
 - Mobile app has configuration, theme and demo fixtures only — **zero screens**.
-- No automated tests, CI pipeline, production deployment or observability.
+- No automated tests, CI pipeline or observability yet.
 - No secure file uploads until a server-side storage key is configured.
-- No external AI, payments, telemedicine, email, SMS or push notifications.
+- External AI is optional. With no key, the public assistant stays in grounded mode and portal assistants stay in deterministic grounded mode until `NABD_AI_PHI_ALLOWED=true` is deliberately set for fictional demo data or after a privacy review.
+- No payments, telemedicine, email, SMS or push notifications.
 - No real patient data is included. All demo people and organizations are fictional.
 
 ## Local setup
@@ -96,9 +99,26 @@ npm run db:studio
 
 - `.env.local` is git-ignored. **No secrets are committed.**
 - Runtime database connections use the Supabase transaction pooler (`6543`); migrations use the session pooler (`5432`).
-- `NABD_STORAGE_PROVIDER`, `NABD_FEATURE_AI`, `NABD_PAYMENT_PROVIDER`, email and SMS default to disabled.
+- Set a pool that matches the workload, for example `?pgbouncer=true&connection_limit=5&pool_timeout=20&sslmode=require`. A limit of `1` serializes the assistant's multi-query context and can hit pool timeouts.
+- `NABD_STORAGE_PROVIDER`, `NABD_PAYMENT_PROVIDER`, email and SMS default to disabled. `NABD_FEATURE_AI` defaults to disabled until a key and privacy decision are in place.
+- `NABD_AI_PHI_ALLOWED=true` sends portal context to the external provider. Use it only with fictional demo data or after a privacy/DPA review. When false, portal assistants use deterministic grounded answers over the same live data.
 - Demo credentials must never be reused in production.
 - Rate limiting is in-process only; a distributed limiter is required before horizontal scaling.
+
+## Deployment on Vercel
+
+Two topologies work with this repository:
+
+1. **One project with two services (recommended).** Import the repository root and keep the root `vercel.json`. Vercel creates `web` and `api` services, routes `/api/*` to the API service before the catch-all web rewrite, and injects the `NABD_API_URL` binding at runtime.
+2. **Two separate projects.** Import the same repository twice: one project with Root Directory `apps/web`, another with Root Directory `services/api`. Set `NABD_API_URL` in the **web** project to the API origin (for example `https://nabd-api-delta.vercel.app`). The web app includes a same-origin `/api/*` proxy, so cookies and browser calls keep working without CORS.
+
+Notes:
+
+- The API is API-only: opening its deployment root shows `404`. Use `/api/v1/health` to verify it.
+- When using two projects, the API project needs its own environment variables (database, auth secret, AI) and the web project needs `NABD_API_URL`. Do not set `NABD_API_URL` manually in the single-project services topology; the binding injects it.
+- Place API functions close to the database region. This project's Supabase host is in `ap-northeast-1`, so `hnd1` (Tokyo) minimizes latency.
+- AI in production: set `NABD_FEATURE_AI=true`, `NABD_AI_PROVIDER=groq`, `NABD_AI_API_KEY`, and `NABD_AI_MODEL=openai/gpt-oss-120b` on the **API** project. Keep `NABD_AI_PHI_ALLOWED=false` unless the data is fictional or reviewed for external processing.
+- After changing environment variables, redeploy both projects so the running functions load them.
 
 ## Next milestones
 

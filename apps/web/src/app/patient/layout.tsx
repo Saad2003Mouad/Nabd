@@ -4,6 +4,7 @@ import { Info } from 'lucide-react';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { getPortalUser } from '@/lib/session';
 import { PortalShell, type PortalNavItem } from '@/components/portal/portal-shell';
+import { NabdAssistant } from '@/components/assistant/nabd-assistant';
 import { patientProfile } from '@/lib/demo-data';
 
 export default async function PatientLayout({ children }: { children: React.ReactNode }) {
@@ -31,6 +32,7 @@ export default async function PatientLayout({ children }: { children: React.Reac
   const initials = name.split(' ').slice(0, 2).map((part) => part[0]).join('');
 
   return (
+    <>
     <PortalShell
       locale={locale}
       portalLabel={locale === 'ar' ? 'بوابة المريض' : 'Patient portal'}
@@ -56,5 +58,7 @@ export default async function PatientLayout({ children }: { children: React.Reac
       )}
       {children}
     </PortalShell>
+    <NabdAssistant locale={locale} surface="patient" signedIn={Boolean(user)} />
+    </>
   );
 }
