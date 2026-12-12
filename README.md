@@ -43,7 +43,7 @@ scripts/      Database diagnostics and brand processing
   - `GET /api/v1/notifications`, `POST /api/v1/notifications/read-all`
 - **Web** — marketing site (Arabic RTL default + English LTR), legal pages, application forms, login/registration, patient, doctor, organization and admin portal interfaces, plus a floating bilingual assistant on the public site and every portal.
 - **AI assistant** — role-scoped, read-only answers grounded in live Prisma data for public, patient, doctor, organization and admin surfaces. Uses Groq when `NABD_AI_API_KEY` is configured; otherwise falls back to deterministic grounded answers. Every exchange is written to the audit log. The assistant never books, cancels, signs, pays or changes records.
-- **Security foundations** — argon2 password hashing, signed HTTP-only session cookies, RBAC roles/permissions, tenant-scoped queries, audit logging, input validation with Zod, and basic per-process rate limiting.
+- **Security foundations** — bcrypt password hashing, signed HTTP-only session cookies, RBAC roles/permissions, tenant-scoped queries, audit logging, input validation with Zod, and basic per-process rate limiting.
 
 Verified locally:
 
