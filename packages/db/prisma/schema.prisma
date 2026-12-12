@@ -102,6 +102,11 @@ enum StockMovementType {
   WASTE
 }
 
+enum MedicationDoseStatus {
+  TAKEN
+  SKIPPED
+}
+
 enum AppointmentType {
   IN_PERSON
   TELEMEDICINE
@@ -763,8 +768,35 @@ model Medication {
   updatedAt             DateTime  @updatedAt
 
   organizationPatient OrganizationPatient @relation(fields: [organizationPatientId], references: [id], onDelete: Cascade)
-
   @@index([organizationPatientId, isActive])
+}
+
+model MedicationReminder {
+  id           String   @id @default(cuid())
+  prescriptionItemId String @unique
+  timesOfDay   String[]
+  timezone     String   @default("Asia/Aden")
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  prescriptionItem PrescriptionItem @relation(fields: [prescriptionItemId], references: [id], onDelete: Cascade)
+  doses      MedicationDoseLog[]
+
+  @@index([enabled])
+}
+
+model MedicationDoseLog {
+  id          String               @id @default(cuid())
+  reminderId  String
+  scheduledAt DateTime
+  status      MedicationDoseStatus
+  recordedAt  DateTime             @default(now())
+
+  reminder MedicationReminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+
+  @@unique([reminderId, scheduledAt])
+  @@index([scheduledAt, status])
 }
 
 model Prescription {
@@ -803,6 +835,7 @@ model PrescriptionItem {
   createdAt      DateTime @default(now())
 
   prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  reminder MedicationReminder?
 
   @@index([prescriptionId])
 }
