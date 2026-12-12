@@ -74,6 +74,7 @@ async function seedPermissionsAndRoles(organizationId: string) {
     ['prescriptions:read', 'prescriptions'], ['prescriptions:write', 'prescriptions'],
     ['labs:read', 'labs'], ['labs:write', 'labs'],
     ['imaging:read', 'imaging'], ['imaging:write', 'imaging'],
+    ['inventory:read', 'inventory'], ['inventory:write', 'inventory'],
     ['finance:read', 'finance'], ['finance:write', 'finance'],
     ['staff:read', 'staff'], ['staff:write', 'staff'],
     ['settings:read', 'settings'], ['settings:write', 'settings'],
@@ -94,7 +95,7 @@ async function seedPermissionsAndRoles(organizationId: string) {
     { key: 'ORG_OWNER', name: 'مالك المؤسسة', grants: permissions.map(([key]) => key) },
     {
       key: 'ORG_ADMIN', name: 'مدير المؤسسة',
-      grants: ['org:read', 'org:write', 'patients:read', 'patients:write', 'appointments:read', 'appointments:write', 'queue:read', 'queue:write', 'clinical:read', 'finance:read', 'staff:read', 'staff:write', 'settings:read', 'settings:write', 'reports:read', 'audit:read', 'ads:read', 'ads:write'],
+      grants: ['org:read', 'org:write', 'patients:read', 'patients:write', 'appointments:read', 'appointments:write', 'queue:read', 'queue:write', 'clinical:read', 'inventory:read', 'inventory:write', 'finance:read', 'staff:read', 'staff:write', 'settings:read', 'settings:write', 'reports:read', 'audit:read', 'ads:read', 'ads:write'],
     },
     {
       key: 'DOCTOR', name: 'طبيب',

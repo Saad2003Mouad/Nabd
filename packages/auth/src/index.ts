@@ -15,15 +15,15 @@ export const PLATFORM_PERMISSIONS: Record<string, string[]> = {
 };
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
-  ORG_OWNER: ['org:*', 'patients:*', 'appointments:*', 'clinical:*', 'prescriptions:*', 'labs:*', 'imaging:*', 'finance:*', 'staff:*', 'settings:*', 'reports:*', 'audit:read', 'ads:*'],
-  ORG_ADMIN: ['org:read', 'org:write', 'patients:*', 'appointments:*', 'clinical:read', 'finance:read', 'staff:*', 'settings:*', 'reports:*', 'audit:read', 'ads:*'],
+  ORG_OWNER: ['org:*', 'patients:*', 'appointments:*', 'clinical:*', 'prescriptions:*', 'labs:*', 'imaging:*', 'inventory:*', 'finance:*', 'staff:*', 'settings:*', 'reports:*', 'audit:read', 'ads:*'],
+  ORG_ADMIN: ['org:read', 'org:write', 'patients:*', 'appointments:*', 'clinical:read', 'inventory:read', 'inventory:write', 'finance:read', 'staff:*', 'settings:*', 'reports:*', 'audit:read', 'ads:*'],
   DOCTOR: ['patients:read', 'appointments:read', 'appointments:write', 'clinical:read', 'clinical:write', 'prescriptions:write', 'labs:write', 'imaging:write', 'reports:read'],
   RECEPTIONIST: ['patients:read', 'patients:write', 'appointments:read', 'appointments:write', 'queue:read', 'queue:write', 'finance:read'],
   NURSE: ['patients:read', 'appointments:read', 'clinical:read', 'clinical:write', 'queue:read', 'queue:write'],
   ACCOUNTANT: ['finance:read', 'finance:write', 'reports:read', 'patients:read'],
   LAB_TECH: ['patients:read', 'labs:read', 'labs:write'],
   RADIOLOGIST: ['patients:read', 'imaging:read', 'imaging:write'],
-  PHARMACIST: ['patients:read', 'prescriptions:read', 'prescriptions:write'],
+  PHARMACIST: ['patients:read', 'prescriptions:read', 'prescriptions:write', 'inventory:read', 'inventory:write'],
 };
 
 type SessionPayload = {
