@@ -129,10 +129,24 @@ export function BookingFlow({ locale, doctors, patientName, initialDoctor, initi
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState<CreatedAppointment | null>(null);
+  const [waitlistBusy, setWaitlistBusy] = useState(false);
+  const [waitlistMessage, setWaitlistMessage] = useState('');
 
   const doctor = doctors.find((item) => item.id === doctorId) ?? doctors[0];
   const practice = doctor?.practices.find((item) => item.key === practiceKey) ?? doctor?.practices[0];
   const service = practice?.services.find((item) => item.id === serviceId) ?? practice?.services[0];
+
+  async function joinWaitlist() {
+    if (!practice || !doctor || !dateKey) return;
+    setWaitlistBusy(true); setWaitlistMessage(''); setError('');
+    try {
+      const response = await fetch('/api/v1/appointments/waitlist', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ organizationId: practice.organizationId, branchId: practice.branchId, doctorProfileId: doctor.id, date: dateKey, appointmentType: 'IN_PERSON' }) });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error?.message || (ar ? 'تعذر الانضمام لقائمة الانتظار.' : 'Could not join the waitlist.'));
+      setWaitlistMessage(ar ? 'أُضيف طلب الانتظار. سنرسل لك إشعارًا عند توفر موعد مطابق.' : 'You joined the waitlist. We will notify you when a matching slot opens.');
+    } catch (caught) { setWaitlistMessage(caught instanceof Error ? caught.message : (ar ? 'تعذر الانضمام لقائمة الانتظار.' : 'Could not join the waitlist.')); }
+    finally { setWaitlistBusy(false); }
+  }
 
   const timeZone = practice?.timeZone ?? 'Asia/Aden';
   const todayKey = dateKeyInZone(new Date(), timeZone);
@@ -454,6 +468,8 @@ export function BookingFlow({ locale, doctors, patientName, initialDoctor, initi
               ) : (
                 <div className="mt-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-[10px] text-slate-500">
                   {ar ? 'لا توجد أوقات متاحة في هذا اليوم. جرّب يومًا آخر أو موقعًا آخر.' : 'No open times on this day. Try another day or location.'}
+                  {practice && doctor && dateKey ? <button type="button" disabled={waitlistBusy} onClick={joinWaitlist} className="mx-auto mt-3 flex min-h-10 items-center justify-center rounded-full border border-navy-900 px-4 text-[10px] font-bold text-navy-900 disabled:opacity-50">{waitlistBusy ? (ar ? 'جارٍ الإضافة…' : 'Joining…') : (ar ? 'انضم لقائمة الانتظار لهذا الموقع' : 'Join this location’s waitlist')}</button> : null}
+                  {waitlistMessage ? <p role="status" className="mx-auto mt-2 max-w-md text-[9px] font-semibold text-emerald-700">{waitlistMessage}</p> : null}
                 </div>
               )}
             </div>

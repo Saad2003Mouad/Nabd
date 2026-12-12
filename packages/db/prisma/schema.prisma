@@ -87,6 +87,14 @@ enum AppointmentStatus {
   RESCHEDULED
 }
 
+enum WaitlistStatus {
+  WAITING
+  NOTIFIED
+  BOOKED
+  CANCELLED
+  EXPIRED
+}
+
 enum AppointmentType {
   IN_PERSON
   TELEMEDICINE
@@ -281,6 +289,7 @@ model PatientProfile {
 
   user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   organizationPatients OrganizationPatient[]
+  appointmentWaitlist AppointmentWaitlist[]
   consents             PatientConsent[]
 
   @@index([countryCode])
@@ -305,6 +314,7 @@ model DoctorProfile {
   organizations         DoctorOrganization[]
   availabilities        DoctorAvailability[]
   appointments          Appointment[]
+  appointmentWaitlist   AppointmentWaitlist[]
   encounters            ClinicalEncounter[]
   prescriptions         Prescription[]
   labOrders             LabOrder[]
@@ -351,6 +361,7 @@ model Organization {
   patients              OrganizationPatient[]
   services              OrganizationService[]
   appointments          Appointment[]
+  appointmentWaitlist   AppointmentWaitlist[]
   encounters            ClinicalEncounter[]
   prescriptions         Prescription[]
   labOrders             LabOrder[]
@@ -396,6 +407,7 @@ model OrganizationBranch {
   doctorOrganizations DoctorOrganization[]
   availabilities      DoctorAvailability[]
   appointments        Appointment[]
+  appointmentWaitlist AppointmentWaitlist[]
 
   @@unique([organizationId, code])
   @@index([organizationId, isActive])
@@ -626,6 +638,28 @@ model Appointment {
   @@index([doctorProfileId, startAt])
   @@index([organizationPatientId, startAt])
   @@index([status, startAt])
+}
+
+model AppointmentWaitlist {
+  id               String        @id @default(cuid())
+  patientProfileId String
+  doctorProfileId  String
+  organizationId   String
+  branchId         String?
+  preferredDate    String
+  appointmentType  AppointmentType @default(IN_PERSON)
+  status           WaitlistStatus @default(WAITING)
+  notifiedAt       DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  patientProfile PatientProfile    @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  doctorProfile  DoctorProfile     @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch         OrganizationBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, doctorProfileId, preferredDate, status])
+  @@index([patientProfileId, status])
 }
 
 model ClinicalEncounter {

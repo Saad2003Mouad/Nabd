@@ -18,6 +18,7 @@ export default async function PatientLayout({ children }: { children: React.Reac
   const nav: PortalNavItem[] = [
     { href: '/patient', label: t.patient.home, icon: 'layout-dashboard' },
     { href: '/patient/appointments', label: t.patient.appointments, icon: 'calendar-days' },
+    { href: '/patient/waitlist', label: locale === 'ar' ? 'قائمة الانتظار' : 'Waitlist', icon: 'calendar-days' },
     { href: '/patient/records', label: t.patient.records, icon: 'file-heart' },
     { href: '/patient/timeline', label: locale === 'ar' ? 'الخط الزمني الصحي' : 'Health timeline', icon: 'file-heart' },
     { href: '/patient/consent', label: t.patient.consent, icon: 'shield-check' },
