@@ -32,6 +32,119 @@ export async function writeAudit(input: AuditInput) {
   }
 }
 
+const dateKeyFormatters = new Map<string, Intl.DateTimeFormat>();
+const wallClockFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function dateKeyFormatter(timeZone: string) {
+  let formatter = dateKeyFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    dateKeyFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+function wallClockFormatter(timeZone: string) {
+  let formatter = wallClockFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+    wallClockFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+function partsToRecord(parts: Intl.DateTimeFormatPart[]) {
+  return Object.fromEntries(parts.map((part) => [part.type, part.value])) as Record<string, string>;
+}
+
+/** Calendar date (YYYY-MM-DD) as seen in a specific IANA time zone. */
+export function zonedDateKey(value: Date | string, timeZone: string) {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  const parts = partsToRecord(dateKeyFormatter(timeZone).formatToParts(date));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+export function parseDateKey(key: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+  if (!match) return null;
+  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+}
+
+/** Converts a wall-clock time in a time zone to the matching UTC instant. */
+function wallClockToUtc(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  timeZone: string,
+) {
+  const guess = new Date(Date.UTC(year, month - 1, day, hour, minute, 0, 0));
+  const parts = partsToRecord(wallClockFormatter(timeZone).formatToParts(guess));
+  const represented = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour),
+    Number(parts.minute),
+    Number(parts.second),
+  );
+  const offset = represented - guess.getTime();
+  return new Date(guess.getTime() - offset);
+}
+
+/** UTC boundaries for one calendar day in a specific IANA time zone. */
+export function zonedDayRange(dateKey: string, timeZone: string) {
+  const parsed = parseDateKey(dateKey);
+  if (!parsed) throw new Error('INVALID_DATE_KEY');
+  const start = wallClockToUtc(parsed.year, parsed.month, parsed.day, 0, 0, timeZone);
+  const next = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day + 1));
+  const end = wallClockToUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), 0, 0, timeZone);
+  return { start, end };
+}
+
+export function weekdayForDateKey(dateKey: string) {
+  const parsed = parseDateKey(dateKey);
+  if (!parsed) return null;
+  return new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day)).getUTCDay();
+}
+
+export function formatTimeInZone(value: Date | string, timeZone: string, locale = 'en') {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-YE' : 'en-US', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    numberingSystem: 'latn',
+  }).format(date);
+}
+
+export function formatDateInZone(value: Date | string, timeZone: string, locale = 'en') {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-YE' : 'en-US', {
+    timeZone,
+    calendar: 'gregory',
+    numberingSystem: 'latn',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
 export async function listOrganizations(input: {
   q?: string;
   type?: string;
@@ -141,7 +254,33 @@ export async function getDoctorById(id: string) {
         where: { status: 'ACTIVE', organization: { status: 'APPROVED' } },
         include: {
           organization: {
-            select: { id: true, slug: true, name: true, city: true, type: true, description: true },
+            select: {
+              id: true,
+              slug: true,
+              name: true,
+              city: true,
+              type: true,
+              description: true,
+              timezone: true,
+              branches: {
+                where: { isActive: true },
+                orderBy: { isPrimary: 'desc' },
+                select: { id: true, name: true, city: true, address: true },
+              },
+              services: {
+                where: { isActive: true },
+                orderBy: { name: 'asc' },
+                select: {
+                  id: true,
+                  code: true,
+                  name: true,
+                  type: true,
+                  durationMinutes: true,
+                  price: true,
+                  currency: true,
+                },
+              },
+            },
           },
           branch: { select: { id: true, name: true, city: true, address: true } },
         },
@@ -504,21 +643,51 @@ export type CreateAppointmentInput = {
 
 export async function createAppointment(input: CreateAppointmentInput) {
   const startAt = new Date(input.startAt);
-  const service = await prisma.organizationService.findFirst({
-    where: { id: input.serviceId, organizationId: input.organizationId, isActive: true },
-  });
+  if (Number.isNaN(startAt.getTime())) throw new Error('INVALID_DATE');
+
+  const [service, organization, doctorOrg, orgPatient] = await Promise.all([
+    prisma.organizationService.findFirst({
+      where: { id: input.serviceId, organizationId: input.organizationId, isActive: true },
+    }),
+    prisma.organization.findFirst({
+      where: { id: input.organizationId, status: 'APPROVED' },
+      select: { id: true, timezone: true },
+    }),
+    prisma.doctorOrganization.findFirst({
+      where: { doctorProfileId: input.doctorProfileId, organizationId: input.organizationId, status: 'ACTIVE' },
+      select: { id: true, branchId: true },
+    }),
+    prisma.organizationPatient.findFirst({
+      where: { id: input.organizationPatientId, organizationId: input.organizationId },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!organization) throw new Error('ORGANIZATION_NOT_FOUND');
   if (!service) throw new Error('SERVICE_NOT_FOUND');
-  const endAt = new Date(startAt.getTime() + service.durationMinutes * 60_000);
-
-  const doctorOrg = await prisma.doctorOrganization.findFirst({
-    where: { doctorProfileId: input.doctorProfileId, organizationId: input.organizationId, status: 'ACTIVE' },
-  });
   if (!doctorOrg) throw new Error('DOCTOR_NOT_IN_ORGANIZATION');
-
-  const orgPatient = await prisma.organizationPatient.findFirst({
-    where: { id: input.organizationPatientId, organizationId: input.organizationId },
-  });
+  if (doctorOrg.branchId && doctorOrg.branchId !== input.branchId) {
+    throw new Error('DOCTOR_NOT_IN_BRANCH');
+  }
   if (!orgPatient) throw new Error('PATIENT_NOT_IN_ORGANIZATION');
+
+  // The client picks a slot from the availability endpoint, but the server
+  // re-checks it so a crafted request cannot create an out-of-hours booking.
+  const availability = await getAvailableSlots({
+    organizationId: input.organizationId,
+    branchId: input.branchId,
+    doctorProfileId: input.doctorProfileId,
+    date: startAt.toISOString(),
+    serviceDurationMinutes: service.durationMinutes,
+    timeZone: organization.timezone,
+  });
+  const requestedStart = startAt.getTime();
+  const slotIsOpen = availability.slots.some(
+    (slot) => Math.abs(new Date(slot.startAt).getTime() - requestedStart) < 60_000,
+  );
+  if (!slotIsOpen) throw new Error('SLOT_UNAVAILABLE');
+
+  const endAt = new Date(startAt.getTime() + service.durationMinutes * 60_000);
 
   return prisma.$transaction(
     async (tx) => {
@@ -560,23 +729,37 @@ export async function createAppointment(input: CreateAppointmentInput) {
 
 export async function getAvailableSlots(input: {
   organizationId: string;
+  branchId?: string;
   doctorProfileId: string;
   date: string;
   serviceDurationMinutes?: number;
+  timeZone?: string;
 }) {
-  const date = new Date(input.date);
-  if (Number.isNaN(date.getTime())) return [];
-  const dayOfWeek = date.getDay();
-  const duration = input.serviceDurationMinutes ?? 30;
-  const availability = await prisma.doctorAvailability.findMany({
-    where: { organizationId: input.organizationId, doctorProfileId: input.doctorProfileId, dayOfWeek, isActive: true },
-  });
-  if (!availability.length) return [];
+  const organization = input.timeZone
+    ? null
+    : await prisma.organization.findUnique({
+        where: { id: input.organizationId },
+        select: { timezone: true },
+      });
+  const timeZone = input.timeZone || organization?.timezone || 'Asia/Aden';
+  const dateKey = parseDateKey(input.date) ? input.date : zonedDateKey(input.date, timeZone);
+  const dayOfWeek = weekdayForDateKey(dateKey);
+  if (dayOfWeek === null) return { dateKey, timeZone, slots: [] as Array<{ startAt: string; endAt: string }> };
 
-  const dayStart = new Date(date);
-  dayStart.setHours(0, 0, 0, 0);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayEnd.getDate() + 1);
+  const duration = Math.max(5, input.serviceDurationMinutes ?? 30);
+  const availability = await prisma.doctorAvailability.findMany({
+    where: {
+      organizationId: input.organizationId,
+      doctorProfileId: input.doctorProfileId,
+      dayOfWeek,
+      isActive: true,
+      ...(input.branchId ? { OR: [{ branchId: input.branchId }, { branchId: null }] } : {}),
+    },
+    orderBy: { startTime: 'asc' },
+  });
+  if (!availability.length) return { dateKey, timeZone, slots: [] as Array<{ startAt: string; endAt: string }> };
+
+  const { start: dayStart, end: dayEnd } = zonedDayRange(dateKey, timeZone);
   const appointments = await prisma.appointment.findMany({
     where: {
       organizationId: input.organizationId,
@@ -587,22 +770,32 @@ export async function getAvailableSlots(input: {
     select: { startAt: true, endAt: true },
   });
 
-  const slots: Array<{ startAt: string; endAt: string }> = [];
+  const parsed = parseDateKey(dateKey);
+  if (!parsed) return { dateKey, timeZone, slots: [] as Array<{ startAt: string; endAt: string }> };
+  const now = Date.now();
+  const slots = new Map<string, { startAt: string; endAt: string }>();
+
   for (const window of availability) {
     const [startHour, startMinute] = window.startTime.split(':').map(Number);
     const [endHour, endMinute] = window.endTime.split(':').map(Number);
-    const cursor = new Date(dayStart);
-    cursor.setHours(startHour, startMinute, 0, 0);
-    const limit = new Date(dayStart);
-    limit.setHours(endHour, endMinute, 0, 0);
+    let cursor = wallClockToUtc(parsed.year, parsed.month, parsed.day, startHour, startMinute, timeZone);
+    const limit = wallClockToUtc(parsed.year, parsed.month, parsed.day, endHour, endMinute, timeZone);
+
     while (cursor.getTime() + duration * 60_000 <= limit.getTime()) {
       const slotEnd = new Date(cursor.getTime() + duration * 60_000);
-      const overlap = appointments.some((appointment) => appointment.startAt < slotEnd && appointment.endAt > cursor);
-      if (!overlap && cursor.getTime() > Date.now()) {
-        slots.push({ startAt: cursor.toISOString(), endAt: slotEnd.toISOString() });
+      const overlap = appointments.some(
+        (appointment) => appointment.startAt < slotEnd && appointment.endAt > cursor,
+      );
+      if (!overlap && cursor.getTime() > now) {
+        slots.set(cursor.toISOString(), { startAt: cursor.toISOString(), endAt: slotEnd.toISOString() });
       }
-      cursor.setMinutes(cursor.getMinutes() + duration);
+      cursor = new Date(cursor.getTime() + duration * 60_000);
     }
   }
-  return slots;
+
+  return {
+    dateKey,
+    timeZone,
+    slots: Array.from(slots.values()).sort((a, b) => a.startAt.localeCompare(b.startAt)),
+  };
 }

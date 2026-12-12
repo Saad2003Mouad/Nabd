@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
 import type { Locale } from '@/lib/i18n';
 
-export function LoginForm({ locale }: { locale: Locale }) {
+export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +30,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
       if (!response.ok) throw new Error(body?.error?.message || (ar ? 'تعذر تسجيل الدخول.' : 'Could not sign in.'));
 
       const user = body?.data?.user;
-      const redirectTo = body?.data?.redirectTo ||
+      const redirectTo = body?.data?.redirectTo || next ||
         (user?.platformRole ? '/admin' : user?.doctorProfileId ? '/doctor' : user?.memberships?.length ? '/org' : '/patient');
       router.replace(redirectTo);
       router.refresh();

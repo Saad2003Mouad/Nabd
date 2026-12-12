@@ -1,139 +1,199 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { PlayCircle, CheckCircle2, Clock, UserX, ListOrdered, Timer, ChevronLeft, ChevronRight, Stethoscope } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  ListOrdered,
+  Loader2,
+  MapPin,
+  PlayCircle,
+  Stethoscope,
+  Timer,
+  UserX,
+} from 'lucide-react';
 import { cn } from '@nabd/ui-web';
 import type { Locale } from '@/lib/i18n';
-import { doctorToday, type DoctorQueueItem } from '@/lib/demo-data';
 
-const statusMeta = {
-  DONE: { ar: 'مكتمل', en: 'Done', tone: 'bg-emerald-50 text-emerald-700' },
-  IN_PROGRESS: { ar: 'جارٍ الآن', en: 'In progress', tone: 'bg-blue-50 text-blue-700' },
-  WAITING: { ar: 'بانتظار', en: 'Waiting', tone: 'bg-amber-50 text-amber-700' },
-  UPCOMING: { ar: 'قادم', en: 'Upcoming', tone: 'bg-slate-100 text-slate-500' },
-} as const;
+export type QueueAppointment = {
+  id: string;
+  reference: string;
+  status: string;
+  startAt: string;
+  endAt: string;
+  reason: string | null;
+  patientProfileId: string;
+  patientName: string;
+  patientPhone: string | null;
+  fileNumber: string;
+  organizationId: string;
+  organizationName: string;
+  branchName: string;
+  serviceName: string;
+  timeZone: string;
+  timeLabel: string;
+};
 
-export function DoctorQueue({ locale }: { locale: Locale }) {
-  const [queue, setQueue] = useState<DoctorQueueItem[]>(doctorToday);
+const NEXT_ACTION: Record<string, { status: string; ar: string; en: string; icon: typeof PlayCircle; tone: string }> = {
+  PENDING: { status: 'CONFIRMED', ar: 'تأكيد', en: 'Confirm', icon: CheckCircle2, tone: 'bg-blue-50 text-blue-700' },
+  CONFIRMED: { status: 'CHECKED_IN', ar: 'تسجيل وصول', en: 'Check in', icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-700' },
+  CHECKED_IN: { status: 'IN_PROGRESS', ar: 'بدء الزيارة', en: 'Start visit', icon: PlayCircle, tone: 'bg-blue-600 text-white' },
+  IN_PROGRESS: { status: 'COMPLETED', ar: 'إنهاء الزيارة', en: 'Complete', icon: CheckCircle2, tone: 'bg-emerald-600 text-white' },
+};
 
-  function advance(id: string) {
-    setQueue((current) => {
-      const targetIndex = current.findIndex((item) => item.id === id);
-      return current.map((item, index) => {
-        if (index === targetIndex) return { ...item, status: 'IN_PROGRESS' as const };
-        if (item.status === 'IN_PROGRESS') return { ...item, status: 'DONE' as const };
-        return item;
+export function DoctorQueue({ locale, initial }: { locale: Locale; initial: QueueAppointment[] }) {
+  const router = useRouter();
+  const ar = locale === 'ar';
+  const [items, setItems] = useState(initial);
+  const [busyId, setBusyId] = useState('');
+  const [error, setError] = useState('');
+
+  async function update(id: string, status: string) {
+    setBusyId(id);
+    setError('');
+    try {
+      const response = await fetch(`/api/v1/doctor/appointments/${id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ status }),
       });
-    });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error?.message || (ar ? 'تعذر تحديث الموعد.' : 'Could not update the appointment.'));
+      setItems((current) => current.map((item) => (item.id === id ? { ...item, status } : item)));
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : ar ? 'تعذر تحديث الموعد.' : 'Could not update the appointment.');
+    } finally {
+      setBusyId('');
+    }
   }
 
-  function finish(id: string) {
-    setQueue((current) => current.map((item) => (item.id === id ? { ...item, status: 'DONE' as const } : item)));
-  }
+  const current = items.find((item) => item.status === 'IN_PROGRESS');
+  const waiting = items.filter((item) => item.status === 'CHECKED_IN');
+  const scheduled = items.filter((item) => ['PENDING', 'CONFIRMED'].includes(item.status));
+  const done = items.filter((item) => ['COMPLETED', 'NO_SHOW'].includes(item.status));
+  const averageWait = waiting.length ? Math.round(waiting.length * 7.5) : 0;
 
-  const current = queue.find((item) => item.status === 'IN_PROGRESS');
-  const waiting = queue.filter((item) => item.status === 'WAITING');
-  const done = queue.filter((item) => item.status === 'DONE');
+  function Card({ item, compact = false }: { item: QueueAppointment; compact?: boolean }) {
+    const action = NEXT_ACTION[item.status];
+    return (
+      <article className={cn('rounded-2xl border bg-white p-3.5', item.status === 'IN_PROGRESS' ? 'border-blue-300 ring-2 ring-blue-100' : 'border-slate-200')}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex items-start gap-3">
+            <div className="w-14 shrink-0 rounded-lg bg-slate-50 py-2 text-center">
+              <p className="text-[11px] font-extrabold tabular-nums text-navy-900">{item.timeLabel}</p>
+              <p className="mt-0.5 text-[8px] text-slate-400">{item.fileNumber}</p>
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold text-navy-900">{item.patientName}</p>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[9px] text-slate-500">
+                <span className="inline-flex items-center gap-1"><Stethoscope className="h-3 w-3" />{item.serviceName}</span>
+                <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{item.organizationName} · {item.branchName}</span>
+              </p>
+              {!compact && item.reason ? <p className="mt-1 text-[9px] text-slate-400">{item.reason}</p> : null}
+            </div>
+          </div>
+          <span className={cn('rounded-full px-2 py-0.5 text-[8px] font-bold', item.status === 'IN_PROGRESS' ? 'bg-blue-100 text-blue-700' : item.status === 'CHECKED_IN' ? 'bg-amber-50 text-amber-700' : item.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-700' : item.status === 'NO_SHOW' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600')}>
+            {ar
+              ? { PENDING: 'قيد الانتظار', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', IN_PROGRESS: 'قيد الزيارة', COMPLETED: 'مكتمل', NO_SHOW: 'لم يحضر' }[item.status] ?? item.status
+              : { PENDING: 'Pending', CONFIRMED: 'Confirmed', CHECKED_IN: 'Checked in', IN_PROGRESS: 'In progress', COMPLETED: 'Completed', NO_SHOW: 'No show' }[item.status] ?? item.status}
+          </span>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+          <Link href={`/doctor/patients/${item.patientProfileId}?organization=${item.organizationId}`} className="text-[9px] font-bold text-blue-600">
+            {ar ? 'فتح الملف الطبي' : 'Open patient chart'}
+          </Link>
+          <div className="flex items-center gap-2">
+            {['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(item.status) ? (
+              <button
+                type="button"
+                disabled={busyId === item.id}
+                onClick={() => update(item.id, 'NO_SHOW')}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[9px] font-bold text-slate-500 disabled:opacity-50"
+              >
+                <UserX className="h-3 w-3" /> {ar ? 'لم يحضر' : 'No show'}
+              </button>
+            ) : null}
+            {action ? (
+              <button
+                type="button"
+                disabled={busyId === item.id}
+                onClick={() => update(item.id, action.status)}
+                className={cn('inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[9px] font-bold disabled:opacity-60', action.tone)}
+              >
+                {busyId === item.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <action.icon className="h-3 w-3" />}
+                {ar ? action.ar : action.en}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'طابور اليوم' : 'Today’s queue'}</h1>
-          <p className="mt-1 text-xs text-slate-500">{locale === 'ar' ? 'السبت · 11 ديسمبر — مركز نبض الطبي، الفرع الرئيسي' : 'Saturday · 11 December — NABD Medical Center, Main branch'}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-bold text-emerald-700">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" /> {locale === 'ar' ? 'الطابور مباشر' : 'Live queue'}
-          </span>
-          <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-bold text-navy-800">
-            {locale === 'ar' ? 'الفرع الرئيسي' : 'Main branch'} <ChevronLeft className={cn('h-3.5 w-3.5', locale === 'en' && 'rotate-180')} />
-          </button>
-        </div>
-      </div>
+    <div className="space-y-4">
+      {error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-700">{error}</p> : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: locale === 'ar' ? 'الإجمالي' : 'Total', value: queue.length, icon: ListOrdered, tone: 'bg-slate-100 text-slate-600' },
-          { label: locale === 'ar' ? 'مكتمل' : 'Done', value: done.length, icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-600' },
-          { label: locale === 'ar' ? 'بانتظار' : 'Waiting', value: waiting.length, icon: Clock, tone: 'bg-amber-50 text-amber-600' },
-          { label: locale === 'ar' ? 'متوسط الانتظار' : 'Avg. wait', value: '14 د', icon: Timer, tone: 'bg-blue-50 text-blue-600' },
+          { label: ar ? 'الإجمالي' : 'Total', value: items.length, icon: ListOrdered, tone: 'bg-slate-100 text-slate-600' },
+          { label: ar ? 'مكتمل' : 'Done', value: done.length, icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-600' },
+          { label: ar ? 'بالانتظار' : 'Waiting', value: waiting.length, icon: Clock, tone: 'bg-amber-50 text-amber-600' },
+          { label: ar ? 'متوسط الانتظار' : 'Avg. wait', value: `${averageWait} ${ar ? 'د' : 'm'}`, icon: Timer, tone: 'bg-blue-50 text-blue-600' },
         ].map((stat) => (
           <div key={stat.label} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-            <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${stat.tone}`}><stat.icon className="h-4.5 w-4.5" /></span>
+            <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${stat.tone}`}><stat.icon className="h-4 w-4" /></span>
             <div><p className="text-lg font-extrabold text-navy-900">{stat.value}</p><p className="text-[9px] text-slate-400">{stat.label}</p></div>
           </div>
         ))}
       </div>
 
-      {current && (
-        <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-white p-5">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-2.5 py-1 text-[9px] font-bold text-white">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> {locale === 'ar' ? 'الآن' : 'Now'}
+      {current ? (
+        <section className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-white p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700 rtl:tracking-normal">{ar ? 'الزيارة الحالية' : 'Current visit'}</p>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[9px] font-bold text-emerald-700">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" /> {ar ? 'مباشر' : 'Live'}
             </span>
-            <span className="text-[10px] text-slate-500">{locale === 'ar' ? 'الغرفة 2' : 'Room 2'}</span>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-base font-extrabold text-navy-800 ring-1 ring-blue-100">{current.patient.charAt(0)}</span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-navy-900">{current.patient}</p>
-              <p className="text-[10px] text-slate-500">{current.fileNumber} · {current.reason}</p>
-            </div>
-            <div className="flex gap-2">
-              <Link href="/doctor/patients/amal" className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-navy-800 px-3.5 text-[10px] font-bold text-white">
-                <Stethoscope className="h-3.5 w-3.5" /> {locale === 'ar' ? 'بدء الفحص' : 'Start visit'}
-              </Link>
-              <button type="button" onClick={() => finish(current.id)} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-[10px] font-bold text-navy-800">
-                <CheckCircle2 className="h-3.5 w-3.5" /> {locale === 'ar' ? 'إنهاء' : 'Finish'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          <div className="mt-3"><Card item={current} /></div>
+        </section>
+      ) : null}
 
-      <div className="rounded-2xl border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
-          <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'قائمة الانتظار' : 'Queue list'}</h2>
-          <div className="flex gap-1 text-[9px] font-bold">
-            <span className="rounded-full bg-navy-800 px-2.5 py-1 text-white">{locale === 'ar' ? 'الكل' : 'All'}</span>
-            <span className="rounded-full bg-slate-50 px-2.5 py-1 text-slate-500">{locale === 'ar' ? 'حضوري' : 'In person'}</span>
-            <span className="rounded-full bg-slate-50 px-2.5 py-1 text-slate-500">{locale === 'ar' ? 'عن بُعد' : 'Video'}</span>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section>
+          <h2 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-navy-900"><Clock className="h-4 w-4 text-amber-500" />{ar ? `قاعة الانتظار (${waiting.length})` : `Waiting room (${waiting.length})`}</h2>
+          <div className="space-y-2">
+            {waiting.length ? waiting.map((item) => <Card key={item.id} item={item} compact />) : (
+              <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-6 text-center text-[10px] text-slate-400">{ar ? 'لا أحد في الانتظار.' : 'The waiting room is empty.'}</p>
+            )}
           </div>
-        </div>
-        <div className="divide-y divide-slate-100">
-          {queue.map((item, index) => (
-            <div key={item.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-[10px] font-extrabold text-slate-500">{index + 1}</span>
-              <span className="w-12 shrink-0 text-[10px] font-bold text-slate-500">{item.time}</span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="truncate text-[11px] font-bold text-navy-900">{item.patient}</p>
-                  <span className="hidden text-[9px] text-slate-400 sm:inline">{item.fileNumber}</span>
-                </div>
-                <p className="truncate text-[9px] text-slate-400">{item.reason} · {item.type}</p>
-              </div>
-              <span className={`rounded-full px-2 py-0.5 text-[8px] font-bold ${statusMeta[item.status].tone}`}>{locale === 'ar' ? statusMeta[item.status].ar : statusMeta[item.status].en}</span>
-              <div className="flex gap-1.5">
-                <Link href="/doctor/patients/amal" className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:text-navy-800" aria-label="Open chart">
-                  <ChevronRight className={cn('h-3.5 w-3.5', locale === 'ar' && 'rotate-180')} />
-                </Link>
-                {item.status === 'WAITING' && (
-                  <button type="button" onClick={() => advance(item.id)} className="inline-flex h-7 items-center gap-1 rounded-lg bg-navy-800 px-2 text-[8px] font-bold text-white">
-                    <PlayCircle className="h-3 w-3" /> {locale === 'ar' ? 'استدعاء' : 'Call'}
-                  </button>
-                )}
-                {item.status === 'UPCOMING' && (
-                  <button type="button" className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-300" aria-label="No show">
-                    <UserX className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+        </section>
+
+        <section>
+          <h2 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-navy-900"><CalendarDaysIcon />{ar ? `المواعيد القادمة (${scheduled.length})` : `Upcoming (${scheduled.length})`}</h2>
+          <div className="space-y-2">
+            {scheduled.length ? scheduled.map((item) => <Card key={item.id} item={item} />) : (
+              <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-6 text-center text-[10px] text-slate-400">{ar ? 'لا مواعيد متبقية.' : 'No remaining appointments.'}</p>
+            )}
+          </div>
+        </section>
       </div>
+
+      {done.length ? (
+        <section>
+          <h2 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-navy-900"><CheckCircle2 className="h-4 w-4 text-emerald-500" />{ar ? `انتهت (${done.length})` : `Finished (${done.length})`}</h2>
+          <div className="grid gap-2 lg:grid-cols-2">{done.map((item) => <Card key={item.id} item={item} compact />)}</div>
+        </section>
+      ) : null}
     </div>
   );
+}
+
+function CalendarDaysIcon() {
+  return <ListOrdered className="h-4 w-4 text-blue-500" />;
 }

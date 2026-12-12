@@ -6,14 +6,24 @@ import { Logo } from '@/components/brand/logo';
 
 export const metadata: Metadata = { title: 'تسجيل الدخول' };
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const locale = await getLocale();
   const ar = locale === 'ar';
+  const params = await searchParams;
+  const requested = typeof params.next === 'string' ? params.next : undefined;
+  const next =
+    requested && requested.startsWith('/') && !requested.startsWith('//') ? requested : undefined;
+  const role = typeof params.role === 'string' ? params.role : undefined;
+  const fallback = role === 'admin' ? '/admin' : role === 'doctor' ? '/doctor' : role === 'org' ? '/org' : role === 'patient' ? '/patient' : undefined;
 
   return (
     <div className="grid min-h-[calc(100vh-72px)] lg:grid-cols-2">
       <div className="flex items-center justify-center px-4 py-12">
-          <LoginForm locale={locale} />
+          <LoginForm locale={locale} next={next ?? fallback} />
       </div>
 
       <div className="relative hidden overflow-hidden bg-[#102c32] p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">

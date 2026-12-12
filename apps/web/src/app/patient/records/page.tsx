@@ -1,137 +1,183 @@
-import { FileHeart, FlaskConical, Pill, ScanLine, Stethoscope, AlertTriangle, Activity, Download, ShieldCheck } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  ClipboardList,
+  FileHeart,
+  FlaskConical,
+  Pill,
+  ScanLine,
+  Stethoscope,
+} from 'lucide-react';
+import { getPatientChart } from '@nabd/core';
+import { formatDateInZone } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
-import { patientProfile, patientRecords } from '@/lib/demo-data';
-import { localizePatientProfile, localizePatientRecord } from '@/lib/demo-i18n';
-import { formatDate } from '@/lib/format';
-
-const icons = { encounter: Stethoscope, lab: FlaskConical, prescription: Pill, imaging: ScanLine } as const;
-const labels = {
-  encounter: { ar: 'زيارة سريرية', en: 'Clinical visit' },
-  lab: { ar: 'نتيجة تحليل', en: 'Lab result' },
-  prescription: { ar: 'وصفة طبية', en: 'Prescription' },
-  imaging: { ar: 'تقرير أشعة', en: 'Imaging report' },
-} as const;
+import { requirePatient } from '@/lib/portal';
+import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from '@/components/portal/ui';
 
 export default async function PatientRecordsPage() {
   const locale = await getLocale();
-  const profile = localizePatientProfile(locale);
+  const ar = locale === 'ar';
+  const { patientProfileId } = await requirePatient('/patient/records');
+  const chart = await getPatientChart(patientProfileId);
+  const timeZone = 'Asia/Aden';
+
+  const counts = {
+    encounters: chart.encounters.length,
+    prescriptions: chart.prescriptions.length,
+    labs: chart.labs.length,
+    imaging: chart.imaging.length,
+  };
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'ملفي الصحي' : 'My health record'}</h1>
-        <p className="mt-1 text-xs text-slate-500">
-          {locale === 'ar' ? 'سجل موحد يجمع زياراتك ونتائجك ووصفاتك من كل المؤسسات التي منحت لها موافقة.' : 'A unified record of visits, results, and prescriptions across organizations you have consented to.'}
-        </p>
+      <PageHeader
+        title={ar ? 'ملفي الصحي' : 'My health record'}
+        subtitle={ar ? 'السجل الكامل من المؤسسات التي لديها ملف لك. تظهر الزيارات الموقعة فقط.' : 'The full record from organizations where you have a file. Only signed visits are shown.'}
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label={ar ? 'زيارات موقعة' : 'Signed visits'} value={counts.encounters} tone="emerald" icon={<Stethoscope className="h-4 w-4" />} />
+        <StatCard label={ar ? 'وصفات' : 'Prescriptions'} value={counts.prescriptions} tone="violet" icon={<Pill className="h-4 w-4" />} />
+        <StatCard label={ar ? 'تحاليل' : 'Lab orders'} value={counts.labs} tone="blue" icon={<FlaskConical className="h-4 w-4" />} />
+        <StatCard label={ar ? 'أشعة' : 'Imaging'} value={counts.imaging} tone="amber" icon={<ScanLine className="h-4 w-4" />} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-        <aside className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-xl font-extrabold text-navy-800">{(locale === 'ar' ? patientProfile.name : patientProfile.nameEn).charAt(0)}</span>
-              <div>
-                <p className="text-sm font-bold text-navy-900">{locale === 'ar' ? patientProfile.name : patientProfile.nameEn}</p>
-                <p className="text-[10px] text-slate-400">{patientProfile.fileNumber} · {patientProfile.age} {locale === 'ar' ? 'سنة' : 'yrs'}</p>
-              </div>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2 text-[10px]">
-              {[
-                { label: locale === 'ar' ? 'فصيلة الدم' : 'Blood type', value: patientProfile.bloodType },
-                { label: locale === 'ar' ? 'الجنس' : 'Sex', value: locale === 'ar' ? 'أنثى' : 'Female' },
-                { label: locale === 'ar' ? 'المدينة' : 'City', value: profile.city },
-                { label: locale === 'ar' ? 'عضو منذ' : 'Member since', value: profile.memberSince },
-              ].map((item) => (
-                <div key={item.label} className="rounded-lg bg-slate-50 p-2.5">
-                  <p className="text-slate-400">{item.label}</p>
-                  <p className="mt-0.5 font-bold text-navy-900">{item.value}</p>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Panel title={ar ? 'الحساسية' : 'Allergies'}>
+          {chart.allergies.length ? (
+            <ul className="space-y-2">
+              {chart.allergies.map((item) => (
+                <li key={item.id} className="flex items-start gap-2 rounded-xl border border-rose-100 bg-rose-50/50 p-2.5">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
+                  <div>
+                    <p className="text-[11px] font-bold text-rose-900">{item.substance}</p>
+                    <p className="text-[9px] text-rose-600">{[item.reaction, item.severity].filter(Boolean).join(' · ') || (ar ? 'مسجلة' : 'Recorded')}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="py-4 text-center text-[10px] text-slate-400">{ar ? 'لا توجد حساسية مسجلة' : 'No recorded allergies'}</p>}
+        </Panel>
+        <Panel title={ar ? 'الأمراض المزمنة' : 'Conditions'}>
+          {chart.conditions.length ? (
+            <ul className="space-y-2">
+              {chart.conditions.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 p-2.5">
+                  <span className="text-[11px] font-bold text-navy-900">{item.name}</span>
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[8px] font-bold text-amber-700">{item.status}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="py-4 text-center text-[10px] text-slate-400">{ar ? 'لا توجد أمراض مسجلة' : 'No recorded conditions'}</p>}
+        </Panel>
+        <Panel title={ar ? 'الأدوية الحالية' : 'Current medications'}>
+          {chart.medications.length ? (
+            <ul className="space-y-2">
+              {chart.medications.map((item) => (
+                <li key={item.id} className="rounded-xl border border-slate-100 p-2.5">
+                  <p className="text-[11px] font-bold text-navy-900">{item.name}</p>
+                  <p className="text-[9px] text-slate-500">{[item.dose, item.frequency, item.route].filter(Boolean).join(' · ') || (ar ? 'بدون تفاصيل' : 'No details')}</p>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="py-4 text-center text-[10px] text-slate-400">{ar ? 'لا توجد أدوية مسجلة' : 'No recorded medications'}</p>}
+        </Panel>
+      </div>
+
+      <Panel title={ar ? 'الزيارات السريرية' : 'Clinical visits'}>
+        {chart.encounters.length ? (
+          <div className="space-y-3">
+            {chart.encounters.map((encounter) => (
+              <details key={encounter.id} className="group rounded-xl border border-slate-200 open:bg-slate-50/40">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 p-3">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><Stethoscope className="h-4 w-4" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold text-navy-900">{encounter.doctorProfile.user.name}</p>
+                    <p className="text-[9px] text-slate-500">{encounter.organization.name} · {encounter.signedAt ? formatDateInZone(encounter.signedAt, timeZone, locale) : ''}</p>
+                  </div>
+                  <StatusBadge status={encounter.status} locale={locale} />
+                </summary>
+                <div className="grid gap-3 border-t border-slate-100 p-3 text-[10px] sm:grid-cols-2">
+                  {[
+                    { label: ar ? 'الشكوى' : 'Complaint', value: encounter.chiefComplaint },
+                    { label: ar ? 'التقييم' : 'Assessment', value: encounter.assessment },
+                    { label: ar ? 'الخطة' : 'Plan', value: encounter.plan },
+                    { label: ar ? 'التشخيص' : 'Diagnosis', value: encounter.diagnoses.map((item) => item.description).join(' · ') },
+                  ].map((field) => field.value ? (
+                    <div key={field.label} className="rounded-lg bg-white p-2.5 ring-1 ring-slate-100">
+                      <p className="text-[9px] font-bold text-slate-400">{field.label}</p>
+                      <p className="mt-1 leading-6 text-navy-800">{field.value}</p>
+                    </div>
+                  ) : null)}
+                </div>
+              </details>
+            ))}
+          </div>
+        ) : (
+          <EmptyState icon={<FileHeart className="h-5 w-5" />} title={ar ? 'لا توجد زيارات موقعة' : 'No signed visits'} body={ar ? 'تظهر الزيارة بعد أن يوقعها الطبيب.' : 'A visit appears after the doctor signs it.'} />
+        )}
+      </Panel>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title={ar ? 'الوصفات الطبية' : 'Prescriptions'}>
+          {chart.prescriptions.length ? (
+            <div className="space-y-2">
+              {chart.prescriptions.map((prescription) => (
+                <div key={prescription.id} className="rounded-xl border border-slate-100 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold text-navy-900">{prescription.organization.name}</p>
+                    <StatusBadge status={prescription.status} locale={locale} />
+                  </div>
+                  <p className="text-[9px] text-slate-400">{formatDateInZone(prescription.createdAt, timeZone, locale)}</p>
+                  <ul className="mt-2 space-y-1">
+                    {prescription.items.map((item) => (
+                      <li key={item.id} className="flex items-center gap-1.5 text-[10px] text-slate-600"><Pill className="h-3 w-3 text-violet-400" />{item.medicationName}{item.dose ? ` · ${item.dose}` : ''}{item.frequency ? ` · ${item.frequency}` : ''}</li>
+                    ))}
+                  </ul>
                 </div>
               ))}
             </div>
-          </div>
+          ) : <EmptyState icon={<Pill className="h-5 w-5" />} title={ar ? 'لا توجد وصفات' : 'No prescriptions'} />}
+        </Panel>
 
-          <div className="rounded-2xl border border-red-200 bg-red-50/60 p-4">
-            <h2 className="flex items-center gap-1.5 text-xs font-bold text-red-800"><AlertTriangle className="h-4 w-4" /> {locale === 'ar' ? 'الحساسية' : 'Allergies'}</h2>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {patientProfile.allergies.map((allergy, index) => (
-                <span key={allergy} className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-red-700 ring-1 ring-red-200">{profile.allergies[index] ?? allergy}</span>
-              ))}
-            </div>
+        <Panel title={ar ? 'المختبر والأشعة' : 'Labs & imaging'}>
+          <div className="space-y-2">
+            {chart.labs.map((lab) => (
+              <div key={lab.id} className="rounded-xl border border-slate-100 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-[11px] font-bold text-navy-900"><FlaskConical className="h-3.5 w-3.5 text-blue-500" />{lab.organization.name}</p>
+                  <StatusBadge status={lab.status} locale={locale} />
+                </div>
+                <p className="text-[9px] text-slate-400">{formatDateInZone(lab.orderedAt, timeZone, locale)}</p>
+                {lab.results.length ? (
+                  <ul className="mt-1.5 space-y-1">
+                    {lab.results.map((result) => (
+                      <li key={result.id} className="flex justify-between gap-2 text-[10px]"><span className="text-slate-600">{result.testName}</span><span className="font-bold text-navy-800">{result.value} {result.unit}</span></li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-1 text-[9px] text-slate-400">{ar ? 'بانتظار النتيجة' : 'Awaiting result'}</p>}
+              </div>
+            ))}
+            {chart.imaging.map((image) => (
+              <div key={image.id} className="rounded-xl border border-slate-100 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-[11px] font-bold text-navy-900"><ScanLine className="h-3.5 w-3.5 text-amber-500" />{image.modality} · {image.bodyPart}</p>
+                  <StatusBadge status={image.status} locale={locale} />
+                </div>
+                <p className="text-[9px] text-slate-400">{image.organization.name} · {formatDateInZone(image.orderedAt, timeZone, locale)}</p>
+                {image.results[0] ? <p className="mt-1 text-[10px] leading-5 text-slate-600">{image.results[0].impression || image.results[0].findings}</p> : <p className="mt-1 text-[9px] text-slate-400">{ar ? 'بانتظار التقرير' : 'Awaiting report'}</p>}
+              </div>
+            ))}
+            {!chart.labs.length && !chart.imaging.length ? <EmptyState icon={<ClipboardList className="h-5 w-5" />} title={ar ? 'لا توجد طلبات مختبر أو أشعة' : 'No lab or imaging orders'} /> : null}
           </div>
+        </Panel>
+      </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <h2 className="flex items-center gap-1.5 text-xs font-bold text-navy-900"><Activity className="h-4 w-4 text-blue-500" /> {locale === 'ar' ? 'الأمراض المزمنة' : 'Conditions'}</h2>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {patientProfile.conditions.map((condition, index) => (
-                <span key={condition} className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 ring-1 ring-amber-100">{profile.conditions[index] ?? condition}</span>
-              ))}
-            </div>
-            <h2 className="mt-4 flex items-center gap-1.5 text-xs font-bold text-navy-900"><Pill className="h-4 w-4 text-blue-500" /> {locale === 'ar' ? 'الأدوية الحالية' : 'Current medications'}</h2>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {patientProfile.medications.map((medication, index) => (
-                <span key={medication} className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700 ring-1 ring-blue-100">{profile.medications[index] ?? medication}</span>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <p className="text-[10px] leading-5 text-emerald-800">
-              {locale === 'ar' ? 'هذا السجل لا يُشارك تلقائيًا. كل مؤسسة ترى فقط ما وافقت عليه.' : 'This record is not shared automatically. Each organization sees only what you consent to.'}
-            </p>
-          </div>
-        </aside>
-
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                { key: 'all', ar: 'الكل', en: 'All' },
-                { key: 'encounter', ar: 'زيارات', en: 'Visits' },
-                { key: 'lab', ar: 'تحاليل', en: 'Labs' },
-                { key: 'imaging', ar: 'أشعة', en: 'Imaging' },
-                { key: 'prescription', ar: 'وصفات', en: 'Rx' },
-              ].map((filter, index) => (
-                <button key={filter.key} type="button" className={`rounded-full px-3 py-1.5 text-[10px] font-bold ${index === 0 ? 'bg-navy-800 text-white' : 'border border-slate-200 bg-white text-slate-500 hover:border-blue-300'}`}>
-                  {locale === 'ar' ? filter.ar : filter.en}
-                </button>
-              ))}
-            </div>
-            <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-bold text-navy-800 hover:bg-slate-50">
-              <Download className="h-3.5 w-3.5" /> {locale === 'ar' ? 'تصدير السجل' : 'Export record'}
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            {patientRecords.map((record) => {
-              const view = localizePatientRecord(record, locale);
-              const Icon = icons[record.type as keyof typeof icons] ?? FileHeart;
-              const label = labels[record.type as keyof typeof labels];
-              return (
-                <article key={record.id} className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-500"><Icon className="h-4.5 w-4.5" /></span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-xs font-bold text-navy-900">{view.diagnosis}</h2>
-                          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[8px] font-bold text-blue-700">{locale === 'ar' ? label.ar : label.en}</span>
-                        </div>
-                        <span className="text-[9px] text-slate-400">{formatDate(record.date, locale)}</span>
-                      </div>
-                      <p className="mt-1 text-[10px] text-slate-500">{view.organization} · {view.doctor}</p>
-                      <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] leading-6 text-slate-600">{view.summary}</p>
-                      <div className="mt-2 flex items-center gap-3">
-                        <button type="button" className="text-[10px] font-bold text-blue-600 hover:underline">{locale === 'ar' ? 'عرض التفاصيل' : 'View details'}</button>
-                        <button type="button" className="text-[10px] font-bold text-slate-400 hover:text-navy-800">{locale === 'ar' ? 'تنزيل PDF' : 'Download PDF'}</button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
+      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[10px] text-slate-500">
+        <Activity className="h-3.5 w-3.5 text-blue-500" />
+        {ar
+          ? 'هذا السجل يعرض البيانات المحفوظة فعليًا. الموافقات تتحكم في مشاركة السجل مع مؤسسة أخرى.'
+          : 'This record shows persisted data. Consents control sharing with another organization.'}
       </div>
     </div>
   );

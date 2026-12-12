@@ -1,115 +1,169 @@
 import Link from 'next/link';
-import { Search, UserPlus, Filter, ChevronRight, AlertTriangle, CalendarDays } from 'lucide-react';
+import { AlertTriangle, Building2, CalendarDays, ChevronRight, Search, Users } from 'lucide-react';
+import { prisma } from '@nabd/db';
+import { formatDateInZone } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
-import { cn } from '@nabd/ui-web';
+import { requireDoctor } from '@/lib/portal';
+import { EmptyState, PageHeader, Panel, StatusBadge } from '@/components/portal/ui';
 
-const patients = [
-  { id: 'amal', name: 'أمل محمد الحميري', file: 'NBD-10428', age: 32, gender: 'أنثى', phone: '+967 77 123 4567', lastVisit: 'قبل 18 يومًا', next: 'اليوم 4:30 م', conditions: ['ضغط الدم'], allergies: ['بنسلين'], status: 'ACTIVE' },
-  { id: 'mohammed', name: 'محمد أحمد الصلاحي', file: 'NBD-10311', age: 45, gender: 'ذكر', phone: '+967 77 234 5678', lastVisit: 'اليوم', next: '—', conditions: [], allergies: [], status: 'ACTIVE' },
-  { id: 'huda', name: 'هدى علي العزي', file: 'NBD-10502', age: 29, gender: 'أنثى', phone: '+967 73 345 6789', lastVisit: 'اليوم', next: '—', conditions: ['صداع نصفي'], allergies: ['أسبرين'], status: 'ACTIVE' },
-  { id: 'khaled', name: 'خالد صالح الشرعبي', file: 'NBD-10290', age: 58, gender: 'ذكر', phone: '+967 71 456 7890', lastVisit: 'قبل 3 أيام', next: 'اليوم 10:30 ص', conditions: ['سكري نوع 2', 'ضغط الدم'], allergies: [], status: 'ACTIVE' },
-  { id: 'reem', name: 'ريم عبدالله القاضي', file: 'NBD-10611', age: 34, gender: 'أنثى', phone: '+967 77 567 8901', lastVisit: 'قبل شهر', next: 'اليوم 11:00 ص', conditions: [], allergies: [], status: 'ACTIVE' },
-  { id: 'abdullah', name: 'عبدالله ناصر المطري', file: 'NBD-10188', age: 41, gender: 'ذكر', phone: '+967 73 678 9012', lastVisit: 'قبل أسبوع', next: 'اليوم 11:30 ص', conditions: ['ربو'], allergies: ['غبار'], status: 'ACTIVE' },
-  { id: 'najat', name: 'نجاة محمد المقطري', file: 'NBD-10722', age: 37, gender: 'أنثى', phone: '+967 71 789 0123', lastVisit: 'قبل شهرين', next: 'غدًا 9:00 ص', conditions: ['فقر دم'], allergies: [], status: 'INACTIVE' },
-  { id: 'tariq', name: 'طارق سالم الشرعبي', file: 'NBD-10801', age: 52, gender: 'ذكر', phone: '+967 77 890 1234', lastVisit: 'قبل 5 أيام', next: '—', conditions: ['كوليسترول'], allergies: [], status: 'ACTIVE' },
-];
+function age(dateOfBirth: Date | null) {
+  if (!dateOfBirth) return null;
+  const now = new Date();
+  let value = now.getFullYear() - dateOfBirth.getFullYear();
+  if (now.getMonth() < dateOfBirth.getMonth() || (now.getMonth() === dateOfBirth.getMonth() && now.getDate() < dateOfBirth.getDate())) value -= 1;
+  return value;
+}
 
-export default async function DoctorPatientsPage() {
+export default async function DoctorPatientsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const locale = await getLocale();
+  const ar = locale === 'ar';
+  const { doctorProfileId } = await requireDoctor('/doctor/patients');
+  const params = await searchParams;
+  const query = typeof params.q === 'string' ? params.q.trim() : '';
+
+  const appointments = await prisma.appointment.findMany({
+    where: { doctorProfileId, status: { notIn: ['CANCELLED', 'RESCHEDULED'] } },
+    orderBy: { startAt: 'desc' },
+    take: 500,
+    include: {
+      organization: { select: { id: true, name: true, timezone: true } },
+      organizationPatient: {
+        include: {
+          patientProfile: {
+            include: {
+              user: { select: { name: true, phone: true, email: true } },
+              consents: {
+                where: { status: 'ACTIVE' },
+                select: { id: true, scope: true },
+              },
+            },
+          },
+          allergies: { select: { substance: true, severity: true }, take: 3 },
+          conditions: { where: { status: 'ACTIVE' }, select: { name: true }, take: 3 },
+        },
+      },
+    },
+  });
+
+  const map = new Map<string, {
+    id: string;
+    patientProfileId: string;
+    fileNumber: string;
+    name: string;
+    phone: string | null;
+    email: string;
+    dateOfBirth: Date | null;
+    organizationId: string;
+    organizationName: string;
+    timeZone: string;
+    lastVisit: Date;
+    nextVisit: Date | null;
+    allergies: string[];
+    conditions: string[];
+    consentScopes: string[];
+    status: string;
+  }>();
+
+  for (const appointment of appointments) {
+    const key = appointment.organizationPatientId;
+    const profile = appointment.organizationPatient.patientProfile;
+    const existing = map.get(key);
+    const nextVisit = appointment.startAt > new Date() && (!existing?.nextVisit || appointment.startAt < existing.nextVisit) ? appointment.startAt : existing?.nextVisit ?? null;
+    map.set(key, {
+      id: key,
+      patientProfileId: profile.id,
+      fileNumber: appointment.organizationPatient.fileNumber,
+      name: profile.user.name,
+      phone: profile.user.phone,
+      email: profile.user.email,
+      dateOfBirth: profile.dateOfBirth,
+      organizationId: appointment.organization.id,
+      organizationName: appointment.organization.name,
+      timeZone: appointment.organization.timezone,
+      lastVisit: existing ? new Date(Math.max(existing.lastVisit.getTime(), appointment.startAt.getTime())) : appointment.startAt,
+      nextVisit,
+      allergies: appointment.organizationPatient.allergies.map((item) => item.substance),
+      conditions: appointment.organizationPatient.conditions.map((item) => item.name),
+      consentScopes: profile.consents.map((consent) => consent.scope),
+      status: appointment.organizationPatient.status,
+    });
+  }
+
+  const patients = Array.from(map.values())
+    .filter((patient) => !query || `${patient.name} ${patient.fileNumber} ${patient.phone ?? ''}`.toLowerCase().includes(query.toLowerCase()))
+    .sort((a, b) => b.lastVisit.getTime() - a.lastVisit.getTime());
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'المرضى' : 'Patients'}</h1>
-          <p className="mt-1 text-xs text-slate-500">{locale === 'ar' ? 'مرضى مركز نبض الطبي فقط — 1,248 ملفًا نشطًا.' : 'NABD Medical Center patients only — 1,248 active files.'}</p>
-        </div>
-        <button type="button" className="inline-flex h-10 items-center gap-2 rounded-xl bg-navy-800 px-4 text-xs font-bold text-white">
-          <UserPlus className="h-4 w-4" /> {locale === 'ar' ? 'مريض جديد' : 'New patient'}
-        </button>
-      </div>
+      <PageHeader
+        title={ar ? 'مرضاي' : 'My patients'}
+        subtitle={ar ? 'المرضى الذين لديهم مواعيد معك، مع ملفهم في المؤسسة التي تمت فيها الزيارة.' : 'Patients who have appointments with you, with their file at the organization where the visit took place.'}
+      />
 
-      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[1fr_auto_auto]">
-        <div className="relative">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input placeholder={locale === 'ar' ? 'ابحث بالاسم، رقم الملف، أو الهاتف…' : 'Search by name, file number, or phone…'} className="h-10 w-full rounded-xl bg-slate-50 ps-9 pe-3 text-xs outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/10" />
-        </div>
-        <select className="h-10 rounded-xl border border-slate-200 px-3 text-[11px] text-navy-800">
-          <option>{locale === 'ar' ? 'كل الحالات' : 'All statuses'}</option>
-          <option>{locale === 'ar' ? 'نشط' : 'Active'}</option>
-          <option>{locale === 'ar' ? 'غير نشط' : 'Inactive'}</option>
-        </select>
-        <button type="button" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[11px] font-bold text-navy-800">
-          <Filter className="h-3.5 w-3.5" /> {locale === 'ar' ? 'تصفية' : 'Filter'}
-        </button>
-      </div>
+      <Panel>
+        <form action="/doctor/patients" className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              name="q"
+              defaultValue={query}
+              placeholder={ar ? 'ابحث بالاسم أو رقم الملف أو الهاتف…' : 'Search by name, file number, or phone…'}
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 ps-9 pe-3 text-[11px] outline-none focus:border-blue-400 focus:bg-white"
+            />
+          </label>
+          <button type="submit" className="h-10 rounded-xl bg-navy-900 px-4 text-[10px] font-bold text-white">{ar ? 'بحث' : 'Search'}</button>
+          {query ? <Link href="/doctor/patients" className="text-[10px] font-bold text-blue-600">{ar ? 'مسح' : 'Clear'}</Link> : null}
+          <span className="ms-auto text-[10px] text-slate-400">{patients.length} {ar ? 'مريض' : 'patients'}</span>
+        </form>
+      </Panel>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-start text-[11px]">
-            <thead className="bg-slate-50 text-[9px] uppercase tracking-wide text-slate-400">
-              <tr>
-                <th className="px-4 py-3 text-start font-semibold">{locale === 'ar' ? 'المريض' : 'Patient'}</th>
-                <th className="px-4 py-3 text-start font-semibold">{locale === 'ar' ? 'رقم الملف' : 'File #'}</th>
-                <th className="px-4 py-3 text-start font-semibold">{locale === 'ar' ? 'العمر' : 'Age'}</th>
-                <th className="px-4 py-3 text-start font-semibold">{locale === 'ar' ? 'آخر زيارة' : 'Last visit'}</th>
-                <th className="px-4 py-3 text-start font-semibold">{locale === 'ar' ? 'الموعد القادم' : 'Next'}</th>
-                <th className="px-4 py-3 text-start font-semibold">{locale === 'ar' ? 'تنبيهات' : 'Flags'}</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {patients.map((patient) => (
-                <tr key={patient.id} className="transition hover:bg-slate-50/60">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-[11px] font-bold text-navy-800">{patient.name.charAt(0)}</span>
-                      <div>
-                        <p className="font-bold text-navy-900">{patient.name}</p>
-                        <p className="text-[9px] text-slate-400">{patient.gender} · {patient.phone}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[10px] text-slate-500">{patient.file}</td>
-                  <td className="px-4 py-3 text-slate-500">{patient.age}</td>
-                  <td className="px-4 py-3 text-slate-500">{patient.lastVisit}</td>
-                  <td className="px-4 py-3">
-                    <span className={cn('inline-flex items-center gap-1 text-[10px] font-semibold', patient.next !== '—' ? 'text-blue-600' : 'text-slate-300')}>
-                      <CalendarDays className="h-3 w-3" /> {patient.next}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap gap-1">
-                      {patient.allergies.map((allergy) => (
-                        <span key={allergy} className="inline-flex items-center gap-0.5 rounded bg-red-50 px-1.5 py-0.5 text-[8px] font-bold text-red-600"><AlertTriangle className="h-2.5 w-2.5" /> {allergy}</span>
-                      ))}
-                      {patient.conditions.slice(0, 1).map((condition) => (
-                        <span key={condition} className="rounded bg-amber-50 px-1.5 py-0.5 text-[8px] font-bold text-amber-700">{condition}</span>
-                      ))}
-                      {!patient.allergies.length && !patient.conditions.length && <span className="text-[9px] text-slate-300">—</span>}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link href={`/doctor/patients/${patient.id}`} className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[9px] font-bold text-navy-800 hover:bg-slate-50">
-                      {locale === 'ar' ? 'فتح' : 'Open'} <ChevronRight className={cn('h-3 w-3', locale === 'ar' && 'rotate-180')} />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {patients.length ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {patients.map((patient) => (
+            <article key={patient.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-extrabold text-navy-900">{patient.name}</p>
+                  <p className="mt-0.5 text-[9px] text-slate-500">{patient.fileNumber} · {age(patient.dateOfBirth) ?? '—'} {ar ? 'سنة' : 'yrs'} · {patient.phone || patient.email}</p>
+                </div>
+                <StatusBadge status={patient.status} locale={locale} />
+              </div>
+
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {patient.allergies.slice(0, 2).map((allergy) => (
+                  <span key={allergy} className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[8px] font-bold text-rose-700"><AlertTriangle className="h-2.5 w-2.5" />{allergy}</span>
+                ))}
+                {patient.conditions.slice(0, 3).map((condition) => (
+                  <span key={condition} className="rounded-full bg-slate-100 px-2 py-0.5 text-[8px] font-bold text-slate-600">{condition}</span>
+                ))}
+              </div>
+
+              <div className="mt-3 grid gap-1.5 rounded-xl bg-slate-50 p-2.5 text-[9px] text-slate-600">
+                <p className="flex items-center gap-1.5"><Building2 className="h-3 w-3 text-blue-500" />{patient.organizationName}</p>
+                <p className="flex items-center gap-1.5"><CalendarDays className="h-3 w-3 text-slate-400" />{ar ? 'آخر زيارة' : 'Last visit'}: {formatDateInZone(patient.lastVisit, patient.timeZone, locale)}</p>
+                {patient.nextVisit ? <p className="flex items-center gap-1.5 font-semibold text-emerald-700">{ar ? 'الموعد القادم' : 'Next'}: {formatDateInZone(patient.nextVisit, patient.timeZone, locale)}</p> : null}
+              </div>
+
+              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
+                <span className="text-[8px] text-slate-400">
+                  {patient.consentScopes.length ? `${patient.consentScopes.length} ${ar ? 'موافقة نشطة' : 'active consents'}` : ar ? 'لا موافقات مشتركة' : 'No shared consents'}
+                </span>
+                <Link href={`/doctor/patients/${patient.patientProfileId}?organization=${patient.organizationId}`} className="inline-flex items-center gap-1 text-[9px] font-bold text-blue-600">
+                  {ar ? 'الملف الطبي' : 'Open chart'} <ChevronRight className="h-3 w-3 rtl:rotate-180" />
+                </Link>
+              </div>
+            </article>
+          ))}
         </div>
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-[10px] text-slate-400">
-          <span>{locale === 'ar' ? 'عرض 1–8 من 1,248' : 'Showing 1–8 of 1,248'}</span>
-          <div className="flex gap-1">
-            <button type="button" className="rounded-lg border border-slate-200 px-2 py-1 font-semibold text-slate-400">{locale === 'ar' ? 'السابق' : 'Previous'}</button>
-            <button type="button" className="rounded-lg bg-navy-800 px-2.5 py-1 font-bold text-white">1</button>
-            <button type="button" className="rounded-lg border border-slate-200 px-2.5 py-1 font-semibold text-slate-500">2</button>
-            <button type="button" className="rounded-lg border border-slate-200 px-2.5 py-1 font-semibold text-slate-500">3</button>
-            <button type="button" className="rounded-lg border border-slate-200 px-2 py-1 font-semibold text-slate-500">{locale === 'ar' ? 'التالي' : 'Next'}</button>
-          </div>
-        </div>
-      </div>
+      ) : (
+        <Panel>
+          <EmptyState icon={<Users className="h-5 w-5" />} title={ar ? 'لا مرضى مطابقون' : 'No matching patients'} body={ar ? 'يظهر المرضى بعد أول موعد معك.' : 'Patients appear after their first appointment with you.'} />
+        </Panel>
+      )}
     </div>
   );
 }

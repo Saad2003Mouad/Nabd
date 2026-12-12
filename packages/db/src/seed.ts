@@ -492,6 +492,509 @@ async function seedDemo() {
     },
   });
 
+  // ── Additional practice locations for the same doctor ────────────────────
+  // A doctor can work at a medical centre, a hospital, and a private clinic.
+  // Each location has its own branches, services, and availability windows.
+  const raha = await prisma.organization.upsert({
+    where: { slug: 'raha-hospital' },
+    update: { status: 'APPROVED' },
+    create: {
+      slug: 'raha-hospital',
+      name: 'مستشفى الرحمة',
+      legalName: 'Raha Hospital LLC',
+      type: 'HOSPITAL',
+      status: 'APPROVED',
+      countryCode: 'YE',
+      city: 'صنعاء',
+      timezone: 'Asia/Aden',
+      currency: 'YER',
+      email: 'info@raha.demo',
+      phone: '+967 1 555 100',
+      description: 'مستشفى عام يقدم الرعاية التخصصية والطوارئ والعيادات الخارجية.',
+      licenseNumber: 'MOH-7712',
+      approvedAt: new Date('2026-07-02'),
+      createdById: admin.id,
+    },
+  });
+
+  const rahaBranch = await prisma.organizationBranch.upsert({
+    where: { organizationId_code: { organizationId: raha.id, code: 'MAIN' } },
+    update: { isActive: true },
+    create: {
+      organizationId: raha.id,
+      name: 'المبنى الرئيسي',
+      code: 'MAIN',
+      address: 'شارع الزبيري، أمام البنك المركزي',
+      city: 'صنعاء',
+      countryCode: 'YE',
+      phone: '+967 1 555 100',
+      timezone: 'Asia/Aden',
+      isPrimary: true,
+      isActive: true,
+    },
+  });
+
+  const rahaDepartment = await prisma.department.upsert({
+    where: { organizationId_code: { organizationId: raha.id, code: 'AMB' } },
+    update: { isActive: true },
+    create: {
+      organizationId: raha.id,
+      branchId: rahaBranch.id,
+      name: 'العيادات الخارجية',
+      code: 'AMB',
+      description: 'استشارات متخصصة في المساء.',
+      isActive: true,
+    },
+  });
+
+  const rahaServices = [];
+  for (const service of [
+    { code: 'RHA-FAM', name: 'استشارة طب الأسرة', durationMinutes: 30, price: 10000, type: 'CONSULTATION' },
+    { code: 'RHA-FUP', name: 'متابعة مزمنة', durationMinutes: 20, price: 7000, type: 'FOLLOW_UP' },
+  ]) {
+    rahaServices.push(
+      await prisma.organizationService.upsert({
+        where: { organizationId_code: { organizationId: raha.id, code: service.code } },
+        update: { name: service.name, price: service.price, isActive: true },
+        create: {
+          organizationId: raha.id,
+          departmentId: rahaDepartment.id,
+          code: service.code,
+          name: service.name,
+          type: service.type,
+          durationMinutes: service.durationMinutes,
+          price: service.price,
+          currency: 'YER',
+          isActive: true,
+        },
+      }),
+    );
+  }
+
+  const clinic = await prisma.organization.upsert({
+    where: { slug: 'alabsi-family-clinic' },
+    update: { status: 'APPROVED' },
+    create: {
+      slug: 'alabsi-family-clinic',
+      name: 'عيادة العبسي لطب الأسرة',
+      type: 'CLINIC',
+      status: 'APPROVED',
+      countryCode: 'YE',
+      city: 'صنعاء',
+      timezone: 'Asia/Aden',
+      currency: 'YER',
+      email: 'clinic@nabd.demo',
+      phone: '+967 777 100 201',
+      description: 'عيادة خاصة للدكتورة سارة العبسي، استشارات طب الأسرة والرعاية الوقائية.',
+      licenseNumber: 'MOH-5521',
+      approvedAt: new Date('2026-09-01'),
+      createdById: doctorUser.id,
+    },
+  });
+
+  const clinicBranch = await prisma.organizationBranch.upsert({
+    where: { organizationId_code: { organizationId: clinic.id, code: 'CLN' } },
+    update: { isActive: true },
+    create: {
+      organizationId: clinic.id,
+      name: 'عيادة العبسي',
+      code: 'CLN',
+      address: 'شارع 45، حي الأصبحي',
+      city: 'صنعاء',
+      countryCode: 'YE',
+      phone: '+967 777 100 201',
+      timezone: 'Asia/Aden',
+      isPrimary: true,
+      isActive: true,
+    },
+  });
+
+  const clinicDepartment = await prisma.department.upsert({
+    where: { organizationId_code: { organizationId: clinic.id, code: 'FAM' } },
+    update: { isActive: true },
+    create: {
+      organizationId: clinic.id,
+      branchId: clinicBranch.id,
+      name: 'طب الأسرة',
+      code: 'FAM',
+      description: 'استشارات خاصة بموعد مسبق.',
+      isActive: true,
+    },
+  });
+
+  const clinicServices = [];
+  for (const service of [
+    { code: 'CLN-CONS', name: 'استشارة خاصة', durationMinutes: 30, price: 7000, type: 'CONSULTATION' },
+    { code: 'CLN-CHK', name: 'فحص وقائي', durationMinutes: 40, price: 12000, type: 'CHECKUP' },
+  ]) {
+    clinicServices.push(
+      await prisma.organizationService.upsert({
+        where: { organizationId_code: { organizationId: clinic.id, code: service.code } },
+        update: { name: service.name, price: service.price, isActive: true },
+        create: {
+          organizationId: clinic.id,
+          departmentId: clinicDepartment.id,
+          code: service.code,
+          name: service.name,
+          type: service.type,
+          durationMinutes: service.durationMinutes,
+          price: service.price,
+          currency: 'YER',
+          isActive: true,
+        },
+      }),
+    );
+  }
+
+  const practices = [
+    { organization: organization, branch: branch, fee: 8000, employmentType: 'FULL_TIME' },
+    { organization: raha, branch: rahaBranch, fee: 10000, employmentType: 'PART_TIME' },
+    { organization: clinic, branch: clinicBranch, fee: 7000, employmentType: 'OWNER' },
+  ];
+  for (const practice of practices) {
+    await prisma.doctorOrganization.upsert({
+      where: {
+        doctorProfileId_organizationId: {
+          doctorProfileId: doctorProfile.id,
+          organizationId: practice.organization.id,
+        },
+      },
+      update: { status: 'ACTIVE', branchId: practice.branch.id },
+      create: {
+        doctorProfileId: doctorProfile.id,
+        organizationId: practice.organization.id,
+        branchId: practice.branch.id,
+        status: 'ACTIVE',
+        employmentType: practice.employmentType,
+        consultationFee: practice.fee,
+      },
+    });
+  }
+
+  const availabilitySeeds = [
+    { org: raha, branch: rahaBranch, days: [0, 2, 4], start: '16:00', end: '21:00' },
+    { org: clinic, branch: clinicBranch, days: [1, 3], start: '10:00', end: '14:00' },
+  ];
+  for (const window of availabilitySeeds) {
+    for (const day of window.days) {
+      const existing = await prisma.doctorAvailability.findFirst({
+        where: {
+          doctorProfileId: doctorProfile.id,
+          organizationId: window.org.id,
+          dayOfWeek: day,
+          startTime: window.start,
+        },
+      });
+      if (!existing) {
+        await prisma.doctorAvailability.create({
+          data: {
+            doctorProfileId: doctorProfile.id,
+            organizationId: window.org.id,
+            branchId: window.branch.id,
+            dayOfWeek: day,
+            startTime: window.start,
+            endTime: window.end,
+            slotDurationMinutes: 30,
+            appointmentType: 'IN_PERSON',
+            isActive: true,
+          },
+        });
+      }
+    }
+  }
+
+  const rahaPatient = await prisma.organizationPatient.upsert({
+    where: { organizationId_patientProfileId: { organizationId: raha.id, patientProfileId: patientProfile.id } },
+    update: { status: 'ACTIVE' },
+    create: {
+      organizationId: raha.id,
+      patientProfileId: patientProfile.id,
+      fileNumber: 'RHA-0001',
+      status: 'ACTIVE',
+      firstVisitAt: new Date('2026-10-04'),
+    },
+  });
+
+  const rahaAppointmentStart = at(1, 17, 0);
+  await prisma.appointment.upsert({
+    where: { reference: 'NBD-APT-2001' },
+    update: { status: 'CONFIRMED', startAt: rahaAppointmentStart, endAt: new Date(rahaAppointmentStart.getTime() + rahaServices[0].durationMinutes * 60_000) },
+    create: {
+      reference: 'NBD-APT-2001',
+      organizationId: raha.id,
+      branchId: rahaBranch.id,
+      departmentId: rahaDepartment.id,
+      doctorProfileId: doctorProfile.id,
+      organizationPatientId: rahaPatient.id,
+      serviceId: rahaServices[0].id,
+      type: 'IN_PERSON',
+      status: 'CONFIRMED',
+      startAt: rahaAppointmentStart,
+      endAt: new Date(rahaAppointmentStart.getTime() + rahaServices[0].durationMinutes * 60_000),
+      reason: 'متابعة ضغط الدم',
+      createdById: receptionist.id,
+    },
+  });
+
+  const clinicAppointmentStart = at(2, 11, 0);
+  await prisma.appointment.upsert({
+    where: { reference: 'NBD-APT-3001' },
+    update: { status: 'PENDING', startAt: clinicAppointmentStart, endAt: new Date(clinicAppointmentStart.getTime() + clinicServices[0].durationMinutes * 60_000) },
+    create: {
+      reference: 'NBD-APT-3001',
+      organizationId: clinic.id,
+      branchId: clinicBranch.id,
+      departmentId: clinicDepartment.id,
+      doctorProfileId: doctorProfile.id,
+      organizationPatientId: (await prisma.organizationPatient.upsert({
+        where: { organizationId_patientProfileId: { organizationId: clinic.id, patientProfileId: patientProfile.id } },
+        update: {},
+        create: {
+          organizationId: clinic.id,
+          patientProfileId: patientProfile.id,
+          fileNumber: 'CLN-0001',
+          status: 'ACTIVE',
+        },
+      })).id,
+      serviceId: clinicServices[0].id,
+      type: 'IN_PERSON',
+      status: 'PENDING',
+      startAt: clinicAppointmentStart,
+      endAt: new Date(clinicAppointmentStart.getTime() + clinicServices[0].durationMinutes * 60_000),
+      reason: 'استشارة خاصة',
+      createdById: doctorUser.id,
+    },
+  });
+
+  // ── Messaging, notifications, verification queue, support, audit ─────────
+  const conversation = await prisma.conversation.upsert({
+    where: { id: 'seed-conversation-1' },
+    update: { updatedAt: new Date() },
+    create: {
+      id: 'seed-conversation-1',
+      organizationId: organization.id,
+      organizationPatientId: organizationPatient.id,
+      subject: 'متابعة نتائج الفحص',
+      channelType: 'PATIENT_CLINIC',
+    },
+  });
+  for (const participant of [
+    { userId: patientUser.id, role: 'PATIENT' },
+    { userId: doctorUser.id, role: 'DOCTOR' },
+  ]) {
+    await prisma.conversationParticipant.upsert({
+      where: { conversationId_userId: { conversationId: conversation.id, userId: participant.userId } },
+      update: { role: participant.role },
+      create: { conversationId: conversation.id, userId: participant.userId, role: participant.role },
+    });
+  }
+  await prisma.message.upsert({
+    where: { id: 'seed-message-1' },
+    update: {},
+    create: {
+      id: 'seed-message-1',
+      conversationId: conversation.id,
+      senderId: doctorUser.id,
+      body: 'أهلًا أمل، نتائج التحليل ضمن المعدل الطبيعي. هل لديك أي أعراض جديدة؟',
+      readAt: new Date(),
+      createdAt: new Date(Date.now() - 2 * 60 * 60_000),
+    },
+  });
+  await prisma.message.upsert({
+    where: { id: 'seed-message-2' },
+    update: {},
+    create: {
+      id: 'seed-message-2',
+      conversationId: conversation.id,
+      senderId: patientUser.id,
+      body: 'شكرًا دكتورة. لا توجد أعراض جديدة، فقط بعض التعب في المساء.',
+      createdAt: new Date(Date.now() - 90 * 60_000),
+    },
+  });
+
+  await prisma.notification.upsert({
+    where: { id: 'seed-notification-1' },
+    update: {},
+    create: {
+      id: 'seed-notification-1',
+      userId: patientUser.id,
+      organizationId: organization.id,
+      type: 'APPOINTMENT_REMINDER',
+      title: 'تذكير بموعدك',
+      body: 'لديك موعد قادم في مركز نبض الطبي. يرجى الحضور قبل الموعد بعشر دقائق.',
+      data: { href: '/patient/appointments' },
+    },
+  });
+  await prisma.notification.upsert({
+    where: { id: 'seed-notification-2' },
+    update: {},
+    create: {
+      id: 'seed-notification-2',
+      userId: doctorUser.id,
+      organizationId: organization.id,
+      type: 'MESSAGE',
+      title: 'رسالة جديدة من المريضة',
+      body: 'وصلتك رسالة جديدة من أمل محمد الحميري.',
+      data: { href: '/doctor/messages' },
+    },
+  });
+
+  const pendingOrganization = await prisma.organization.upsert({
+    where: { slug: 'salam-specialist' },
+    update: { status: 'UNDER_REVIEW' },
+    create: {
+      slug: 'salam-specialist',
+      name: 'عيادة السلام التخصصية',
+      type: 'CLINIC',
+      status: 'UNDER_REVIEW',
+      countryCode: 'YE',
+      city: 'عدن',
+      timezone: 'Asia/Aden',
+      currency: 'YER',
+      email: 'hello@salam.demo',
+      phone: '+967 2 333 444',
+      description: 'عيادة تخصصية في عدن تقدم خدمات القلب والأوعية الدموية.',
+      licenseNumber: 'MOH-8102',
+      createdById: owner.id,
+    },
+  });
+  await prisma.organizationBranch.upsert({
+    where: { organizationId_code: { organizationId: pendingOrganization.id, code: 'MAIN' } },
+    update: { isActive: true },
+    create: {
+      organizationId: pendingOrganization.id,
+      name: 'الفرع الرئيسي',
+      code: 'MAIN',
+      city: 'عدن',
+      address: 'المنصورة، شارع المدينة',
+      countryCode: 'YE',
+      isPrimary: true,
+      isActive: true,
+    },
+  });
+  await prisma.verificationDocument.upsert({
+    where: { id: 'seed-verification-org-1' },
+    update: {},
+    create: {
+      id: 'seed-verification-org-1',
+      organizationId: pendingOrganization.id,
+      type: 'COMMERCIAL_REGISTRATION',
+      status: 'PENDING',
+      notes: 'السجل التجاري والرخصة الصحية (بيانات تجريبية).',
+    },
+  });
+
+  const pendingDoctorUser = await upsertUser({
+    email: 'layla@nabd.demo',
+    name: 'د. ليلى الشامي',
+    passwordHash,
+    phone: '+967 777 500 600',
+  });
+  const pendingDoctor = await prisma.doctorProfile.upsert({
+    where: { userId: pendingDoctorUser.id },
+    update: { verificationStatus: 'SUBMITTED' },
+    create: {
+      userId: pendingDoctorUser.id,
+      licenseNumber: 'YE-MD-99117',
+      licenseCountry: 'YE',
+      licenseExpiry: new Date('2029-03-31'),
+      verificationStatus: 'SUBMITTED',
+      yearsOfExperience: 8,
+      bio: 'استشارية قلب وأوعية دموية، خبرة في عيادات القلب التخصصية.',
+      specialties: ['أمراض القلب', 'الرعاية الوقائية'],
+      qualifications: ['MD', 'بورد أمراض القلب'],
+      languages: ['ar', 'en'],
+    },
+  });
+  await prisma.verificationDocument.upsert({
+    where: { id: 'seed-verification-doctor-1' },
+    update: {},
+    create: {
+      id: 'seed-verification-doctor-1',
+      doctorProfileId: pendingDoctor.id,
+      type: 'MEDICAL_LICENSE',
+      status: 'PENDING',
+      notes: 'صورة الترخيص الطبي (بيانات تجريبية).',
+    },
+  });
+
+  await prisma.supportTicket.upsert({
+    where: { id: 'seed-support-1' },
+    update: { status: 'OPEN' },
+    create: {
+      id: 'seed-support-1',
+      organizationId: organization.id,
+      requesterId: owner.id,
+      subject: 'طلب تفعيل فرع إضافي',
+      description: 'نرغب في إضافة فرع جديد في شارع تعز وربطه بجدول الطبيبة.',
+      status: 'OPEN',
+      priority: 'NORMAL',
+    },
+  });
+
+  await prisma.adCampaign.upsert({
+    where: { id: 'seed-ad-1' },
+    update: { status: 'ACTIVE' },
+    create: {
+      id: 'seed-ad-1',
+      organizationId: organization.id,
+      name: 'حملة الفحص الشامل',
+      status: 'ACTIVE',
+      budget: 150000,
+      spent: 42000,
+      startsAt: new Date('2026-11-01'),
+      endsAt: new Date('2027-01-31'),
+      targeting: { city: 'صنعاء', specialty: 'طب الأسرة' },
+    },
+  });
+  await prisma.adCreative.upsert({
+    where: { id: 'seed-ad-creative-1' },
+    update: {},
+    create: {
+      id: 'seed-ad-creative-1',
+      campaignId: 'seed-ad-1',
+      title: 'فحص شامل بسعر خاص',
+      body: 'احجز فحصك الشامل في مركز نبض الطبي.',
+      ctaUrl: '/doctors',
+    },
+  });
+
+  const auditSeeds = [
+    {
+      id: 'seed-audit-1',
+      organizationId: null,
+      actorUserId: admin.id,
+      action: 'organization.approved',
+      entity: 'Organization',
+      entityId: organization.id,
+      metadata: { slug: organization.slug },
+      createdAt: new Date('2026-08-14T09:15:00Z'),
+    },
+    {
+      id: 'seed-audit-2',
+      organizationId: organization.id,
+      actorUserId: receptionist.id,
+      action: 'appointment.created',
+      entity: 'Appointment',
+      entityId: null,
+      metadata: { reference: 'NBD-APT-1002' },
+      createdAt: new Date('2026-12-11T08:30:00Z'),
+    },
+    {
+      id: 'seed-audit-3',
+      organizationId: organization.id,
+      actorUserId: accountant.id,
+      action: 'invoice.recorded',
+      entity: 'Invoice',
+      entityId: null,
+      metadata: { number: 'NBD-INV-1001', provider: 'manual' },
+      createdAt: new Date('2026-12-11T12:05:00Z'),
+    },
+  ];
+  for (const event of auditSeeds) {
+    await prisma.auditLog.upsert({ where: { id: event.id }, update: {}, create: event });
+  }
+
   console.log('✓ Demo organization, staff, services, appointments, and invoice');
   console.log(`  Admin:   admin@nabd.demo`);
   console.log(`  Owner:   owner@nabd.demo`);

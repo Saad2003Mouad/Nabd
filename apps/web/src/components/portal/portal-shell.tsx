@@ -36,7 +36,8 @@ export type PortalIconName =
   | 'credit-card'
   | 'life-buoy'
   | 'scroll-text'
-  | 'shield';
+  | 'shield'
+  | 'bell';
 
 export type PortalNavItem = { href: string; label: string; icon: PortalIconName };
 
@@ -64,6 +65,7 @@ const portalIcons: Record<PortalIconName, LucideIcon> = {
   'life-buoy': LifeBuoy,
   'scroll-text': ScrollText,
   shield: Shield,
+  bell: Bell,
 };
 
 export function PortalShell({

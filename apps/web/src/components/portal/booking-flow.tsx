@@ -1,374 +1,537 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
-  CalendarDays, Check, ChevronLeft, ChevronRight, Clock, MapPin, Stethoscope, Video,
-  ShieldCheck, CheckCircle2, Loader2, User, CreditCard, Info,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Info,
+  Loader2,
+  MapPin,
+  ShieldCheck,
+  Stethoscope,
+  Video,
 } from 'lucide-react';
 import { cn } from '@nabd/ui-web';
 import type { Locale } from '@/lib/i18n';
-import { demoDoctors, demoOrganizations } from '@/lib/demo-data';
-import { localizeDoctor } from '@/lib/demo-i18n';
-import { addDays, dayName, formatDate, formatMoney, formatTime } from '@/lib/format';
-import { DoctorPhoto } from '@/components/site/doctor-photo';
+import type {
+  BookingDoctor,
+  BookingPractice,
+  BookingService,
+  BookingSlotsResponse,
+} from '@/lib/booking-types';
 
-const steps = [
-  { ar: 'الطبيب', en: 'Doctor' },
-  { ar: 'الموعد', en: 'Slot' },
-  { ar: 'التأكيد', en: 'Confirm' },
-];
-
-export function BookingFlow({
-  locale,
-  initialDoctor,
-  initialOrganization,
-}: {
+type Props = {
   locale: Locale;
+  doctors: BookingDoctor[];
+  patientName: string;
   initialDoctor?: string;
   initialOrganization?: string;
-}) {
-  const doctorFromOrg = initialOrganization
-    ? demoDoctors.find((doctor) => doctor.organizationSlug === initialOrganization)
-    : undefined;
-  const [step, setStep] = useState(initialDoctor || initialOrganization ? 1 : 0);
-  const [doctorId, setDoctorId] = useState(initialDoctor || doctorFromOrg?.id || demoDoctors[0].id);
-  const [dayIndex, setDayIndex] = useState(0);
-  const [slot, setSlot] = useState('16:30');
-  const [type, setType] = useState<'IN_PERSON' | 'TELEMEDICINE'>('IN_PERSON');
+};
+
+type CreatedAppointment = {
+  reference: string;
+  startAt: string;
+  organization: { name: string; slug: string };
+  branch: { name: string };
+  doctorProfile: { user: { name: string } };
+  service: { name: string };
+};
+
+const TYPE_LABELS: Record<string, { ar: string; en: string }> = {
+  HOSPITAL: { ar: 'مستشفى', en: 'Hospital' },
+  CLINIC: { ar: 'عيادة', en: 'Clinic' },
+  MEDICAL_CENTER: { ar: 'مركز طبي', en: 'Medical centre' },
+  LABORATORY: { ar: 'مختبر', en: 'Laboratory' },
+  IMAGING_CENTER: { ar: 'مركز أشعة', en: 'Imaging centre' },
+};
+
+function dateKeyInZone(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '01';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+function addDaysToKey(key: string, days: number) {
+  const [year, month, day] = key.split('-').map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + days));
+  return next.toISOString().slice(0, 10);
+}
+
+function formatDay(key: string, locale: Locale, timeZone: string) {
+  const noon = new Date(`${key}T12:00:00Z`);
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-YE' : 'en-US', {
+    timeZone,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    numberingSystem: 'latn',
+  }).format(noon);
+}
+
+function formatClock(value: string, locale: Locale, timeZone: string) {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-YE' : 'en-US', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    numberingSystem: 'latn',
+  }).format(new Date(value));
+}
+
+function formatFullDay(value: string, locale: Locale, timeZone: string) {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-YE' : 'en-US', {
+    timeZone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    numberingSystem: 'latn',
+  }).format(new Date(value));
+}
+
+function money(value: number, currency: string, locale: Locale) {
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-YE' : 'en-US', {
+    style: 'currency',
+    currency,
+    numberingSystem: 'latn',
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+export function BookingFlow({ locale, doctors, patientName, initialDoctor, initialOrganization }: Props) {
+  const ar = locale === 'ar';
+  const firstDoctor = doctors.find((doctor) => doctor.id === initialDoctor) ?? doctors[0];
+  const initialPractice =
+    firstDoctor.practices.find((practice) => practice.organizationSlug === initialOrganization) ??
+    firstDoctor.practices[0];
+
+  const [step, setStep] = useState(0);
+  const [doctorId, setDoctorId] = useState(firstDoctor?.id ?? '');
+  const [practiceKey, setPracticeKey] = useState(initialPractice?.key ?? '');
+  const [serviceId, setServiceId] = useState(initialPractice?.services[0]?.id ?? '');
+  const [dateKey, setDateKey] = useState('');
+  const [slot, setSlot] = useState<string | null>(null);
+  const [slots, setSlots] = useState<BookingSlotsResponse | null>(null);
+  const [loadingSlots, setLoadingSlots] = useState(false);
   const [reason, setReason] = useState('');
-  const [consent, setConsent] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [created, setCreated] = useState<CreatedAppointment | null>(null);
 
-  const doctor = demoDoctors.find((item) => item.id === doctorId) ?? demoDoctors[0];
-  const view = localizeDoctor(doctor, locale);
-  const organization = demoOrganizations.find((item) => item.slug === doctor.organizationSlug);
+  const doctor = doctors.find((item) => item.id === doctorId) ?? doctors[0];
+  const practice = doctor?.practices.find((item) => item.key === practiceKey) ?? doctor?.practices[0];
+  const service = practice?.services.find((item) => item.id === serviceId) ?? practice?.services[0];
 
+  const timeZone = practice?.timeZone ?? 'Asia/Aden';
+  const todayKey = dateKeyInZone(new Date(), timeZone);
   const days = useMemo(
-    () =>
-      Array.from({ length: 10 }, (_, index) => {
-        const date = addDays(new Date(), index);
-        return {
-          date,
-          label: index === 0 ? (locale === 'ar' ? 'اليوم' : 'Today') : index === 1 ? (locale === 'ar' ? 'غدًا' : 'Tomorrow') : dayName(date, locale),
-          day: new Intl.DateTimeFormat('en-US', { day: '2-digit' }).format(date),
-          month: new Intl.DateTimeFormat(locale === 'ar' ? 'ar-YE' : 'en-US', { month: 'short' }).format(date),
-        };
-      }),
-    [locale],
+    () => Array.from({ length: 14 }, (_, index) => addDaysToKey(todayKey, index)),
+    [todayKey],
   );
 
-  const slots = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '16:00', '16:30', '17:00', '17:30', '18:00', '18:30'];
-  const taken = new Set(['10:00', '11:30', '17:00']);
+  useEffect(() => {
+    if (!dateKey && practice) setDateKey(dateKeyInZone(new Date(), practice.timeZone));
+  }, [dateKey, practice]);
 
-  const selectedDate = days[dayIndex].date;
+  useEffect(() => {
+    if (step !== 2 || !practice || !service || !dateKey) return;
+    const controller = new AbortController();
+    setLoadingSlots(true);
+    setSlots(null);
+    setSlot(null);
+    setError('');
+    const params = new URLSearchParams({
+      organizationId: practice.organizationId,
+      doctorProfileId: doctor.id,
+      serviceId: service.id,
+      date: dateKey,
+    });
+    if (practice.branchId) params.set('branchId', practice.branchId);
+    fetch(`/api/v1/public/appointments/slots?${params}`, { signal: controller.signal, cache: 'no-store' })
+      .then(async (response) => {
+        const body = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(body?.error?.message || (ar ? 'تعذر تحميل الأوقات.' : 'Could not load times.'));
+        setSlots(body.data);
+      })
+      .catch((caught) => {
+        if (caught instanceof DOMException && caught.name === 'AbortError') return;
+        setError(caught instanceof Error ? caught.message : ar ? 'تعذر تحميل الأوقات.' : 'Could not load times.');
+      })
+      .finally(() => setLoadingSlots(false));
+    return () => controller.abort();
+  }, [step, practice, service, dateKey, doctor, ar]);
 
-  async function confirm() {
-    if (!consent) {
-      setError(locale === 'ar' ? 'يجب الموافقة على سياسة الخصوصية.' : 'You must accept the privacy policy.');
-      return;
-    }
-    setLoading(true);
+  useEffect(() => {
+    if (!practice) return;
+    setServiceId(practice.services[0]?.id ?? '');
+    setDateKey(dateKeyInZone(new Date(), practice.timeZone));
+    setSlot(null);
+    setSlots(null);
+  }, [practiceKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function chooseDoctor(next: BookingDoctor) {
+    setDoctorId(next.id);
+    setPracticeKey(next.practices[0]?.key ?? '');
+    setStep(1);
+  }
+
+  function choosePractice(next: BookingPractice) {
+    setPracticeKey(next.key);
+    setServiceId(next.services[0]?.id ?? '');
+    setDateKey(dateKeyInZone(new Date(), next.timeZone));
+    setSlot(null);
+    setStep(2);
+  }
+
+  async function submit() {
+    if (!practice || !service || !slot) return;
+    setSubmitting(true);
     setError('');
     try {
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      setConfirmed(true);
-    } catch {
-      setError(locale === 'ar' ? 'تعذر تأكيد الحجز.' : 'Could not confirm booking.');
+      const response = await fetch('/api/v1/appointments', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          organizationId: practice.organizationId,
+          branchId: practice.branchId,
+          doctorProfileId: doctor.id,
+          serviceId: service.id,
+          startAt: slot,
+          type: service.type === 'TELEMEDICINE' ? 'TELEMEDICINE' : 'IN_PERSON',
+          reason: reason.trim() || undefined,
+        }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error?.message || (ar ? 'تعذر تأكيد الحجز.' : 'Could not confirm the booking.'));
+      setCreated(body.data);
+      setStep(4);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : ar ? 'تعذر تأكيد الحجز.' : 'Could not confirm the booking.');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   }
 
-  if (confirmed) {
+  if (!doctors.length) {
     return (
-      <div className="mx-auto max-w-xl">
-        <div className="rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50">
-            <CheckCircle2 className="h-8 w-8 text-emerald-600" />
-          </span>
-          <h2 className="mt-5 text-xl font-extrabold text-navy-900">{locale === 'ar' ? 'تم تأكيد موعدك' : 'Appointment confirmed'}</h2>
-          <p className="mt-1 text-xs text-slate-500">{locale === 'ar' ? 'سيصلك تأكيد وتذكير قبل الموعد.' : 'You will receive a confirmation and a reminder before the visit.'}</p>
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-xs text-amber-900">
+        {ar
+          ? 'لا يوجد أطباء متاحون للحجز حاليًا. يتم عرض الأطباء بعد اعتماد المؤسسة وتوثيق الطبيب.'
+          : 'No bookable doctors yet. Doctors appear after their organization is approved and their profile is verified.'}
+      </div>
+    );
+  }
 
-          <div className="mt-5 rounded-2xl bg-slate-50 p-4 text-start">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <span className="text-[10px] text-slate-400">{locale === 'ar' ? 'رقم الحجز' : 'Booking reference'}</span>
-              <span className="font-mono text-xs font-bold text-navy-900">NBD-APT-{Math.floor(100000 + Math.random() * 899999)}</span>
-            </div>
-            <div className="mt-3 grid gap-2 text-[11px]">
-              <Row label={locale === 'ar' ? 'الطبيب' : 'Doctor'} value={view.name} />
-              <Row label={locale === 'ar' ? 'المؤسسة' : 'Organization'} value={view.organization} />
-              <Row label={locale === 'ar' ? 'التاريخ' : 'Date'} value={formatDate(selectedDate, locale)} />
-              <Row label={locale === 'ar' ? 'الوقت' : 'Time'} value={formatTime(`${selectedDate.toISOString().slice(0, 10)}T${slot}:00`, locale)} />
-              <Row label={locale === 'ar' ? 'النوع' : 'Type'} value={type === 'IN_PERSON' ? (locale === 'ar' ? 'حضوري' : 'In person') : (locale === 'ar' ? 'عن بُعد' : 'Video')} />
-              <Row label={locale === 'ar' ? 'الرسوم' : 'Fee'} value={formatMoney(doctor.fee, 'YER', locale)} />
-            </div>
-          </div>
-
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Link href="/patient/appointments" className="inline-flex h-10 items-center rounded-xl bg-navy-800 px-4 text-xs font-bold text-white">{locale === 'ar' ? 'مواعيدي' : 'My appointments'}</Link>
-            <Link href="/patient" className="inline-flex h-10 items-center rounded-xl border border-slate-200 px-4 text-xs font-bold text-navy-800">{locale === 'ar' ? 'الرئيسية' : 'Home'}</Link>
-          </div>
+  if (created) {
+    const createdPractice = practice;
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl border border-emerald-200 bg-white p-6 text-center shadow-float sm:p-10">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+          <CheckCircle2 className="h-7 w-7" />
+        </span>
+        <h2 className="mt-4 text-xl font-extrabold text-navy-900">
+          {ar ? 'تم تأكيد الموعد' : 'Appointment confirmed'}
+        </h2>
+        <p className="mt-1 text-xs leading-6 text-slate-500">
+          {ar
+            ? `أهلًا ${patientName}، تم حجز الموعد وإضافته إلى ملفك.`
+            : `Hi ${patientName}, your appointment is booked and added to your file.`}
+        </p>
+        <div className="mt-5 grid gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-start text-[11px]">
+          <div className="flex justify-between gap-3"><span className="text-slate-400">{ar ? 'الرقم المرجعي' : 'Reference'}</span><span className="font-bold text-navy-900">{created.reference}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-slate-400">{ar ? 'التاريخ' : 'Date'}</span><span className="font-semibold text-navy-800">{formatFullDay(created.startAt, locale, createdPractice?.timeZone ?? timeZone)}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-slate-400">{ar ? 'الوقت' : 'Time'}</span><span className="font-semibold text-navy-800">{formatClock(created.startAt, locale, createdPractice?.timeZone ?? timeZone)}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-slate-400">{ar ? 'الموقع' : 'Location'}</span><span className="font-semibold text-navy-800">{created.organization.name} · {created.branch.name}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-slate-400">{ar ? 'الطبيب' : 'Doctor'}</span><span className="font-semibold text-navy-800">{created.doctorProfile.user.name}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-slate-400">{ar ? 'الخدمة' : 'Service'}</span><span className="font-semibold text-navy-800">{created.service.name}</span></div>
+        </div>
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
+          <CreditCard className="h-3.5 w-3.5" />
+          {ar ? 'الدفع الإلكتروني غير مفعّل. الدفع يتم في الموقع ويُسجل يدويًا.' : 'Online payment is disabled. Payment happens on site and is recorded manually.'}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <Link href="/patient/appointments" className="inline-flex h-10 items-center gap-2 rounded-full bg-navy-900 px-5 text-xs font-bold text-white">
+            <CalendarDays className="h-4 w-4" /> {ar ? 'مواعيدي' : 'My appointments'}
+          </Link>
+          <button type="button" onClick={() => { setCreated(null); setStep(0); setSlot(null); setReason(''); }} className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 px-5 text-xs font-bold text-navy-800">
+            {ar ? 'حجز آخر' : 'Book another'}
+          </button>
         </div>
       </div>
     );
   }
 
+  const steps = [
+    { ar: 'الطبيب', en: 'Doctor' },
+    { ar: 'الموقع', en: 'Location' },
+    { ar: 'الوقت', en: 'Time' },
+    { ar: 'التأكيد', en: 'Confirm' },
+  ];
+  const Arrow = ar ? ArrowLeft : ArrowRight;
+
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="flex items-center justify-between">
-        {steps.map((item, index) => (
-          <div key={item.en} className="flex flex-1 items-center last:flex-none">
-            <div className="flex items-center gap-2">
-              <span className={cn('flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold transition', index < step ? 'bg-emerald-500 text-white' : index === step ? 'bg-navy-800 text-white' : 'bg-slate-100 text-slate-400')}>
-                {index < step ? <Check className="h-4 w-4" /> : index + 1}
-              </span>
-              <span className={cn('text-[11px] font-bold', index === step ? 'text-navy-900' : 'text-slate-400')}>{locale === 'ar' ? item.ar : item.en}</span>
-            </div>
-            {index < steps.length - 1 && <span className={cn('mx-3 h-px flex-1', index < step ? 'bg-emerald-300' : 'bg-slate-200')} />}
-          </div>
-        ))}
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-3">
+        <ol className="grid grid-cols-4 gap-2">
+          {steps.map((item, index) => {
+            const active = step === index;
+            const done = step > index;
+            return (
+              <li key={item.en}>
+                <button
+                  type="button"
+                  disabled={index > step}
+                  onClick={() => index < step && setStep(index)}
+                  className={cn(
+                    'flex w-full items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[10px] font-bold transition',
+                    active ? 'bg-navy-900 text-white' : done ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-50 text-slate-400',
+                  )}
+                >
+                  <span className={cn('grid h-4 w-4 place-items-center rounded-full text-[8px]', active ? 'bg-white/15' : done ? 'bg-emerald-100' : 'bg-slate-200')}>
+                    {done ? <Check className="h-2.5 w-2.5" /> : index + 1}
+                  </span>
+                  {ar ? item.ar : item.en}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5">
-          {step === 0 && (
+      {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">{error}</p> : null}
+
+      {step === 0 ? (
+        <section className="grid gap-3 md:grid-cols-2">
+          {doctors.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => chooseDoctor(item)}
+              className="group flex gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-start transition hover:border-blue-300 hover:shadow-md"
+            >
+              <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-100 to-sand-100">
+                {item.photo ? (
+                  <Image src={item.photo} alt={item.name} fill sizes="80px" className="object-cover" />
+                ) : (
+                  <span className="grid h-full w-full place-items-center text-blue-500"><Stethoscope className="h-7 w-7" /></span>
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-extrabold text-navy-900">{item.name}</span>
+                <span className="mt-0.5 block text-[10px] font-semibold text-blue-600">{item.specialties.join(' · ')}</span>
+                <span className="mt-1 block text-[10px] leading-5 text-slate-500">
+                  {item.practices.map((practiceItem) => practiceItem.organizationName).filter((value, index, list) => list.indexOf(value) === index).join(' · ')}
+                </span>
+                <span className="mt-1 flex items-center gap-1 text-[9px] text-slate-400"><MapPin className="h-3 w-3" />{item.practices.length} {ar ? 'موقع عمل' : 'practice locations'}</span>
+              </span>
+              <Arrow className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition group-hover:text-blue-500" />
+            </button>
+          ))}
+          <p className="md:col-span-2 text-[9px] leading-5 text-slate-400">
+            {ar
+              ? 'الصور المعروضة توضيحية (صور مرخّصة لأشخاص غير مرتبطين بالعيادة). راجع صفحة الحقوق في الموقع.'
+              : 'Portraits are illustrative licensed stock photos of models, not the actual clinician. See the site licensing notes.'}
+          </p>
+        </section>
+      ) : null}
+
+      {step === 1 ? (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'اختر الطبيب' : 'Choose a doctor'}</h2>
-              <p className="mt-0.5 text-[10px] text-slate-400">{locale === 'ar' ? 'أطباء معتمدون من مؤسسات موثوقة.' : 'Verified doctors from trusted organizations.'}</p>
-              <div className="mt-4 grid gap-2">
-                {demoDoctors.slice(0, 6).map((item) => {
-                  const itemView = localizeDoctor(item, locale);
+              <p className="text-sm font-extrabold text-navy-900">{ar ? 'أين يعمل الطبيب؟' : 'Where does the doctor practise?'}</p>
+              <p className="mt-0.5 text-[10px] text-slate-500">
+                {ar ? 'كل موقع له جدول وخدمات وسعر مستقل. اختر الموقع الذي يناسبك.' : 'Each location has its own schedule, services, and price. Choose one.'}
+              </p>
+            </div>
+            <button type="button" onClick={() => setStep(0)} className="text-[10px] font-bold text-blue-600">{ar ? 'تغيير الطبيب' : 'Change doctor'}</button>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {doctor.practices.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => choosePractice(item)}
+                className="group rounded-2xl border border-slate-200 bg-white p-4 text-start transition hover:border-blue-300 hover:shadow-md"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-600"><Building2 className="h-5 w-5" /></span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold text-slate-500">{TYPE_LABELS[item.organizationType]?.[locale] ?? item.organizationType}</span>
+                </div>
+                <p className="mt-3 text-sm font-extrabold text-navy-900">{item.organizationName}</p>
+                <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600"><MapPin className="h-3.5 w-3.5 text-slate-400" />{item.branchName} · {item.branchCity || item.organizationCity || ''}</p>
+                {item.branchAddress ? <p className="mt-1 text-[10px] leading-5 text-slate-400">{item.branchAddress}</p> : null}
+                <p className="mt-2 text-[10px] text-slate-500">{item.services.length} {ar ? 'خدمات متاحة' : 'available services'}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-blue-600">{ar ? 'اختيار هذا الموقع' : 'Choose this location'} <Arrow className="h-3.5 w-3.5" /></span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {step === 2 && practice && service ? (
+        <section className="grid gap-4 lg:grid-cols-[1fr_320px]">
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-bold text-navy-900">{ar ? 'الخدمة' : 'Service'}</p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {practice.services.map((item) => {
+                  const active = item.id === service.id;
                   return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setDoctorId(item.id)}
-                    className={cn(
-                      'flex items-center gap-3 rounded-xl border p-3 text-start transition',
-                      doctorId === item.id ? 'border-navy-800 bg-blue-50/50 ring-1 ring-navy-800' : 'border-slate-200 hover:border-blue-300',
-                    )}
-                  >
-                    <DoctorPhoto
-                      doctor={item}
-                      locale={locale}
-                      className="h-11 w-11 shrink-0 rounded-xl"
-                      sizes="44px"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-navy-900">{itemView.name}</p>
-                      <p className="text-[10px] text-blue-600">{itemView.specialty}</p>
-                      <p className="mt-0.5 truncate text-[9px] text-slate-400">{itemView.organization} · {itemView.city}</p>
-                    </div>
-                    <div className="text-end">
-                      <p className="text-[10px] font-extrabold text-navy-900">{formatMoney(item.fee, 'YER', locale)}</p>
-                      <p className="text-[8px] text-emerald-600">{itemView.nextSlot}</p>
-                    </div>
-                    {doctorId === item.id && <CheckCircle2 className="h-4 w-4 shrink-0 text-navy-800" />}
-                  </button>
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => { setServiceId(item.id); setSlot(null); }}
+                      className={cn('rounded-xl border p-3 text-start transition', active ? 'border-blue-400 bg-blue-50/60 ring-2 ring-blue-100' : 'border-slate-200 hover:border-blue-200')}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-navy-900">{item.name}</span>
+                        {item.type === 'TELEMEDICINE' ? <Video className="h-3.5 w-3.5 text-blue-500" /> : <Stethoscope className="h-3.5 w-3.5 text-slate-400" />}
+                      </span>
+                      <span className="mt-1 flex items-center gap-2 text-[9px] text-slate-500">
+                        <Clock className="h-3 w-3" /> {item.durationMinutes} {ar ? 'دقيقة' : 'min'}
+                        <span className="font-bold text-navy-700">{money(item.price, item.currency, locale)}</span>
+                      </span>
+                    </button>
                   );
                 })}
               </div>
             </div>
-          )}
 
-          {step === 1 && (
-            <div>
-              <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'اختر التاريخ والوقت' : 'Choose date and time'}</h2>
-              <p className="mt-0.5 text-[10px] text-slate-400">{view.name} · {view.organization}</p>
-
-              <div className="mt-4 flex gap-1.5 overflow-x-auto pb-2 no-scrollbar">
-                {days.map((day, index) => (
-                  <button
-                    key={day.day}
-                    type="button"
-                    onClick={() => setDayIndex(index)}
-                    className={cn(
-                      'flex min-w-[58px] flex-col items-center rounded-xl border px-2 py-2 transition',
-                      dayIndex === index ? 'border-navy-800 bg-navy-800 text-white' : 'border-slate-200 hover:border-blue-300',
-                    )}
-                  >
-                    <span className={cn('text-[8px]', dayIndex === index ? 'text-blue-200' : 'text-slate-400')}>{day.label.slice(0, 8)}</span>
-                    <span className="mt-0.5 text-base font-extrabold">{day.day}</span>
-                    <span className={cn('text-[8px]', dayIndex === index ? 'text-blue-200' : 'text-slate-400')}>{day.month}</span>
-                  </button>
-                ))}
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-bold text-navy-900">{ar ? 'اليوم' : 'Day'}</p>
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                {days.map((key) => {
+                  const active = key === dateKey;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setDateKey(key)}
+                      className={cn('shrink-0 rounded-xl border px-3 py-2 text-center text-[10px] font-bold transition', active ? 'border-navy-900 bg-navy-900 text-white' : 'border-slate-200 text-slate-600 hover:border-blue-300')}
+                    >
+                      {formatDay(key, locale, timeZone)}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
-              <div className="mt-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-bold text-slate-600">{locale === 'ar' ? 'الأوقات المتاحة' : 'Available times'}</p>
-                  <span className="text-[9px] text-slate-400">{locale === 'ar' ? 'بتوقيت صنعاء' : 'Sana’a time'}</span>
-                </div>
-                <div className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-                  {slots.map((item) => {
-                    const disabled = taken.has(item);
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-bold text-navy-900">{ar ? 'الأوقات المتاحة' : 'Available times'}</p>
+              <p className="mt-0.5 text-[10px] text-slate-400">{ar ? `بتوقيت ${practice.branchCity || practice.organizationCity || 'المؤسسة'}` : `Times shown in the location's time zone`}</p>
+              {loadingSlots ? (
+                <div className="flex items-center justify-center gap-2 py-8 text-[11px] text-slate-400"><Loader2 className="h-4 w-4 animate-spin" />{ar ? 'جارٍ تحميل الأوقات…' : 'Loading times…'}</div>
+              ) : slots && slots.slots.length ? (
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                  {slots.slots.map((item) => {
+                    const active = item.startAt === slot;
                     return (
                       <button
-                        key={item}
+                        key={item.startAt}
                         type="button"
-                        disabled={disabled}
-                        onClick={() => setSlot(item)}
-                        className={cn(
-                          'h-9 rounded-lg border text-[11px] font-semibold transition',
-                          disabled
-                            ? 'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 line-through'
-                            : slot === item
-                              ? 'border-navy-800 bg-navy-800 text-white'
-                              : 'border-slate-200 text-navy-800 hover:border-blue-400 hover:bg-blue-50',
-                        )}
+                        onClick={() => setSlot(item.startAt)}
+                        className={cn('rounded-lg border py-2 text-[10px] font-bold transition', active ? 'border-emerald-500 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-100' : 'border-slate-200 text-slate-600 hover:border-blue-300')}
                       >
-                        {formatTime(`${selectedDate.toISOString().slice(0, 10)}T${item}:00`, locale)}
+                        {formatClock(item.startAt, locale, slots.timeZone)}
                       </button>
                     );
                   })}
                 </div>
-              </div>
-
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                <button type="button" onClick={() => setType('IN_PERSON')} className={cn('flex items-center gap-2.5 rounded-xl border p-3 text-start', type === 'IN_PERSON' ? 'border-navy-800 bg-blue-50/40' : 'border-slate-200')}>
-                  <MapPin className="h-4 w-4 text-blue-600" />
-                  <div><p className="text-[11px] font-bold text-navy-900">{locale === 'ar' ? 'زيارة حضورية' : 'In-person visit'}</p><p className="text-[9px] text-slate-400">{view.branch}</p></div>
-                </button>
-                <button type="button" onClick={() => setType('TELEMEDICINE')} className={cn('flex items-center gap-2.5 rounded-xl border p-3 text-start', type === 'TELEMEDICINE' ? 'border-navy-800 bg-blue-50/40' : 'border-slate-200')}>
-                  <Video className="h-4 w-4 text-blue-600" />
-                  <div><p className="text-[11px] font-bold text-navy-900">{locale === 'ar' ? 'استشارة عن بُعد' : 'Video consultation'}</p><p className="text-[9px] text-slate-400">{locale === 'ar' ? 'رابط يصل قبل الموعد' : 'Link arrives before the visit'}</p></div>
-                </button>
-              </div>
-
-              <label className="mt-3 grid gap-1.5 text-[10px] font-semibold text-slate-600">
-                {locale === 'ar' ? 'سبب الزيارة (اختياري)' : 'Reason for visit (optional)'}
-                <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-normal outline-none focus:border-blue-400" />
-              </label>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div>
-              <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'راجع وأكد' : 'Review and confirm'}</h2>
-              <div className="mt-4 rounded-xl bg-slate-50 p-4">
-                <div className="flex items-center gap-3">
-                  <DoctorPhoto doctor={doctor} locale={locale} className="h-12 w-12 rounded-xl" sizes="48px" />
-                  <div>
-                    <p className="text-xs font-bold text-navy-900">{view.name}</p>
-                    <p className="text-[10px] text-blue-600">{view.specialty} · {view.organization}</p>
-                  </div>
+              ) : (
+                <div className="mt-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-[10px] text-slate-500">
+                  {ar ? 'لا توجد أوقات متاحة في هذا اليوم. جرّب يومًا آخر أو موقعًا آخر.' : 'No open times on this day. Try another day or location.'}
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-[10px]">
-                  <div className="rounded-lg bg-white p-2.5"><p className="text-slate-400">{locale === 'ar' ? 'التاريخ' : 'Date'}</p><p className="mt-0.5 font-bold text-navy-900">{formatDate(selectedDate, locale, { weekday: 'short', day: '2-digit', month: 'short' })}</p></div>
-                  <div className="rounded-lg bg-white p-2.5"><p className="text-slate-400">{locale === 'ar' ? 'الوقت' : 'Time'}</p><p className="mt-0.5 font-bold text-navy-900">{formatTime(`${selectedDate.toISOString().slice(0, 10)}T${slot}:00`, locale)}</p></div>
-                  <div className="rounded-lg bg-white p-2.5"><p className="text-slate-400">{locale === 'ar' ? 'النوع' : 'Type'}</p><p className="mt-0.5 font-bold text-navy-900">{type === 'IN_PERSON' ? (locale === 'ar' ? 'حضوري' : 'In person') : (locale === 'ar' ? 'عن بُعد' : 'Video')}</p></div>
-                  <div className="rounded-lg bg-white p-2.5"><p className="text-slate-400">{locale === 'ar' ? 'الرسوم' : 'Fee'}</p><p className="mt-0.5 font-bold text-navy-900">{formatMoney(doctor.fee, 'YER', locale)}</p></div>
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-start gap-2 rounded-xl bg-blue-50/60 p-3">
-                <User className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                <p className="text-[10px] leading-5 text-blue-800">
-                  {locale === 'ar' ? 'سيُحجز الموعد باسم أمل محمد الحميري (NBD-10428). يمكنك تعديل بيانات المريض من الملف الشخصي.' : 'This booking is for Amal Mohammed Alhimiari (NBD-10428). You can edit patient details in your profile.'}
-                </p>
-              </div>
-
-              <div className="mt-3 flex items-start gap-2 rounded-xl border border-slate-200 p-3">
-                <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <p className="text-[10px] leading-5 text-slate-500">
-                  {locale === 'ar' ? 'الدفع عند الوصول أو عبر بوابة الدفع عند تفعيلها. لا يتم خصم أي مبلغ الآن.' : 'Pay at arrival or via the payment gateway once enabled. Nothing is charged now.'}
-                </p>
-              </div>
-
-              <label className="mt-3 flex items-start gap-2 text-[10px] leading-5 text-slate-600">
-                <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300" />
-                {locale === 'ar' ? 'أوافق على سياسة الخصوصية ومشاركة بيانات هذا الحجز مع المؤسسة والطبيب المختار.' : 'I agree to the privacy policy and sharing this booking data with the selected organization and doctor.'}
-              </label>
-              {error && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-[10px] font-semibold text-red-600">{error}</p>}
+              )}
             </div>
-          )}
+          </div>
 
-          <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+          <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-4 lg:sticky lg:top-24">
+            <p className="text-xs font-bold text-navy-900">{ar ? 'ملخص الاختيار' : 'Your selection'}</p>
+            <div className="mt-3 space-y-2 text-[10px]">
+              <p className="flex justify-between gap-2"><span className="text-slate-400">{ar ? 'الطبيب' : 'Doctor'}</span><span className="font-bold text-navy-900">{doctor.name}</span></p>
+              <p className="flex justify-between gap-2"><span className="text-slate-400">{ar ? 'الموقع' : 'Location'}</span><span className="text-end font-bold text-navy-900">{practice.organizationName}<br /><span className="font-semibold text-slate-500">{practice.branchName}</span></span></p>
+              <p className="flex justify-between gap-2"><span className="text-slate-400">{ar ? 'الخدمة' : 'Service'}</span><span className="text-end font-bold text-navy-900">{service.name}</span></p>
+              <p className="flex justify-between gap-2"><span className="text-slate-400">{ar ? 'السعر' : 'Price'}</span><span className="font-bold text-navy-900">{money(service.price, service.currency, locale)}</span></p>
+              <p className="flex justify-between gap-2"><span className="text-slate-400">{ar ? 'الوقت' : 'Time'}</span><span className="text-end font-bold text-navy-900">{slot ? `${formatDay(dateKey, locale, timeZone)} · ${formatClock(slot, locale, timeZone)}` : (ar ? 'لم يُحدد' : 'Not selected')}</span></p>
+            </div>
             <button
               type="button"
-              onClick={() => setStep((value) => Math.max(0, value - 1))}
-              disabled={step === 0}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-4 text-xs font-bold text-navy-800 transition hover:bg-slate-50 disabled:opacity-40"
+              disabled={!slot}
+              onClick={() => setStep(3)}
+              className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-navy-900 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {locale === 'ar' ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-              {locale === 'ar' ? 'السابق' : 'Back'}
+              {ar ? 'متابعة للتأكيد' : 'Continue to confirm'} <Arrow className="h-4 w-4" />
             </button>
-            {step < 2 ? (
-              <button
-                type="button"
-                onClick={() => setStep((value) => Math.min(2, value + 1))}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-navy-800 px-5 text-xs font-bold text-white transition hover:bg-navy-900"
-              >
-                {locale === 'ar' ? 'التالي' : 'Continue'}
-                {locale === 'ar' ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={confirm}
-                disabled={loading}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-navy-800 px-5 text-xs font-bold text-white transition hover:bg-navy-900 disabled:opacity-60"
-              >
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                {locale === 'ar' ? 'تأكيد الحجز' : 'Confirm booking'}
-              </button>
-            )}
-          </div>
-        </div>
+            <p className="mt-2 flex items-center gap-1 text-[9px] text-slate-400"><ShieldCheck className="h-3 w-3 text-emerald-500" />{ar ? 'الحجز مرتبط بملفك الطبي.' : 'The booking is linked to your patient file.'}</p>
+          </aside>
+        </section>
+      ) : null}
 
-        <aside className="min-w-0 space-y-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <h3 className="text-xs font-bold text-navy-900">{locale === 'ar' ? 'ملخص الحجز' : 'Booking summary'}</h3>
-            <div className="mt-3 grid gap-2.5 text-[10px]">
-              <div className="flex items-center gap-2.5">
-                <Stethoscope className="h-3.5 w-3.5 text-blue-500" />
-                <div><p className="text-slate-400">{locale === 'ar' ? 'الطبيب' : 'Doctor'}</p><p className="font-bold text-navy-900">{view.name}</p></div>
+      {step === 3 && practice && service && slot ? (
+        <section className="grid gap-4 lg:grid-cols-[1fr_320px]">
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-bold text-navy-900">{ar ? 'تفاصيل الموعد' : 'Appointment details'}</p>
+              <div className="mt-3 grid gap-2 text-[11px] sm:grid-cols-2">
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-[9px] text-slate-400">{ar ? 'التاريخ' : 'Date'}</p><p className="mt-1 font-bold text-navy-900">{formatFullDay(slot, locale, timeZone)}</p></div>
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-[9px] text-slate-400">{ar ? 'الوقت' : 'Time'}</p><p className="mt-1 font-bold text-navy-900">{formatClock(slot, locale, timeZone)}</p></div>
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-[9px] text-slate-400">{ar ? 'الطبيب' : 'Doctor'}</p><p className="mt-1 font-bold text-navy-900">{doctor.name}</p></div>
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-[9px] text-slate-400">{ar ? 'الموقع' : 'Location'}</p><p className="mt-1 font-bold text-navy-900">{practice.organizationName} · {practice.branchName}</p></div>
               </div>
-              <div className="flex items-center gap-2.5">
-                <MapPin className="h-3.5 w-3.5 text-blue-500" />
-                <div><p className="text-slate-400">{locale === 'ar' ? 'المؤسسة' : 'Organization'}</p><p className="font-bold text-navy-900">{view.organization}</p></div>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <CalendarDays className="h-3.5 w-3.5 text-blue-500" />
-                <div><p className="text-slate-400">{locale === 'ar' ? 'التاريخ' : 'Date'}</p><p className="font-bold text-navy-900">{formatDate(selectedDate, locale, { day: '2-digit', month: 'short' })}</p></div>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Clock className="h-3.5 w-3.5 text-blue-500" />
-                <div><p className="text-slate-400">{locale === 'ar' ? 'الوقت' : 'Time'}</p><p className="font-bold text-navy-900">{formatTime(`${selectedDate.toISOString().slice(0, 10)}T${slot}:00`, locale)}</p></div>
-              </div>
+              <label className="mt-4 block text-[10px] font-bold text-navy-900">
+                {ar ? 'سبب الزيارة (اختياري)' : 'Reason for visit (optional)'}
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  maxLength={1000}
+                  rows={4}
+                  placeholder={ar ? 'مثال: متابعة ضغط الدم…' : 'Example: blood pressure follow-up…'}
+                  className="mt-1.5 w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] font-normal outline-none focus:border-blue-400 focus:bg-white"
+                />
+              </label>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-              <span className="text-[10px] text-slate-400">{locale === 'ar' ? 'الإجمالي' : 'Total'}</span>
-              <span className="text-sm font-extrabold text-navy-900">{formatMoney(doctor.fee, 'YER', locale)}</span>
+            <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2.5 text-[10px] leading-5 text-blue-900">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <p>{ar ? 'سيتم إنشاء ملف لك في هذا الموقع تلقائيًا إذا كانت هذه أول زيارة. الدفع الإلكتروني غير مفعّل، ويمكنك الدفع في الموقع.' : 'A patient file is created automatically at this location if this is your first visit. Online payment is disabled; pay on site.'}</p>
             </div>
           </div>
-
-          <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <div>
-              <p className="text-[10px] font-bold text-emerald-900">{locale === 'ar' ? 'حجز محمي' : 'Protected booking'}</p>
-              <p className="mt-0.5 text-[9px] leading-4 text-emerald-800">{locale === 'ar' ? 'بياناتك لا تُشارك إلا مع المؤسسة المختارة.' : 'Your data is shared only with the selected organization.'}</p>
+          <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-4 lg:sticky lg:top-24">
+            <p className="text-xs font-bold text-navy-900">{ar ? 'تأكيد الحجز' : 'Confirm booking'}</p>
+            <div className="mt-3 space-y-2 text-[10px]">
+              <p className="flex justify-between gap-2"><span className="text-slate-400">{ar ? 'المريض' : 'Patient'}</span><span className="font-bold text-navy-900">{patientName}</span></p>
+              <p className="flex justify-between gap-2"><span className="text-slate-400">{ar ? 'الخدمة' : 'Service'}</span><span className="text-end font-bold text-navy-900">{service.name}</span></p>
+              <p className="flex justify-between gap-2"><span className="text-slate-400">{ar ? 'المدة' : 'Duration'}</span><span className="font-bold text-navy-900">{service.durationMinutes} {ar ? 'دقيقة' : 'min'}</span></p>
+              <p className="flex justify-between gap-2"><span className="text-slate-400">{ar ? 'الإجمالي' : 'Total'}</span><span className="font-extrabold text-navy-900">{money(service.price, service.currency, locale)}</span></p>
             </div>
-          </div>
-
-          <div className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-white p-3.5">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-            <p className="text-[9px] leading-4 text-slate-500">{locale === 'ar' ? 'إلغاء مجاني حتى 24 ساعة قبل الموعد وفق سياسة المؤسسة.' : 'Free cancellation up to 24 hours before the visit, per organization policy.'}</p>
-          </div>
-        </aside>
-      </div>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-slate-400">{label}</span>
-      <span className="font-bold text-navy-900">{value}</span>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={submit}
+              className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-emerald-600 text-xs font-bold text-white disabled:opacity-60"
+            >
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              {ar ? 'تأكيد الموعد' : 'Confirm appointment'}
+            </button>
+            <button type="button" onClick={() => setStep(2)} className="mt-2 inline-flex h-9 w-full items-center justify-center rounded-full border border-slate-200 text-[10px] font-bold text-slate-500">
+              {ar ? 'رجوع للوقت' : 'Back to time'}
+            </button>
+          </aside>
+        </section>
+      ) : null}
     </div>
   );
 }

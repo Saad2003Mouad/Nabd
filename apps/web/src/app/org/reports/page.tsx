@@ -1,184 +1,241 @@
 import {
-  ChartNoAxesCombined, Download, CalendarDays, TrendingUp, Users, Clock, ArrowLeft, ArrowRight,
-  Stethoscope, Wallet, Star, Timer, CheckCircle2,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Stethoscope,
+  TrendingUp,
+  Users,
+  Wallet,
+  XCircle,
 } from 'lucide-react';
+import { prisma } from '@nabd/db';
+import { formatDateInZone, zonedDateKey } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
-import { formatMoney } from '@/lib/format';
-import { cn } from '@nabd/ui-web';
-
-const appointmentsByDay = [
-  { label: 'السبت', value: 24 }, { label: 'الأحد', value: 31 }, { label: 'الاثنين', value: 28 },
-  { label: 'الثلاثاء', value: 35 }, { label: 'الأربعاء', value: 30 }, { label: 'الخميس', value: 22 },
-  { label: 'الجمعة', value: 12 },
-];
-
-const topDoctors = [
-  { name: 'د. سارة العبسي', specialty: 'طب الأسرة', visits: 148, rating: 4.9, revenue: 1184000 },
-  { name: 'د. يوسف الريمي', specialty: 'الباطنة', visits: 122, rating: 4.7, revenue: 976000 },
-  { name: 'د. مريم الشامي', specialty: 'الأطفال', visits: 104, rating: 4.9, revenue: 728000 },
-  { name: 'د. أحمد الحداد', specialty: 'القلب', visits: 61, rating: 4.8, revenue: 732000 },
-];
-
-const serviceMix = [
-  { name: 'استشارات', value: 58, tone: 'bg-navy-800' },
-  { name: 'متابعة مزمنة', value: 21, tone: 'bg-blue-500' },
-  { name: 'فحوصات شاملة', value: 12, tone: 'bg-emerald-500' },
-  { name: 'عن بُعد', value: 9, tone: 'bg-amber-400' },
-];
-
-const funnel = [
-  { label: 'مشاهدات الملف', value: 4820, pct: 100 },
-  { label: 'بدء الحجز', value: 1264, pct: 62 },
-  { label: 'حجز مكتمل', value: 812, pct: 40 },
-  { label: 'حضور الزيارة', value: 779, pct: 38 },
-];
+import { requireOrg } from '@/lib/portal';
+import { EmptyState, PageHeader, Panel, StatCard } from '@/components/portal/ui';
 
 export default async function OrgReportsPage() {
   const locale = await getLocale();
-  const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
-  const max = Math.max(...appointmentsByDay.map((day) => day.value));
+  const ar = locale === 'ar';
+  const { organization } = await requireOrg('/org/reports');
+
+  const now = new Date();
+  const since = new Date(now.getTime() - 30 * 24 * 60 * 60_000);
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60_000);
+
+  const [appointments, recentAppointments, payments, outstanding, newPatients, patientTotal] = await Promise.all([
+    prisma.appointment.findMany({
+      where: { organizationId: organization.id, startAt: { gte: since, lt: now } },
+      select: {
+        id: true,
+        status: true,
+        startAt: true,
+        doctorProfile: { select: { id: true, user: { select: { name: true } }, specialties: true } },
+        service: { select: { id: true, name: true, price: true } },
+      },
+      take: 4000,
+    }),
+    prisma.appointment.findMany({
+      where: { organizationId: organization.id, startAt: { gte: weekAgo } },
+      select: { startAt: true },
+      take: 1000,
+    }),
+    prisma.payment.aggregate({
+      where: { organizationId: organization.id, status: 'SUCCEEDED', paidAt: { gte: since } },
+      _sum: { amount: true },
+      _count: { _all: true },
+    }),
+    prisma.invoice.aggregate({
+      where: { organizationId: organization.id, status: { in: ['ISSUED', 'PARTIALLY_PAID'] } },
+      _sum: { total: true },
+      _count: { _all: true },
+    }),
+    prisma.organizationPatient.count({ where: { organizationId: organization.id, createdAt: { gte: since } } }),
+    prisma.organizationPatient.count({ where: { organizationId: organization.id, status: 'ACTIVE' } }),
+  ]);
+
+  const completed = appointments.filter((item) => item.status === 'COMPLETED').length;
+  const cancelled = appointments.filter((item) => item.status === 'CANCELLED').length;
+  const noShow = appointments.filter((item) => item.status === 'NO_SHOW').length;
+  const attended = completed + noShow;
+  const attendanceRate = attended ? Math.round((completed / attended) * 100) : null;
+
+  const revenue = Number(payments._sum.amount ?? 0);
+  const outstandingTotal = Number(outstanding._sum.total ?? 0);
+  const currency = organization.currency;
+
+  const money = (value: number) =>
+    new Intl.NumberFormat(ar ? 'ar-YE' : 'en-US', {
+      style: 'currency',
+      currency,
+      numberingSystem: 'latn',
+      maximumFractionDigits: 0,
+    }).format(value);
+
+  // Appointments by day (organization time zone), last 7 days.
+  const dayBuckets = new Map<string, number>();
+  const dayLabels = new Map<string, string>();
+  for (let index = 6; index >= 0; index -= 1) {
+    const day = new Date(now.getTime() - index * 24 * 60 * 60_000);
+    const key = zonedDateKey(day, organization.timezone);
+    dayBuckets.set(key, 0);
+    dayLabels.set(key, new Intl.DateTimeFormat(ar ? 'ar-YE' : 'en-US', { timeZone: organization.timezone, weekday: 'short', numberingSystem: 'latn' }).format(day));
+  }
+  for (const appointment of recentAppointments) {
+    const key = zonedDateKey(appointment.startAt, organization.timezone);
+    if (dayBuckets.has(key)) dayBuckets.set(key, (dayBuckets.get(key) ?? 0) + 1);
+  }
+  const maxDay = Math.max(1, ...dayBuckets.values());
+
+  const doctorMap = new Map<string, { name: string; specialty: string; visits: number; value: number }>();
+  for (const appointment of appointments) {
+    if (appointment.status !== 'COMPLETED') continue;
+    const current = doctorMap.get(appointment.doctorProfile.id) ?? {
+      name: appointment.doctorProfile.user.name,
+      specialty: appointment.doctorProfile.specialties[0] ?? '',
+      visits: 0,
+      value: 0,
+    };
+    current.visits += 1;
+    current.value += Number(appointment.service.price ?? 0);
+    doctorMap.set(appointment.doctorProfile.id, current);
+  }
+  const doctors = [...doctorMap.values()].sort((a, b) => b.visits - a.visits).slice(0, 6);
+
+  const serviceMap = new Map<string, { name: string; count: number }>();
+  for (const appointment of appointments) {
+    const current = serviceMap.get(appointment.service.id) ?? { name: appointment.service.name, count: 0 };
+    current.count += 1;
+    serviceMap.set(appointment.service.id, current);
+  }
+  const services = [...serviceMap.values()].sort((a, b) => b.count - a.count);
+  const serviceTotal = services.reduce((total, service) => total + service.count, 0);
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'التقارير والتحليلات' : 'Reports & analytics'}</h1>
-          <p className="mt-1 text-xs text-slate-500">
-            {locale === 'ar' ? 'أداء المؤسسة خلال آخر 30 يومًا — المواعيد، الأطباء، الإيراد، والاحتفاظ.' : 'Organization performance over the last 30 days — visits, doctors, revenue, and retention.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <select className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-semibold text-navy-800">
-            <option>{locale === 'ar' ? 'آخر 30 يومًا' : 'Last 30 days'}</option>
-            <option>{locale === 'ar' ? 'آخر 90 يومًا' : 'Last 90 days'}</option>
-            <option>{locale === 'ar' ? 'هذا العام' : 'This year'}</option>
-          </select>
-          <button type="button" className="inline-flex h-10 items-center gap-2 rounded-xl bg-navy-800 px-4 text-xs font-bold text-white">
-            <Download className="h-4 w-4" /> {locale === 'ar' ? 'تنزيل التقرير' : 'Download report'}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={ar ? 'التقارير والتحليلات' : 'Reports & analytics'}
+        subtitle={
+          ar
+            ? `${organization.name} — أرقام حقيقية من قاعدة البيانات لآخر 30 يومًا.`
+            : `${organization.name} — real figures from the database for the last 30 days.`
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {[
-          { label: locale === 'ar' ? 'زيارات مكتملة' : 'Completed visits', value: '779', icon: CheckCircle2, delta: '+9.2%' },
-          { label: locale === 'ar' ? 'مريض جديد' : 'New patients', value: '186', icon: Users, delta: '+14.1%' },
-          { label: locale === 'ar' ? 'متوسط الانتظار' : 'Avg. wait', value: '14 د', icon: Timer, delta: '-8.0%' },
-          { label: locale === 'ar' ? 'تقييم المرضى' : 'Patient rating', value: '4.9', icon: Star, delta: '+0.1' },
-          { label: locale === 'ar' ? 'إيراد الفترة' : 'Period revenue', value: formatMoney(1840000, 'YER', locale), icon: Wallet, delta: '+8.4%' },
-        ].map((metric) => (
-          <div key={metric.label} className="rounded-2xl border border-slate-200 bg-white p-3.5">
-            <metric.icon className="h-4 w-4 text-blue-500" />
-            <p className="mt-2 truncate text-sm font-extrabold text-navy-900">{metric.value}</p>
-            <p className="text-[8px] text-slate-400">{metric.label}</p>
-            <p className="mt-1 text-[8px] font-bold text-emerald-600">{metric.delta}</p>
-          </div>
-        ))}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label={ar ? 'زيارات مكتملة' : 'Completed visits'} value={completed} hint={`${appointments.length} ${ar ? 'موعد في الفترة' : 'appointments in period'}`} tone="emerald" icon={<CheckCircle2 className="h-4 w-4" />} />
+        <StatCard label={ar ? 'مرضى جدد' : 'New patients'} value={newPatients} hint={`${patientTotal} ${ar ? 'ملف نشط' : 'active files'}`} tone="blue" icon={<Users className="h-4 w-4" />} />
+        <StatCard label={ar ? 'نسبة الحضور' : 'Attendance rate'} value={attendanceRate === null ? '—' : `${attendanceRate}%`} hint={`${completed} ${ar ? 'حضر' : 'attended'} · ${noShow} ${ar ? 'لم يحضر' : 'no-show'}`} tone={attendanceRate !== null && attendanceRate < 75 ? 'amber' : 'violet'} icon={<TrendingUp className="h-4 w-4" />} />
+        <StatCard label={ar ? 'مدفوعات مسجلة' : 'Recorded payments'} value={money(revenue)} hint={`${payments._count._all} ${ar ? 'دفعة يدوية' : 'manual payments'}`} tone="emerald" icon={<Wallet className="h-4 w-4" />} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_0.6fr]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-navy-900"><ChartNoAxesCombined className="h-4 w-4 text-blue-500" /> {locale === 'ar' ? 'المواعيد حسب اليوم' : 'Appointments by day'}</h2>
-            <span className="text-[8px] text-slate-400">{locale === 'ar' ? 'آخر 7 أيام' : 'Last 7 days'}</span>
-          </div>
-          <div className="mt-4 flex h-44 items-end gap-3">
-            {appointmentsByDay.map((day, index) => (
-              <div key={day.label} className="flex flex-1 flex-col items-center gap-1.5">
-                <span className="text-[8px] font-bold text-slate-400">{day.value}</span>
-                <div className={cn('w-full rounded-t-lg transition', index === 3 ? 'bg-navy-800' : 'bg-blue-100 hover:bg-blue-200')} style={{ height: `${(day.value / max) * 100}%` }} />
-                <span className={cn('text-[8px]', index === 3 ? 'font-bold text-navy-900' : 'text-slate-400')}>{day.label}</span>
+        <Panel title={ar ? 'المواعيد حسب اليوم (آخر 7 أيام)' : 'Appointments by day (last 7 days)'}>
+          <div className="flex h-44 items-end gap-3">
+            {[...dayBuckets.entries()].map(([key, count]) => (
+              <div key={key} className="flex flex-1 flex-col items-center gap-1.5">
+                <span className="text-[8px] font-bold text-slate-400">{count}</span>
+                <div className="w-full rounded-t-lg bg-blue-100 transition hover:bg-blue-200" style={{ height: `${Math.max(3, (count / maxDay) * 100)}%` }} />
+                <span className="text-[8px] text-slate-400">{dayLabels.get(key)}</span>
               </div>
             ))}
           </div>
-        </div>
+          <p className="mt-2 text-[8px] text-slate-400">{ar ? 'تُحسب الأيام بتوقيت المؤسسة.' : "Days are computed in the organization's time zone."}</p>
+        </Panel>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'قمع التحويل' : 'Conversion funnel'}</h2>
-          <div className="mt-3 space-y-2.5">
-            {funnel.map((step) => (
-              <div key={step.label}>
-                <div className="flex items-center justify-between text-[9px]">
-                  <span className="text-slate-500">{step.label}</span>
-                  <span className="font-bold text-navy-900">{step.pct}%</span>
-                </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-blue-500" style={{ width: `${step.pct}%` }} />
-                </div>
+        <Panel title={ar ? 'ملخص الحالة' : 'Status summary'}>
+          <div className="space-y-2 text-[10px]">
+            {[
+              { label: ar ? 'مكتملة' : 'Completed', value: completed, tone: 'bg-emerald-500' },
+              { label: ar ? 'ملغاة' : 'Cancelled', value: cancelled, tone: 'bg-rose-400' },
+              { label: ar ? 'لم يحضر' : 'No-show', value: noShow, tone: 'bg-amber-400' },
+              { label: ar ? 'قادمة/مؤكدة' : 'Upcoming/confirmed', value: appointments.filter((item) => ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(item.status)).length, tone: 'bg-blue-400' },
+            ].map((row) => (
+              <div key={row.label} className="flex items-center gap-2">
+                <span className={`h-2 w-2 rounded-full ${row.tone}`} />
+                <span className="flex-1 text-slate-500">{row.label}</span>
+                <span className="font-extrabold text-navy-900">{row.value}</span>
               </div>
             ))}
           </div>
-          <p className="mt-3 rounded-lg bg-slate-50 px-2.5 py-2 text-[8px] leading-4 text-slate-500">
-            {locale === 'ar' ? '96% من المرضى الذين حجزوا حضروا أو أعادوا الجدولة مسبقًا.' : '96% of patients who booked attended or rescheduled in advance.'}
-          </p>
-        </div>
+          <div className="mt-3 rounded-xl bg-slate-50 p-3">
+            <p className="text-[8px] text-slate-400">{ar ? 'فواتير غير مسددة' : 'Open invoices'}</p>
+            <p className="mt-0.5 text-sm font-extrabold text-navy-900">{money(outstandingTotal)}</p>
+            <p className="text-[8px] text-slate-400">{outstanding._count._all} {ar ? 'فاتورة' : 'invoices'}</p>
+          </div>
+        </Panel>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_0.6fr]">
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-            <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'أداء الأطباء' : 'Doctor performance'}</h2>
-            <span className="text-[9px] text-slate-400">{locale === 'ar' ? 'مرتب حسب الزيارات' : 'Sorted by visits'}</span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-start text-[11px]">
-              <thead className="bg-slate-50/70 text-[8px] uppercase tracking-wide text-slate-400">
-                <tr>
-                  <th className="px-4 py-2.5 text-start font-semibold">{locale === 'ar' ? 'الطبيب' : 'Doctor'}</th>
-                  <th className="px-4 py-2.5 text-start font-semibold">{locale === 'ar' ? 'الزيارات' : 'Visits'}</th>
-                  <th className="px-4 py-2.5 text-start font-semibold">{locale === 'ar' ? 'التقييم' : 'Rating'}</th>
-                  <th className="px-4 py-2.5 text-start font-semibold">{locale === 'ar' ? 'الإيراد' : 'Revenue'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {topDoctors.map((doctor, index) => (
-                  <tr key={doctor.name} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-[9px] font-bold text-navy-800">{index + 1}</span>
-                        <div>
-                          <p className="font-bold text-navy-900">{doctor.name}</p>
-                          <p className="text-[8px] text-slate-400">{doctor.specialty}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-navy-900">{doctor.visits}</td>
-                    <td className="px-4 py-3"><span className="flex items-center gap-1 text-amber-600"><Star className="h-3 w-3 fill-amber-400" /> {doctor.rating}</span></td>
-                    <td className="px-4 py-3 text-slate-500">{formatMoney(doctor.revenue, 'YER', locale)}</td>
+        <Panel title={ar ? 'أداء الأطباء (زيارات مكتملة)' : 'Doctor performance (completed visits)'}>
+          {doctors.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[460px] text-start text-[10px]">
+                <thead className="bg-slate-50 text-[8px] font-bold uppercase tracking-wide text-slate-400">
+                  <tr>
+                    <th className="px-3 py-2 text-start">{ar ? 'الطبيب' : 'Doctor'}</th>
+                    <th className="px-3 py-2 text-start">{ar ? 'الزيارات' : 'Visits'}</th>
+                    <th className="px-3 py-2 text-start">{ar ? 'قيمة الخدمات' : 'Service value'}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                </thead>
+                <tbody>
+                  {doctors.map((doctor, index) => (
+                    <tr key={doctor.name} className="border-t border-slate-100">
+                      <td className="px-3 py-2.5">
+                        <div className="flex items-center gap-2">
+                          <span className="grid h-6 w-6 place-items-center rounded-md bg-blue-50 text-[8px] font-bold text-navy-800">{index + 1}</span>
+                          <div>
+                            <p className="font-bold text-navy-900">{doctor.name}</p>
+                            <p className="text-[8px] text-slate-400">{doctor.specialty}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 font-semibold text-navy-900">{doctor.visits}</td>
+                      <td className="px-3 py-2.5 text-slate-500">{money(doctor.value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-[8px] text-slate-400">
+                {ar ? 'قيمة الخدمات = سعر الخدمة المسجل في الموعد، وليست مدفوعات محصلة.' : 'Service value = the appointment service price, not collected payments.'}
+              </p>
+            </div>
+          ) : (
+            <EmptyState icon={<Stethoscope className="h-5 w-5" />} title={ar ? 'لا زيارات مكتملة في الفترة' : 'No completed visits in this period'} />
+          )}
+        </Panel>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'مزيج الخدمات' : 'Service mix'}</h2>
-          <div className="mt-3 flex h-2.5 overflow-hidden rounded-full">
-            {serviceMix.map((service) => <div key={service.name} className={service.tone} style={{ width: `${service.value}%` }} />)}
-          </div>
-          <div className="mt-3 space-y-2">
-            {serviceMix.map((service) => (
-              <div key={service.name} className="flex items-center gap-2 text-[9px]">
-                <span className={cn('h-2 w-2 rounded-full', service.tone)} />
-                <span className="flex-1 text-slate-500">{service.name}</span>
-                <span className="font-bold text-navy-900">{service.value}%</span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 rounded-xl bg-slate-50 p-3">
-            <p className="text-[8px] text-slate-400">{locale === 'ar' ? 'الخدمة الأعلى نموًا' : 'Fastest-growing service'}</p>
-            <p className="mt-0.5 text-[11px] font-bold text-navy-900">{locale === 'ar' ? 'الاستشارة عن بُعد' : 'Video consultation'}</p>
-            <p className="text-[8px] font-semibold text-emerald-600">+24% {locale === 'ar' ? 'خلال 30 يومًا' : 'in 30 days'}</p>
-          </div>
-        </div>
+        <Panel title={ar ? 'مزيج الخدمات' : 'Service mix'}>
+          {services.length ? (
+            <div className="space-y-2">
+              {services.slice(0, 6).map((service) => (
+                <div key={service.name}>
+                  <div className="flex items-center justify-between text-[9px]">
+                    <span className="text-slate-500">{service.name}</span>
+                    <span className="font-bold text-navy-900">{service.count}</span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full rounded-full bg-navy-800" style={{ width: `${serviceTotal ? (service.count / serviceTotal) * 100 : 0}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="py-4 text-center text-[10px] text-slate-400">{ar ? 'لا بيانات' : 'No data'}</p>
+          )}
+        </Panel>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-[9px] text-slate-500">
-        <CalendarDays className="h-4 w-4 text-blue-500" />
-        {locale === 'ar' ? 'تُحدَّث التقارير كل 6 ساعات. الأرقام تجريبية في هذه النسخة.' : 'Reports refresh every 6 hours. Figures are demo data in this build.'}
-        <button type="button" className="ms-auto inline-flex items-center gap-1 font-bold text-blue-600">{locale === 'ar' ? 'جدولة تقرير أسبوعي' : 'Schedule weekly report'} <Arrow className="h-3 w-3" /></button>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[9px] text-slate-500">
+        <CalendarDays className="h-3.5 w-3.5 text-blue-500" />
+        {ar ? 'هذه الأرقام محسوبة مباشرة من المواعيد والفواتير والمدفوعات المسجلة يدويًا.' : 'These figures are computed directly from appointments, invoices, and manually recorded payments.'}
+        <span className="ms-auto flex items-center gap-1 text-slate-400">
+          <Clock className="h-3 w-3" /> {formatDateInZone(now, organization.timezone, locale)}
+        </span>
       </div>
+      <p className="flex items-center gap-1 text-[9px] text-slate-400">
+        <XCircle className="h-3 w-3" /> {ar ? 'لا تُعرض تقديرات أو نسب وهمية عند غياب البيانات.' : 'No estimated or fabricated percentages are shown when data is missing.'}
+      </p>
     </div>
   );
 }

@@ -1,202 +1,209 @@
 import Link from 'next/link';
 import {
-  Users, Clock, CalendarDays, FlaskConical, ScanLine, Stethoscope, ArrowLeft, ArrowRight,
-  CheckCircle2, PlayCircle, PauseCircle, AlertTriangle, FileText, TrendingUp, ListOrdered,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  FileHeart,
+  FlaskConical,
+  ListOrdered,
+  MapPin,
+  ScanLine,
+  Stethoscope,
+  Users,
 } from 'lucide-react';
+import { prisma } from '@nabd/db';
+import { formatDateInZone, formatTimeInZone, zonedDateKey } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
-import { doctorToday, doctorStats, doctorPatientChart } from '@/lib/demo-data';
-import { formatTime, addDays } from '@/lib/format';
+import { requireDoctor } from '@/lib/portal';
+import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from '@/components/portal/ui';
 
 export default async function DoctorDashboard() {
   const locale = await getLocale();
-  const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
-  const current = doctorToday.find((item) => item.status === 'IN_PROGRESS');
-  const waiting = doctorToday.filter((item) => item.status === 'WAITING');
+  const ar = locale === 'ar';
+  const { user, doctorProfileId } = await requireDoctor('/doctor');
+  const now = new Date();
+  const horizon = new Date(now.getTime() + 14 * 24 * 60 * 60_000);
+
+  const [appointments, encounters, pendingLabs, pendingImaging, unread, prescriptions] = await Promise.all([
+    prisma.appointment.findMany({
+      where: {
+        doctorProfileId,
+        startAt: { gte: new Date(now.getTime() - 12 * 60 * 60_000), lte: horizon },
+        status: { notIn: ['CANCELLED', 'NO_SHOW', 'RESCHEDULED'] },
+      },
+      orderBy: { startAt: 'asc' },
+      include: {
+        organization: { select: { name: true, timezone: true } },
+        branch: { select: { name: true, city: true } },
+        service: { select: { name: true, durationMinutes: true } },
+        organizationPatient: {
+          include: { patientProfile: { include: { user: { select: { name: true, phone: true } } } } },
+        },
+      },
+    }),
+    prisma.clinicalEncounter.findMany({
+      where: { doctorProfileId, status: 'SIGNED' },
+      orderBy: { signedAt: 'desc' },
+      take: 5,
+      include: {
+        organization: { select: { name: true, timezone: true } },
+        organizationPatient: { include: { patientProfile: { include: { user: { select: { name: true } } } } } },
+        diagnoses: { select: { description: true }, take: 2 },
+      },
+    }),
+    prisma.labOrder.count({ where: { doctorProfileId, status: { in: ['ORDERED', 'IN_PROGRESS'] } } }),
+    prisma.imagingOrder.count({ where: { doctorProfileId, status: { in: ['ORDERED', 'IN_PROGRESS'] } } }),
+    prisma.notification.count({ where: { userId: user.id, readAt: null } }),
+    prisma.prescription.count({ where: { doctorProfileId, createdAt: { gte: new Date(now.getTime() - 30 * 24 * 60 * 60_000) } } }),
+  ]);
+
+  const today = appointments.filter(
+    (item) => zonedDateKey(item.startAt, item.organization.timezone) === zonedDateKey(now, item.organization.timezone),
+  );
+  const waiting = today.filter((item) => item.status === 'CHECKED_IN');
+  const remaining = today.filter((item) => ['PENDING', 'CONFIRMED'].includes(item.status));
+  const upcoming = appointments.filter((item) => item.startAt > now && !today.includes(item)).slice(0, 6);
+  const completedToday = today.filter((item) => item.status === 'COMPLETED').length;
+  const patientIds = new Set(appointments.map((item) => item.organizationPatientId));
+  const Arrow = ar ? ArrowLeft : ArrowRight;
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold text-slate-400">{new Intl.DateTimeFormat(locale === 'ar' ? 'ar-YE' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</p>
-          <h1 className="mt-1 text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'صباح الخير، د. سارة' : 'Good morning, Dr. Sara'}</h1>
-          <p className="mt-1 text-xs text-slate-500">{locale === 'ar' ? `${doctorStats.todayCount} موعدًا اليوم · ${doctorStats.waiting} في الانتظار` : `${doctorStats.todayCount} appointments today · ${doctorStats.waiting} waiting`}</p>
-        </div>
-        <div className="flex gap-2">
-          <Link href="/doctor/queue" className="inline-flex h-10 items-center gap-2 rounded-xl bg-navy-800 px-4 text-xs font-bold text-white">
-            <ListOrdered className="h-4 w-4" /> {locale === 'ar' ? 'فتح الطابور' : 'Open queue'}
+      <PageHeader
+        title={ar ? `صباح الخير، ${user.name.replace(/^د\.\s*/, 'د. ')}` : `Good morning, ${user.name}`}
+        subtitle={ar ? 'جدولك اليومي موزّع حسب موقع العمل، وكل موعد مرتبط بملف المريض في تلك المؤسسة.' : "Your day across practice locations. Every appointment is linked to the patient's file at that organization."}
+        action={
+          <Link href="/doctor/queue" className="inline-flex h-10 items-center gap-2 rounded-full bg-navy-900 px-4 text-xs font-bold text-white">
+            <ListOrdered className="h-4 w-4" /> {ar ? 'قائمة الانتظار' : 'Open queue'}
           </Link>
-          <Link href="/doctor/availability" className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-navy-800">
-            {locale === 'ar' ? 'تعديل الأوقات' : 'Edit hours'}
-          </Link>
-        </div>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label={ar ? 'مواعيد اليوم' : "Today's visits"} value={today.length} hint={`${completedToday} ${ar ? 'مكتمل' : 'completed'}`} tone="blue" icon={<CalendarDays className="h-4 w-4" />} />
+        <StatCard label={ar ? 'بانتظار الدخول' : 'Checked in'} value={waiting.length} hint={ar ? 'في قاعة الانتظار' : 'In the waiting room'} tone="amber" icon={<Clock className="h-4 w-4" />} />
+        <StatCard label={ar ? 'نتائج معلقة' : 'Pending results'} value={pendingLabs + pendingImaging} hint={ar ? 'تحاليل وأشعة' : 'Labs and imaging'} tone="violet" icon={<FlaskConical className="h-4 w-4" />} />
+        <StatCard label={ar ? 'رسائل غير مقروءة' : 'Unread alerts'} value={unread} hint={ar ? 'إشعارات الحساب' : 'Account notifications'} tone={unread ? 'rose' : 'slate'} icon={<Stethoscope className="h-4 w-4" />} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          { label: locale === 'ar' ? 'مواعيد اليوم' : 'Today', value: doctorStats.todayCount, icon: CalendarDays, tone: 'bg-blue-50 text-blue-600' },
-          { label: locale === 'ar' ? 'مكتملة' : 'Completed', value: doctorStats.completed, icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-600' },
-          { label: locale === 'ar' ? 'في الانتظار' : 'Waiting', value: doctorStats.waiting, icon: Clock, tone: 'bg-amber-50 text-amber-600' },
-          { label: locale === 'ar' ? 'متوسط الزيارة' : 'Avg. visit', value: `${doctorStats.avgVisit} د`, icon: TrendingUp, tone: 'bg-slate-100 text-slate-600' },
-        ].map((stat) => (
-          <div key={stat.label} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-            <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.tone}`}><stat.icon className="h-5 w-5" /></span>
-            <div>
-              <p className="text-xl font-extrabold text-navy-900">{stat.value}</p>
-              <p className="text-[10px] text-slate-400">{stat.label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
-        {/* Current visit */}
-        <div className="rounded-2xl border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-            <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'الزيارة الحالية' : 'Current visit'}</h2>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[9px] font-bold text-blue-700">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" /> {locale === 'ar' ? 'قيد الفحص' : 'In progress'}
-            </span>
-          </div>
-          {current && (
-            <div className="p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-lg font-extrabold text-navy-800">{current.patient.charAt(0)}</span>
-                  <div>
-                    <p className="text-base font-bold text-navy-900">{current.patient}</p>
-                    <p className="text-[11px] text-slate-400">{current.fileNumber} · {current.reason}</p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-[8px] font-bold text-red-600">{locale === 'ar' ? 'حساسية: بنسلين' : 'Allergy: penicillin'}</span>
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[8px] font-bold text-amber-700">{locale === 'ar' ? 'ضغط الدم' : 'Hypertension'}</span>
-                    </div>
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <Panel
+          title={ar ? `جدول اليوم (${today.length})` : `Today's schedule (${today.length})`}
+          action={<Link href="/doctor/schedule" className="text-[10px] font-bold text-blue-600">{ar ? 'الجدول الكامل' : 'Full schedule'}</Link>}
+        >
+          {today.length ? (
+            <div className="space-y-2">
+              {today.map((item) => (
+                <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 p-3">
+                  <div className="w-14 shrink-0 rounded-lg bg-slate-50 py-1.5 text-center">
+                    <p className="text-[11px] font-extrabold tabular-nums text-navy-900">{formatTimeInZone(item.startAt, item.organization.timezone, locale)}</p>
+                    <p className="text-[8px] text-slate-400">{item.service.durationMinutes ?? ''}</p>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[11px] font-bold text-navy-900">{item.organizationPatient.patientProfile.user.name}</p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[9px] text-slate-500">
+                      <span className="inline-flex items-center gap-1"><Building2 className="h-3 w-3" />{item.organization.name}</span>
+                      <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{item.branch.name}</span>
+                      <span>{item.service.name}</span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <StatusBadge status={item.status} locale={locale} />
+                    <Link href={`/doctor/patients/${item.organizationPatient.patientProfileId}?organization=${item.organizationId}`} className="text-[9px] font-bold text-blue-600">
+                      {ar ? 'الملف' : 'Chart'}
+                    </Link>
                   </div>
                 </div>
-                <span className="rounded-xl bg-slate-50 px-3 py-2 text-center">
-                  <p className="text-[9px] text-slate-400">{locale === 'ar' ? 'بدأت' : 'Started'}</p>
-                  <p className="text-xs font-bold text-navy-900">10:00 ص</p>
-                </span>
-              </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<CalendarDays className="h-5 w-5" />}
+              title={ar ? 'لا مواعيد اليوم' : 'No visits today'}
+              body={ar ? 'ستظهر هنا المواعيد المؤكدة في جميع مواقع عملك.' : 'Confirmed appointments across all your practice locations appear here.'}
+            />
+          )}
+        </Panel>
 
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {doctorPatientChart.vitals.map((vital) => (
-                  <div key={vital.label} className="rounded-xl bg-slate-50 p-2.5 text-center">
-                    <p className="text-[8px] text-slate-400">{vital.label}</p>
-                    <p className="mt-0.5 text-sm font-extrabold text-navy-900">{vital.value}</p>
-                    <p className="text-[8px] text-slate-400">{vital.unit}</p>
+        <div className="space-y-4">
+          <Panel title={ar ? 'مواعيد قادمة' : 'Coming up'}>
+            {upcoming.length ? (
+              <div className="space-y-2">
+                {upcoming.slice(0, 4).map((item) => (
+                  <div key={item.id} className="flex items-start gap-2.5 rounded-xl border border-slate-100 p-2.5">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600"><CalendarDays className="h-4 w-4" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[10px] font-bold text-navy-900">{item.organizationPatient.patientProfile.user.name}</p>
+                      <p className="mt-0.5 text-[9px] text-slate-500">{formatDateInZone(item.startAt, item.organization.timezone, locale)} · {formatTimeInZone(item.startAt, item.organization.timezone, locale)}</p>
+                      <p className="mt-0.5 truncate text-[8px] text-slate-400">{item.organization.name} · {item.branch.name}</p>
+                    </div>
                   </div>
                 ))}
               </div>
+            ) : (
+              <p className="py-4 text-center text-[10px] text-slate-400">{ar ? 'لا مواعيد قادمة' : 'Nothing upcoming'}</p>
+            )}
+          </Panel>
 
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/doctor/patients/amal" className="inline-flex h-9 items-center gap-2 rounded-xl bg-navy-800 px-4 text-[11px] font-bold text-white hover:bg-navy-900">
-                  <FileText className="h-3.5 w-3.5" /> {locale === 'ar' ? 'فتح الملف الطبي' : 'Open chart'}
-                </Link>
-                <button type="button" className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 px-4 text-[11px] font-bold text-navy-800 hover:bg-slate-50">
-                  <PauseCircle className="h-3.5 w-3.5" /> {locale === 'ar' ? 'إنهاء الزيارة' : 'End visit'}
-                </button>
-                <button type="button" className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 px-4 text-[11px] font-bold text-navy-800 hover:bg-slate-50">
-                  <PlayCircle className="h-3.5 w-3.5" /> {locale === 'ar' ? 'التالي' : 'Next patient'}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Queue mini */}
-        <div className="rounded-2xl border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
-            <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'الطابور' : 'Queue'}</h2>
-            <Link href="/doctor/queue" className="text-[10px] font-bold text-blue-600">{locale === 'ar' ? 'الكل' : 'All'}</Link>
-          </div>
-          <div className="divide-y divide-slate-100">
-            {doctorToday.slice(3, 6).map((item, index) => (
-              <div key={item.id} className="flex items-center gap-2.5 px-4 py-3">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-50 text-[10px] font-extrabold text-slate-500">{index + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[11px] font-bold text-navy-900">{item.patient}</p>
-                  <p className="truncate text-[9px] text-slate-400">{item.reason}</p>
-                </div>
-                <span className="text-[10px] font-bold text-slate-500">{item.time}</span>
-              </div>
-            ))}
-          </div>
-          <div className="border-t border-slate-100 p-3">
-            <div className="flex items-center justify-between rounded-xl bg-amber-50 px-3 py-2">
-              <span className="text-[9px] font-bold text-amber-800">{locale === 'ar' ? 'متوسط الانتظار' : 'Avg. wait'}</span>
-              <span className="text-xs font-extrabold text-amber-900">14 {locale === 'ar' ? 'دقيقة' : 'min'}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
-        <div className="rounded-2xl border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-            <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'جدول اليوم' : 'Today’s schedule'}</h2>
-            <Link href="/doctor/schedule" className="text-[10px] font-bold text-blue-600">{locale === 'ar' ? 'الجدول الكامل' : 'Full schedule'}</Link>
-          </div>
-          <div className="divide-y divide-slate-100">
-            {doctorToday.map((item) => (
-              <div key={item.id} className="flex items-center gap-3 px-5 py-2.5">
-                <span className="w-12 shrink-0 text-[10px] font-bold text-slate-500">{item.time}</span>
-                <span className={`h-2 w-2 shrink-0 rounded-full ${item.status === 'DONE' ? 'bg-emerald-400' : item.status === 'IN_PROGRESS' ? 'bg-blue-500' : item.status === 'WAITING' ? 'bg-amber-400' : 'bg-slate-300'}`} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[11px] font-bold text-navy-900">{item.patient}</p>
-                  <p className="truncate text-[9px] text-slate-400">{item.reason} · {item.type}</p>
-                </div>
-                <span className={`rounded-full px-2 py-0.5 text-[8px] font-bold ${
-                  item.status === 'DONE' ? 'bg-emerald-50 text-emerald-700' :
-                  item.status === 'IN_PROGRESS' ? 'bg-blue-50 text-blue-700' :
-                  item.status === 'WAITING' ? 'bg-amber-50 text-amber-700' : 'bg-slate-50 text-slate-400'
-                }`}>
-                  {item.status === 'DONE' ? (locale === 'ar' ? 'مكتمل' : 'Done') : item.status === 'IN_PROGRESS' ? (locale === 'ar' ? 'جارٍ' : 'Now') : item.status === 'WAITING' ? (locale === 'ar' ? 'بانتظار' : 'Waiting') : (locale === 'ar' ? 'قادم' : 'Upcoming')}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'مهامك' : 'Your tasks'}</h2>
-            <div className="mt-3 grid gap-2">
+          <Panel title={ar ? 'مؤشرات سريعة' : 'Quick links'}>
+            <div className="grid gap-2">
               {[
-                { label: locale === 'ar' ? 'نتائج مختبر معلقة' : 'Pending lab results', value: doctorStats.pendingLabs, href: '/doctor/encounters', icon: FlaskConical, tone: 'text-blue-600 bg-blue-50' },
-                { label: locale === 'ar' ? 'تقارير أشعة' : 'Imaging reports', value: doctorStats.pendingImaging, href: '/doctor/encounters', icon: ScanLine, tone: 'text-slate-600 bg-slate-100' },
-                { label: locale === 'ar' ? 'ملاحظات غير مكتملة' : 'Draft notes', value: 3, href: '/doctor/encounters', icon: FileText, tone: 'text-amber-600 bg-amber-50' },
-              ].map((task) => (
-                <Link key={task.label} href={task.href} className="flex items-center gap-2.5 rounded-xl border border-slate-100 p-2.5 hover:bg-slate-50">
-                  <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${task.tone}`}><task.icon className="h-4 w-4" /></span>
-                  <span className="flex-1 text-[10px] font-semibold text-navy-900">{task.label}</span>
-                  <span className="text-sm font-extrabold text-navy-900">{task.value}</span>
+                { href: '/doctor/encounters', icon: FileHeart, label: ar ? `الزيارات الموقعة (${encounters.length})` : `Signed encounters (${encounters.length})`, tone: 'bg-emerald-50 text-emerald-600' },
+                { href: '/doctor/patients', icon: Users, label: ar ? `${patientIds.size} مريض في نطاق مواعيدك` : `${patientIds.size} patients in your schedule`, tone: 'bg-blue-50 text-blue-600' },
+                { href: '/doctor/availability', icon: Clock, label: ar ? 'تعديل أوقات العمل' : 'Edit availability', tone: 'bg-amber-50 text-amber-600' },
+                { href: '/doctor/messages', icon: Stethoscope, label: ar ? `الوصفات هذا الشهر (${prescriptions})` : `Prescriptions this month (${prescriptions})`, tone: 'bg-violet-50 text-violet-600' },
+              ].map((item) => (
+                <Link key={item.href} href={item.href} className="flex items-center gap-2.5 rounded-xl border border-slate-100 px-3 py-2.5 transition hover:border-blue-200 hover:bg-blue-50/30">
+                  <span className={`grid h-8 w-8 place-items-center rounded-lg ${item.tone}`}><item.icon className="h-4 w-4" /></span>
+                  <span className="flex-1 text-[10px] font-bold text-navy-900">{item.label}</span>
+                  <Arrow className="h-3.5 w-3.5 text-slate-300" />
                 </Link>
               ))}
             </div>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? 'مرضى الأسبوع' : 'This week'}</h2>
-            <p className="mt-2 text-2xl font-extrabold text-navy-900">{doctorStats.weekPatients}</p>
-            <p className="text-[9px] text-slate-400">{locale === 'ar' ? 'مريضًا فريدًا عبر 3 مؤسسات' : 'unique patients across 3 organizations'}</p>
-            <div className="mt-3 flex h-12 items-end gap-1">
-              {[40, 65, 55, 80, 70, 95, 60].map((height, index) => (
-                <div key={index} className={`flex-1 rounded-t ${index === 5 ? 'bg-navy-800' : 'bg-blue-200'}`} style={{ height: `${height}%` }} />
-              ))}
-            </div>
-            <div className="mt-1 flex justify-between text-[7px] text-slate-400">
-              {['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map((day) => <span key={day}>{day}</span>)}
-            </div>
-          </div>
+          </Panel>
         </div>
       </div>
 
-      <div className="flex items-start gap-2 rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-        <p className="text-[10px] leading-5 text-blue-800">
-          {locale === 'ar'
-            ? 'تنبيه خصوصية: لا تفتح سجلات المرضى خارج أوقات العمل أو لأغراض غير علاجية. كل وصول يُسجَّل ويُراجع من مسؤول الامتثال.'
-            : 'Privacy reminder: do not open patient records outside working hours or for non-clinical purposes. Every access is logged and reviewed by compliance.'}
-        </p>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title={ar ? 'آخر الزيارات الموقعة' : 'Recent signed encounters'} action={<Link href="/doctor/encounters" className="text-[10px] font-bold text-blue-600">{ar ? 'عرض الكل' : 'View all'}</Link>}>
+          {encounters.length ? (
+            <div className="space-y-2">
+              {encounters.map((encounter) => (
+                <div key={encounter.id} className="flex items-start gap-3 rounded-xl border border-slate-100 p-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><CheckCircle2 className="h-4 w-4" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[11px] font-bold text-navy-900">{encounter.organizationPatient.patientProfile.user.name}</p>
+                    <p className="mt-0.5 text-[9px] text-slate-500">{encounter.organization.name} · {encounter.signedAt ? formatDateInZone(encounter.signedAt, encounter.organization.timezone, locale) : ''}</p>
+                    <p className="mt-1 line-clamp-1 text-[9px] text-slate-400">{encounter.diagnoses.map((item) => item.description).join(' · ') || encounter.chiefComplaint || (ar ? 'زيارة موقعة' : 'Signed visit')}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState icon={<FileHeart className="h-5 w-5" />} title={ar ? 'لا زيارات موقعة بعد' : 'No signed encounters yet'} body={ar ? 'تُعرض الزيارة بعد توقيعها.' : 'Encounters appear after signing.'} />
+          )}
+        </Panel>
+
+        <Panel title={ar ? 'النتائج المعلقة' : 'Pending results'}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Link href="/doctor/encounters?tab=labs" className="rounded-xl border border-slate-100 p-3 transition hover:border-blue-200">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-600"><FlaskConical className="h-4 w-4" /></span>
+              <p className="mt-2 text-lg font-extrabold text-navy-900">{pendingLabs}</p>
+              <p className="text-[9px] text-slate-500">{ar ? 'طلبات مختبر مفتوحة' : 'Open lab orders'}</p>
+            </Link>
+            <Link href="/doctor/encounters?tab=imaging" className="rounded-xl border border-slate-100 p-3 transition hover:border-blue-200">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-50 text-amber-600"><ScanLine className="h-4 w-4" /></span>
+              <p className="mt-2 text-lg font-extrabold text-navy-900">{pendingImaging}</p>
+              <p className="text-[9px] text-slate-500">{ar ? 'طلبات أشعة مفتوحة' : 'Open imaging orders'}</p>
+            </Link>
+          </div>
+          <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-[9px] leading-5 text-slate-500">
+            {ar ? 'المواعيد القادمة تشمل ' + remaining.length + ' موعدًا متبقيًا اليوم.' : `${remaining.length} more appointment(s) remain today.`}
+          </div>
+        </Panel>
       </div>
     </div>
   );

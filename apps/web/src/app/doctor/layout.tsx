@@ -1,15 +1,26 @@
-import Link from 'next/link';
-import { Info } from 'lucide-react';
+import { prisma } from '@nabd/db';
 import { getDictionary, getLocale } from '@/lib/i18n';
-import { getPortalUser } from '@/lib/session';
+import { requireDoctor } from '@/lib/portal';
 import { PortalShell, type PortalNavItem } from '@/components/portal/portal-shell';
 import { NabdAssistant } from '@/components/assistant/nabd-assistant';
-import { doctorPatientChart } from '@/lib/demo-data';
 
 export default async function DoctorLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const t = getDictionary(locale);
-  const user = await getPortalUser();
+  const { user, doctorProfileId } = await requireDoctor('/doctor');
+
+  const doctor = await prisma.doctorProfile.findUniqueOrThrow({
+    where: { id: doctorProfileId },
+    select: {
+      specialties: true,
+      verificationStatus: true,
+      organizations: {
+        where: { status: 'ACTIVE' },
+        orderBy: { createdAt: 'asc' },
+        select: { organization: { select: { name: true } } },
+      },
+    },
+  });
 
   const nav: PortalNavItem[] = [
     { href: '/doctor', label: t.doctor.dashboard, icon: 'layout-dashboard' },
@@ -23,40 +34,38 @@ export default async function DoctorLayout({ children }: { children: React.React
 
   const secondaryNav: PortalNavItem[] = [
     { href: '/doctor/availability', label: t.doctor.availability, icon: 'clock' },
-    { href: '/doctors', label: locale === 'ar' ? 'ملفي العام' : 'Public profile', icon: 'stethoscope' },
+    { href: '/doctors', label: locale === 'ar' ? 'الملف العام' : 'Public profile', icon: 'stethoscope' },
   ];
 
-  const name = user?.name || (locale === 'ar' ? 'د. سارة العبسي' : 'Dr. Sara Alabsi');
-  const initials = name.replace('د. ', '').split(' ').slice(0, 2).map((part) => part[0]).join('');
+  const initials = user.name.replace(/^د\.\s*/, '').split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('');
+  const practices = doctor.organizations.map((link) => link.organization.name);
 
   return (
     <>
-    <PortalShell
-      locale={locale}
-      portalLabel={locale === 'ar' ? 'بوابة الطبيب' : 'Doctor portal'}
-      portalName={locale === 'ar' ? 'مركز نبض الطبي' : 'NABD Medical Center'}
-      homeHref="/doctor"
-      user={{
-        name,
-        role: locale === 'ar' ? 'استشارية طب الأسرة' : 'Family Medicine Consultant',
-        email: user?.email || 'sara@nabd.demo',
-        initials,
-      }}
-      nav={nav}
-      secondaryNav={secondaryNav}
-    >
-      {!user && (
-        <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-900">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <p>
-            {locale === 'ar' ? 'وضع العرض التجريبي: بيانات وهمية لطبيب واحد ومؤسسة واحدة. ' : 'Demo preview: fictional data for one doctor and one organization. '}
-            <Link href="/login?role=doctor" className="font-bold underline">{locale === 'ar' ? 'سجّل الدخول' : 'Sign in'}</Link>
-          </p>
-        </div>
-      )}
-      {children}
-    </PortalShell>
-    <NabdAssistant locale={locale} surface="doctor" signedIn={Boolean(user)} />
+      <PortalShell
+        locale={locale}
+        portalLabel={locale === 'ar' ? 'بوابة الطبيب' : 'Doctor portal'}
+        portalName={practices.length ? practices.join(' · ') : locale === 'ar' ? 'نبض' : 'NABD'}
+        homeHref="/doctor"
+        user={{
+          name: user.name,
+          role: doctor.specialties[0] ?? (locale === 'ar' ? 'طبيب' : 'Doctor'),
+          email: user.email,
+          initials,
+        }}
+        nav={nav}
+        secondaryNav={secondaryNav}
+      >
+        {doctor.verificationStatus !== 'VERIFIED' ? (
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-900">
+            {locale === 'ar'
+              ? 'حسابك الطبي قيد التوثيق. تظهر بياناتك للعامة بعد اعتماد الترخيص.'
+              : 'Your medical account is being verified. Your public profile appears after the licence is approved.'}
+          </div>
+        ) : null}
+        {children}
+      </PortalShell>
+      <NabdAssistant locale={locale} surface="doctor" signedIn />
     </>
   );
 }

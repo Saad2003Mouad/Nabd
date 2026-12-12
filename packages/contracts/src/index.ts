@@ -106,6 +106,7 @@ export type SessionUser = {
     organizationId: string;
     organizationName: string;
     organizationSlug: string;
+    title?: string | null;
     roles: string[];
     permissions: string[];
   }>;

@@ -147,7 +147,10 @@ export async function getSessionByToken(token: string): Promise<AuthenticatedUse
           doctorProfile: { select: { id: true } },
           memberships: {
             where: { status: 'ACTIVE' },
-            include: {
+            select: {
+              id: true,
+              organizationId: true,
+              title: true,
               organization: { select: { id: true, name: true, slug: true } },
               roles: {
                 include: {
@@ -178,6 +181,7 @@ export async function getSessionByToken(token: string): Promise<AuthenticatedUse
       organizationId: membership.organizationId,
       organizationName: membership.organization.name,
       organizationSlug: membership.organization.slug,
+      title: membership.title,
       roles: roleKeys,
       permissions: Array.from(new Set([...explicit, ...fallback])),
     };
