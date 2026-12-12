@@ -378,7 +378,7 @@ export async function getPatientChart(patientProfileId: string, organizationId?:
       },
     }),
     prisma.prescription.findMany({
-      where: { organizationPatientId: { in: ids } },
+      where: { organizationPatientId: { in: ids }, status: { in: ['ISSUED', 'DISPENSED'] } },
       orderBy: { createdAt: 'desc' },
       include: { organization: { select: { name: true } }, items: true },
     }),

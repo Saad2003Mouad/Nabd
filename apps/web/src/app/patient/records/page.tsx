@@ -8,6 +8,7 @@ import {
   ScanLine,
   Stethoscope,
 } from 'lucide-react';
+import Link from 'next/link';
 import { getPatientChart } from '@nabd/core';
 import { formatDateInZone } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
@@ -33,6 +34,7 @@ export default async function PatientRecordsPage() {
       <PageHeader
         title={ar ? 'ملفي الصحي' : 'My health record'}
         subtitle={ar ? 'السجل الكامل من المؤسسات التي لديها ملف لك. تظهر الزيارات الموقعة فقط.' : 'The full record from organizations where you have a file. Only signed visits are shown.'}
+        action={<Link href="/patient/timeline" className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 px-3 text-[10px] font-bold text-navy-800"><Activity className="h-3.5 w-3.5" />{ar ? 'عرض الخط الزمني' : 'View timeline'}</Link>}
       />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
