@@ -72,9 +72,10 @@ export function PatientRegisterForm({ locale }: { locale: Locale }) {
         <Field label={locale === 'ar' ? 'اسم العائلة' : 'Last name'} name="lastName" required />
         <Field label={locale === 'ar' ? 'البريد الإلكتروني' : 'Email'} name="email" type="email" required dir="ltr" />
         <Field label={locale === 'ar' ? 'رقم الهاتف' : 'Phone'} name="phone" required dir="ltr" placeholder="+967 7X XXX XXXX" />
-        <Field label={locale === 'ar' ? 'كلمة المرور' : 'Password'} name="password" type="password" required dir="ltr" minLength={8} autoComplete="new-password" />
-        <Field label={locale === 'ar' ? 'تأكيد كلمة المرور' : 'Confirm password'} name="confirmPassword" type="password" required dir="ltr" minLength={8} autoComplete="new-password" />
+        <Field label={locale === 'ar' ? 'كلمة المرور' : 'Password'} name="password" type="password" required dir="ltr" minLength={10} autoComplete="new-password" />
+        <Field label={locale === 'ar' ? 'تأكيد كلمة المرور' : 'Confirm password'} name="confirmPassword" type="password" required dir="ltr" minLength={10} autoComplete="new-password" />
       </div>
+      <p className="mt-2 text-[10px] leading-5 text-slate-500">{locale === 'ar' ? '10 أحرف على الأقل، وتشمل حرفًا ورقمًا.' : 'At least 10 characters, including a letter and a number.'}</p>
       <label className="mt-3 flex items-start gap-2 text-[11px] leading-6 text-muted">
         <input type="checkbox" required className="mt-1 h-3.5 w-3.5 rounded border-slate-300" />
         {locale === 'ar' ? 'أوافق على شروط الاستخدام وسياسة الخصوصية.' : 'I agree to the Terms of Use and Privacy Policy.'}
