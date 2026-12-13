@@ -1,5 +1,5 @@
 import { getDictionary, getLocale } from '@/lib/i18n';
-import { requireOrg } from '@/lib/portal';
+import { can, requireOrg } from '@/lib/portal';
 import { PortalShell, type PortalNavItem } from '@/components/portal/portal-shell';
 import { NabdAssistant } from '@/components/assistant/nabd-assistant';
 
@@ -23,6 +23,7 @@ export default async function OrgLayout({ children }: { children: React.ReactNod
     { href: '/org/reports', label: t.organization.reports, icon: 'chart-no-axes-combined' },
     { href: '/org/ads', label: t.organization.ads, icon: 'megaphone' },
   ];
+  if (process.env.NABD_FEATURE_REFERRALS === 'true' && can(membership, 'clinical:read')) nav.splice(4, 0, { href: '/org/referrals', label: locale === 'ar' ? 'الإحالات الطبية' : 'Referrals', icon: 'file-heart' });
 
   const secondaryNav: PortalNavItem[] = [
     { href: '/org/verification', label: t.organization.verification, icon: 'badge-check' },

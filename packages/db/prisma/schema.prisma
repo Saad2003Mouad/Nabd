@@ -157,6 +157,21 @@ enum ConsentStatus {
   EXPIRED
 }
 
+enum MedicalReferralStatus {
+  AWAITING_PATIENT
+  SENT
+  ACCEPTED
+  DECLINED
+  COMPLETED
+  CANCELLED
+  WITHDRAWN
+}
+
+enum MedicalReferralPriority {
+  ROUTINE
+  URGENT
+}
+
 enum InvoiceStatus {
   DRAFT
   ISSUED
@@ -303,6 +318,7 @@ model PatientProfile {
   organizationPatients OrganizationPatient[]
   appointmentWaitlist AppointmentWaitlist[]
   consents             PatientConsent[]
+  medicalReferrals     MedicalReferral[]
 
   @@index([countryCode])
 }
@@ -333,6 +349,8 @@ model DoctorProfile {
   imagingOrders         ImagingOrder[]
   verificationDocuments VerificationDocument[]
   adCampaigns           AdCampaign[]
+  referralsCreated      MedicalReferral[]       @relation("ReferralSourceDoctor")
+  referralsAssigned     MedicalReferral[]       @relation("ReferralDestinationDoctor")
 
   @@index([verificationStatus])
 }
@@ -390,6 +408,8 @@ model Organization {
   auditLogs             AuditLog[]
   consentsGranted       PatientConsent[]       @relation("ConsentGrantee")
   consentsHeld          PatientConsent[]       @relation("ConsentGrantor")
+  referralsSent         MedicalReferral[]      @relation("ReferralSourceOrganization")
+  referralsReceived     MedicalReferral[]      @relation("ReferralDestinationOrganization")
   supportTickets        SupportTicket[]
   idempotencyKeys       IdempotencyKey[]
   doctorAvailabilities  DoctorAvailability[]
@@ -702,9 +722,59 @@ model ClinicalEncounter {
   prescriptions Prescription[]
   labOrders     LabOrder[]
   imagingOrders ImagingOrder[]
+  referrals     MedicalReferral[]
 
   @@index([organizationId, createdAt])
   @@index([organizationPatientId, createdAt])
+}
+
+/// A referral shares its summary and the one signed encounter selected by
+/// the referring doctor only after the patient explicitly approves it.
+model MedicalReferral {
+  id                        String                   @id @default(cuid())
+  patientProfileId          String
+  sourceOrganizationId      String
+  sourceDoctorProfileId     String
+  sourceEncounterId         String?
+  encounterSnapshot         Json
+  destinationOrganizationId String
+  destinationDoctorProfileId String?
+  specialty                 String
+  reason                    String
+  clinicalQuestion          String?
+  priority                  MedicalReferralPriority @default(ROUTINE)
+  status                    MedicalReferralStatus   @default(AWAITING_PATIENT)
+  patientApprovedAt         DateTime?
+  respondedAt               DateTime?
+  responseNote              String?
+  createdAt                 DateTime                 @default(now())
+  updatedAt                 DateTime                 @updatedAt
+
+  patientProfile          PatientProfile    @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  sourceOrganization      Organization      @relation("ReferralSourceOrganization", fields: [sourceOrganizationId], references: [id], onDelete: Restrict)
+  destinationOrganization Organization      @relation("ReferralDestinationOrganization", fields: [destinationOrganizationId], references: [id], onDelete: Restrict)
+  sourceDoctor            DoctorProfile     @relation("ReferralSourceDoctor", fields: [sourceDoctorProfileId], references: [id], onDelete: Restrict)
+  destinationDoctor       DoctorProfile?    @relation("ReferralDestinationDoctor", fields: [destinationDoctorProfileId], references: [id], onDelete: SetNull)
+  sourceEncounter         ClinicalEncounter? @relation(fields: [sourceEncounterId], references: [id], onDelete: SetNull)
+  events                  MedicalReferralEvent[]
+
+  @@index([patientProfileId, createdAt])
+  @@index([sourceDoctorProfileId, status, createdAt])
+  @@index([destinationOrganizationId, status, createdAt])
+}
+
+/// Lifecycle events record who created, approved, withdrew, or actioned a referral.
+model MedicalReferralEvent {
+  id         String   @id @default(cuid())
+  referralId String
+  actorId    String?
+  action     String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  referral MedicalReferral @relation(fields: [referralId], references: [id], onDelete: Cascade)
+
+  @@index([referralId, createdAt])
 }
 
 model Diagnosis {

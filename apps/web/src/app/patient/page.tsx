@@ -146,6 +146,7 @@ export default async function PatientDashboard() {
               { href: '/patient/book', icon: CalendarPlus, label: ar ? 'حجز موعد جديد' : 'Book a new appointment', tone: 'bg-blue-50 text-blue-600' },
               { href: '/patient/messages', icon: MessagesSquare, label: ar ? 'رسائل العيادة' : 'Clinic messages', tone: 'bg-violet-50 text-violet-600' },
               { href: '/patient/records', icon: FileHeart, label: ar ? 'عرض السجل الصحي' : 'View health record', tone: 'bg-emerald-50 text-emerald-600' },
+              ...(process.env.NABD_FEATURE_REFERRALS === 'true' ? [{ href: '/patient/referrals', icon: FileHeart, label: ar ? 'مراجعة الإحالات الطبية' : 'Review medical referrals', tone: 'bg-blue-50 text-blue-600' }] : []),
               { href: '/patient/consent', icon: ShieldCheck, label: ar ? 'إدارة الموافقات' : 'Manage consents', tone: 'bg-amber-50 text-amber-600' },
             ].map((item) => (
               <Link key={item.href} href={item.href} className="flex items-center gap-2.5 rounded-xl border border-slate-100 px-3 py-2.5 transition hover:border-blue-200 hover:bg-blue-50/30">

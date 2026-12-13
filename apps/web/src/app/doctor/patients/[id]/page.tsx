@@ -15,10 +15,12 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { prisma } from '@nabd/db';
-import { formatDateInZone, getPatientChart } from '@nabd/core';
+import { formatDateInZone, getPatientChart, writeAudit } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
 import { requireDoctor } from '@/lib/portal';
 import { EmptyState, InfoRow, Panel, StatusBadge } from '@/components/portal/ui';
+import { ReferralCreateForm } from '@/components/portal/referral-create-form';
+import { DoctorReferralCancelButton } from '@/components/portal/referral-actions';
 
 export default async function DoctorPatientChartPage({
   params,
@@ -29,7 +31,7 @@ export default async function DoctorPatientChartPage({
 }) {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { doctorProfileId } = await requireDoctor('/doctor/patients');
+  const { user, doctorProfileId } = await requireDoctor('/doctor/patients');
   const { id } = await params;
   const query = await searchParams;
   const requestedOrganization = typeof query.organization === 'string' ? query.organization : undefined;
@@ -52,7 +54,7 @@ export default async function DoctorPatientChartPage({
   const practice = practices.find((item) => item.organizationId === requestedOrganization) ?? practices[0];
   if (!practice) notFound();
 
-  const [chart, appointments, hasRelationship] = await Promise.all([
+  const [chart, appointments, hasRelationship, destinations, referrals, doctorStatus] = await Promise.all([
     getPatientChart(id, practice.organizationId),
     prisma.appointment.findMany({
       where: { doctorProfileId, organizationPatientId: practice.id },
@@ -64,8 +66,28 @@ export default async function DoctorPatientChartPage({
       where: { doctorProfileId, organizationPatientId: practice.id },
       select: { id: true },
     }),
+    prisma.organization.findMany({
+      where: { id: { not: practice.organizationId }, status: 'APPROVED' },
+      select: { id: true, name: true, city: true },
+      orderBy: { name: 'asc' },
+      take: 100,
+    }),
+    process.env.NABD_FEATURE_REFERRALS === 'true' ? prisma.medicalReferral.findMany({
+      where: { patientProfileId: id, sourceDoctorProfileId: doctorProfileId, sourceOrganizationId: practice.organizationId },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+      select: { id: true, status: true, specialty: true, priority: true, createdAt: true, responseNote: true, destinationOrganization: { select: { name: true } } },
+    }) : Promise.resolve([]),
+    prisma.doctorProfile.findUnique({ where: { id: doctorProfileId }, select: { verificationStatus: true } }),
   ]);
   if (!hasRelationship) notFound();
+  if (referrals.length) await writeAudit({
+    organizationId: practice.organizationId,
+    actorUserId: user.id,
+    action: 'medical_referral.list_viewed',
+    entity: 'MedicalReferral',
+    metadata: { count: referrals.length, referralIds: referrals.map(({ id }) => id) },
+  });
 
   const appointment = appointments.find((item) => item.startAt > new Date());
   const consent = profile.consents.find((item) => item.granteeOrganization.name === practice.organization.name);
@@ -125,6 +147,22 @@ export default async function DoctorPatientChartPage({
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-4">
+          {process.env.NABD_FEATURE_REFERRALS === 'true' ? <Panel title={ar ? 'إحالة طبية' : 'Medical referral'}>
+            {doctorStatus?.verificationStatus === 'VERIFIED' ? (
+              <ReferralCreateForm
+                locale={locale}
+                encounters={chart.encounters.filter((item) => item.status === 'SIGNED' && item.doctorProfileId === doctorProfileId).map((item) => ({ id: item.id, label: `${formatDateInZone(item.signedAt ?? item.createdAt, practice.organization.timezone, locale)} · ${item.chiefComplaint || (ar ? 'زيارة سريرية' : 'Clinical visit')}` }))}
+                organizations={destinations.map((item) => ({ id: item.id, label: `${item.name}${item.city ? ` · ${item.city}` : ''}` }))}
+              />
+            ) : <p className="text-[10px] leading-5 text-amber-800">{ar ? 'الإحالات متاحة بعد توثيق حساب الطبيب.' : 'Referrals are available after the doctor account is verified.'}</p>}
+            {referrals.length ? <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
+              <p className="text-[9px] font-bold text-slate-500">{ar ? 'إحالات أنشأتها لهذا المريض' : 'Referrals you created for this patient'}</p>
+              {referrals.map((referral) => <div key={referral.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-2.5">
+                <div className="min-w-0 flex-1"><p className="text-[9px] text-slate-600">{referral.destinationOrganization.name} · {referral.specialty} · {formatDateInZone(referral.createdAt, practice.organization.timezone, locale)}</p>{referral.responseNote ? <p className="mt-1 text-[9px] leading-5 text-slate-500">{referral.responseNote}</p> : null}</div>
+                <div className="flex items-center gap-2"><StatusBadge status={referral.status} locale={locale} />{referral.status === 'AWAITING_PATIENT' ? <DoctorReferralCancelButton referralId={referral.id} locale={locale} /> : null}</div>
+              </div>)}
+            </div> : null}
+          </Panel> : null}
           <Panel title={ar ? 'الزيارات السريرية' : 'Clinical encounters'}>
             {chart.encounters.length ? (
               <div className="space-y-2">
