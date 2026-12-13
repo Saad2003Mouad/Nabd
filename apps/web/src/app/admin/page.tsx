@@ -18,17 +18,73 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import type { AuthenticatedUser } from '@nabd/auth';
 import { prisma } from '@nabd/db';
 import { formatDateInZone, zonedDateKey, zonedDayRange } from '@nabd/core';
 import { getPlatformStatus } from '@/lib/platform-status';
-import { getLocale } from '@/lib/i18n';
+import { getLocale, type Locale } from '@/lib/i18n';
 import { requireAdmin } from '@/lib/portal';
 import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from '@/components/portal/ui';
 
 export default async function AdminDashboard() {
   const locale = await getLocale();
-  const ar = locale === 'ar';
   const admin = await requireAdmin('/admin');
+
+  try {
+    return await AdminDashboardContent({ locale, admin });
+  } catch (error) {
+    // Keep the portal usable even if one dashboard query fails, and expose the
+    // real reason to a platform super-admin instead of a generic Next.js 500.
+    console.error('[admin-dashboard] failed to render', error);
+    return (
+      <AdminDashboardError
+        locale={locale}
+        message={error instanceof Error ? error.message : String(error)}
+        showDetails={admin.platformRole === 'SUPER_ADMIN'}
+      />
+    );
+  }
+}
+
+function AdminDashboardError({
+  locale,
+  message,
+  showDetails,
+}: {
+  locale: Locale;
+  message: string;
+  showDetails: boolean;
+}) {
+  const ar = locale === 'ar';
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title={ar ? 'لوحة المنصة' : 'Platform dashboard'}
+        subtitle={ar ? 'تعذر تحميل أرقام لوحة الإدارة من قاعدة البيانات.' : 'The admin dashboard figures could not be loaded from the database.'}
+        action={
+          <Link href="/admin" className="inline-flex h-10 items-center gap-2 rounded-full bg-navy-900 px-4 text-xs font-bold text-white">
+            {ar ? 'إعادة المحاولة' : 'Try again'}
+          </Link>
+        }
+      />
+      <Panel title={ar ? 'تفاصيل الخطأ' : 'Error details'}>
+        <p className="text-[11px] leading-6 text-slate-600">
+          {ar
+            ? 'بقية صفحات الإدارة تعمل. هذه الصفحة فقط فشلت أثناء تنفيذ استعلاماتها. أبلغ فريق التشغيل بالرسالة التالية.'
+            : 'The rest of the admin pages still work. Only this dashboard failed while running its queries. Share the message below with the operations team.'}
+        </p>
+        {showDetails ? (
+          <pre className="mt-3 max-h-72 overflow-auto rounded-xl bg-slate-950 p-3 text-[10px] leading-5 text-emerald-200" dir="ltr">
+            {message}
+          </pre>
+        ) : null}
+      </Panel>
+    </div>
+  );
+}
+
+async function AdminDashboardContent({ locale, admin }: { locale: Locale; admin: AuthenticatedUser }) {
+  const ar = locale === 'ar';
   const now = new Date();
   const since = new Date(now.getTime() - 30 * 24 * 60 * 60_000);
   const todayKey = zonedDateKey(now, 'Asia/Aden');
