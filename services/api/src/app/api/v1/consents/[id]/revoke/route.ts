@@ -11,7 +11,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const consent = await prisma.patientConsent.findFirst({
       where: { id, patientProfileId: user.patientProfileId, status: 'ACTIVE' },
-      select: { id: true, scope: true, granteeOrganizationId: true },
+      select: { id: true, scope: true, granteeOrganizationId: true, grantorOrganizationId: true },
     });
     if (!consent) return fail(404, 'NOT_FOUND', 'الموافقة النشطة غير موجودة');
 
@@ -25,13 +25,36 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }),
     ]);
 
+    try {
+      const clinicalMembers = await prisma.membership.findMany({
+        where: {
+          organizationId: consent.granteeOrganizationId,
+          status: 'ACTIVE',
+          roles: { some: { role: { permissions: { some: { permission: { key: 'clinical:read' } } } } } },
+        },
+        select: { userId: true },
+      });
+      if (clinicalMembers.length) await prisma.notification.createMany({
+        data: clinicalMembers.map(({ userId }) => ({
+          userId,
+          organizationId: consent.granteeOrganizationId,
+          type: 'CONSENT_REVOKED',
+          title: 'سحب موافقة مشاركة سجل · Record consent revoked',
+          body: 'سحب المريض إتاحة البيانات التي سبق أن شاركها · A patient withdrew access to previously shared records.',
+          data: { consentId: consent.id },
+        })),
+      });
+    } catch (notificationError) {
+      console.error('[consent] notification delivery failed', notificationError);
+    }
+
     await writeAudit({
       organizationId: consent.granteeOrganizationId,
       actorUserId: user.id,
       action: 'consent.revoked',
       entity: 'PatientConsent',
       entityId: consent.id,
-      metadata: { scope: consent.scope },
+      metadata: { scope: consent.scope, sourceOrganizationId: consent.grantorOrganizationId },
       ip: clientIp(request),
       userAgent: request.headers.get('user-agent'),
     });

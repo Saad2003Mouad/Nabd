@@ -15,13 +15,14 @@ import {
 import { prisma } from '@nabd/db';
 import { formatDateInZone, getPatientChart } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
-import { requireOrg } from '@/lib/portal';
+import { can, requireOrg } from '@/lib/portal';
 import { EmptyState, InfoRow, PageHeader, Panel, StatusBadge } from '@/components/portal/ui';
 
 export default async function OrgPatientChartPage({ params }: { params: Promise<{ id: string }> }) {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/patients');
+  const { user, membership, organization } = await requireOrg('/org/patients');
+  if (!can(membership, 'clinical:read')) notFound();
   const { id } = await params;
 
   const file = await prisma.organizationPatient.findFirst({
@@ -33,7 +34,7 @@ export default async function OrgPatientChartPage({ params }: { params: Promise<
   if (!file) notFound();
 
   const [chart, appointments] = await Promise.all([
-    getPatientChart(id, organization.id),
+    getPatientChart(id, organization.id, user.id),
     prisma.appointment.findMany({
       where: { organizationId: organization.id, organizationPatientId: file.id },
       orderBy: { startAt: 'desc' },
@@ -49,6 +50,7 @@ export default async function OrgPatientChartPage({ params }: { params: Promise<
   const age = file.patientProfile.dateOfBirth
     ? Math.max(0, Math.floor((Date.now() - file.patientProfile.dateOfBirth.getTime()) / (365.25 * 24 * 60 * 60_000)))
     : null;
+  const sharedSources = chart.organizations.filter((item) => chart.sharedSourceIds.includes(item.organizationId));
 
   return (
     <div className="space-y-5">
@@ -63,6 +65,8 @@ export default async function OrgPatientChartPage({ params }: { params: Promise<
         subtitle={`${file.fileNumber} · ${organization.name}${age !== null ? ` · ${age} ${ar ? 'سنة' : 'yrs'}` : ''}${file.patientProfile.bloodType ? ` · ${file.patientProfile.bloodType}` : ''}`}
         action={<StatusBadge status={file.status} locale={locale} />}
       />
+
+      {sharedSources.length ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[10px] leading-5 text-emerald-900">{ar ? `تعرض هذه الصفحة أيضًا بيانات سريرية سمح المريض بمشاركتها من: ${sharedSources.map((item) => item.organization.name).join('، ')}. كل وصول مسجل.` : `This page also includes clinical data the patient approved from: ${sharedSources.map((item) => item.organization.name).join(', ')}. Access is audited.`}</div> : null}
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-4">

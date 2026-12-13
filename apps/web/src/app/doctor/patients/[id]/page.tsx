@@ -40,7 +40,6 @@ export default async function DoctorPatientChartPage({
     where: { id },
     include: {
       user: { select: { name: true, phone: true, email: true } },
-      consents: { where: { status: 'ACTIVE' }, include: { granteeOrganization: { select: { name: true } } } },
     },
   });
   if (!profile) notFound();
@@ -54,17 +53,19 @@ export default async function DoctorPatientChartPage({
   const practice = practices.find((item) => item.organizationId === requestedOrganization) ?? practices[0];
   if (!practice) notFound();
 
-  const [chart, appointments, hasRelationship, destinations, referrals, doctorStatus] = await Promise.all([
-    getPatientChart(id, practice.organizationId),
+  const hasRelationship = await prisma.appointment.findFirst({
+    where: { doctorProfileId, organizationPatient: { patientProfileId: id, organizationId: practice.organizationId } },
+    select: { id: true },
+  });
+  if (!hasRelationship) notFound();
+
+  const [chart, appointments, destinations, referrals, doctorStatus] = await Promise.all([
+    getPatientChart(id, practice.organizationId, user.id),
     prisma.appointment.findMany({
       where: { doctorProfileId, organizationPatientId: practice.id },
       orderBy: { startAt: 'desc' },
       take: 10,
       include: { service: { select: { name: true } }, branch: { select: { name: true } } },
-    }),
-    prisma.appointment.findFirst({
-      where: { doctorProfileId, organizationPatientId: practice.id },
-      select: { id: true },
     }),
     prisma.organization.findMany({
       where: { id: { not: practice.organizationId }, status: 'APPROVED' },
@@ -80,7 +81,6 @@ export default async function DoctorPatientChartPage({
     }) : Promise.resolve([]),
     prisma.doctorProfile.findUnique({ where: { id: doctorProfileId }, select: { verificationStatus: true } }),
   ]);
-  if (!hasRelationship) notFound();
   if (referrals.length) await writeAudit({
     organizationId: practice.organizationId,
     actorUserId: user.id,
@@ -89,8 +89,8 @@ export default async function DoctorPatientChartPage({
     metadata: { count: referrals.length, referralIds: referrals.map(({ id }) => id) },
   });
 
+  const sharedSources = chart.organizations.filter((item) => chart.sharedSourceIds.includes(item.organizationId));
   const appointment = appointments.find((item) => item.startAt > new Date());
-  const consent = profile.consents.find((item) => item.granteeOrganization.name === practice.organization.name);
   const age = profile.dateOfBirth
     ? Math.floor((Date.now() - profile.dateOfBirth.getTime()) / (365.25 * 24 * 60 * 60_000))
     : null;
@@ -139,9 +139,7 @@ export default async function DoctorPatientChartPage({
           {chart.conditions.filter((item) => item.status === 'ACTIVE').map((item) => (
             <span key={item.id} className="rounded-full bg-amber-50 px-2.5 py-1 text-[9px] font-bold text-amber-700 ring-1 ring-amber-100">{item.name}</span>
           ))}
-          <span className={`ms-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-bold ring-1 ${consent ? 'bg-emerald-50 text-emerald-700 ring-emerald-100' : 'bg-slate-50 text-slate-500 ring-slate-200'}`}>
-            <ShieldCheck className="h-3 w-3" /> {consent ? `${ar ? 'موافقة نشطة' : 'Active consent'} — ${consent.scope}` : ar ? 'لا موافقة مشتركة' : 'No shared consent'}
-          </span>
+          {sharedSources.length ? <span className="ms-auto inline-flex flex-wrap items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[9px] font-bold text-emerald-700 ring-1 ring-emerald-100"><ShieldCheck className="h-3 w-3" />{ar ? `بيانات بموافقة المريض من: ${sharedSources.map((item) => item.organization.name).join('، ')}` : `Patient-approved data from: ${sharedSources.map((item) => item.organization.name).join(', ')}`}</span> : null}
         </div>
       </div>
 

@@ -37,8 +37,8 @@ export default async function DoctorPatientsPage({
             include: {
               user: { select: { name: true, phone: true, email: true } },
               consents: {
-                where: { status: 'ACTIVE' },
-                select: { id: true, scope: true },
+                where: { status: 'ACTIVE', grantorOrganizationId: { not: null } },
+                select: { id: true, scope: true, granteeOrganizationId: true, expiresAt: true },
               },
             },
           },
@@ -88,7 +88,7 @@ export default async function DoctorPatientsPage({
       nextVisit,
       allergies: appointment.organizationPatient.allergies.map((item) => item.substance),
       conditions: appointment.organizationPatient.conditions.map((item) => item.name),
-      consentScopes: profile.consents.map((consent) => consent.scope),
+      consentScopes: profile.consents.filter((consent) => consent.granteeOrganizationId === appointment.organization.id && (!consent.expiresAt || consent.expiresAt > new Date())).map((consent) => consent.scope),
       status: appointment.organizationPatient.status,
     });
   }

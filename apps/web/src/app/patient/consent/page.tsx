@@ -11,9 +11,8 @@ const SCOPE_LABELS: Record<string, { ar: string; en: string }> = {
   PRESCRIPTIONS: { ar: 'الوصفات الطبية', en: 'Prescriptions' },
   LABS: { ar: 'نتائج المختبر', en: 'Lab results' },
   IMAGING: { ar: 'تقارير الأشعة', en: 'Imaging reports' },
-  DOCUMENTS: { ar: 'المستندات', en: 'Documents' },
   ALLERGIES: { ar: 'الحساسية', en: 'Allergies' },
-  FULL_RECORD: { ar: 'السجل الكامل', en: 'Full record' },
+  FULL_RECORD: { ar: 'كل السجل السريري المتاح', en: 'All available clinical records' },
 };
 
 export default async function PatientConsentPage() {
@@ -32,15 +31,16 @@ export default async function PatientConsentPage() {
       },
     }),
     prisma.organizationPatient.findMany({
-      where: { patientProfileId },
+      where: { patientProfileId, status: 'ACTIVE' },
       include: { organization: { select: { id: true, name: true } } },
       orderBy: { updatedAt: 'desc' },
     }),
   ]);
 
-  const active = consents.filter((consent) => consent.status === 'ACTIVE');
-  const history = consents.filter((consent) => consent.status !== 'ACTIVE');
-  const organizations = files.map((file) => ({ id: file.organization.id, name: file.organization.name }));
+  const now = new Date();
+  const active = consents.filter((consent) => consent.status === 'ACTIVE' && (!consent.expiresAt || consent.expiresAt > now));
+  const history = consents.filter((consent) => consent.status !== 'ACTIVE' || (consent.expiresAt && consent.expiresAt <= now));
+  const sourceOrganizations = files.filter((file) => file.status === 'ACTIVE').map((file) => ({ id: file.organization.id, name: file.organization.name }));
 
   return (
     <div className="space-y-5">
@@ -64,7 +64,8 @@ export default async function PatientConsentPage() {
       </section>
 
       <Panel title={ar ? 'منح موافقة جديدة' : 'Grant new access'}>
-        <GrantConsentForm locale={locale} organizations={organizations} />
+        <GrantConsentForm locale={locale} sourceOrganizations={sourceOrganizations} />
+        <p className="mt-3 text-[9px] leading-5 text-slate-500">{ar ? 'المشاركة الحالية تشمل الزيارات والوصفات والمختبر والأشعة والحساسية والحالات والأدوية المسجلة حسب النطاق. المستندات والمرفقات الطبية غير مشمولة حتى تفعيل تخزين الملفات الآمن.' : 'Current sharing covers available encounters, prescriptions, lab and imaging records, allergies, conditions, and medications according to scope. Medical documents and attachments are excluded until secure file storage is enabled.'}</p>
       </Panel>
 
       <Panel title={ar ? `الموافقات النشطة (${active.length})` : `Active consents (${active.length})`}>
@@ -76,11 +77,13 @@ export default async function PatientConsentPage() {
                   <div>
                     <p className="text-[11px] font-extrabold text-navy-900">{consent.granteeOrganization.name}</p>
                     <p className="mt-0.5 text-[9px] text-slate-400">{ar ? 'النطاق' : 'Scope'}: {SCOPE_LABELS[consent.scope]?.[locale] ?? consent.scope}</p>
+                    {consent.grantorOrganization ? <p className="mt-0.5 text-[9px] text-slate-500">{ar ? 'مصدر السجل' : 'Record source'}: {consent.grantorOrganization.name}</p> : null}
                   </div>
                   <StatusBadge status={consent.status} locale={locale} />
                 </div>
                 <div className="mt-2 space-y-0.5 text-[9px] text-slate-500">
                   <p>{ar ? 'مُنحت في' : 'Granted'}: {consent.grantedAt ? formatDateInZone(consent.grantedAt, 'Asia/Aden', locale) : '—'}</p>
+                  <p>{ar ? 'تنتهي في' : 'Expires'}: {consent.expiresAt ? formatDateInZone(consent.expiresAt, 'Asia/Aden', locale) : ar ? 'دون انتهاء' : 'No expiry'}</p>
                   {consent.purpose ? <p>{ar ? 'الغرض' : 'Purpose'}: {consent.purpose}</p> : null}
                   {consent.grantorOrganization ? <p>{ar ? 'المؤسسة المانحة' : 'Grantor'}: {consent.grantorOrganization.name}</p> : null}
                 </div>
@@ -103,9 +106,9 @@ export default async function PatientConsentPage() {
               <div key={consent.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 p-3">
                 <div>
                   <p className="text-[11px] font-bold text-navy-900">{consent.granteeOrganization.name}</p>
-                  <p className="text-[9px] text-slate-400">{SCOPE_LABELS[consent.scope]?.[locale] ?? consent.scope} · {consent.revokedAt ? formatDateInZone(consent.revokedAt, 'Asia/Aden', locale) : ''}</p>
+                  <p className="text-[9px] text-slate-400">{consent.grantorOrganization ? `${consent.grantorOrganization.name} → ` : ''}{SCOPE_LABELS[consent.scope]?.[locale] ?? consent.scope} · {consent.expiresAt && consent.expiresAt <= now ? ar ? 'منتهية' : 'Expired' : consent.revokedAt ? formatDateInZone(consent.revokedAt, 'Asia/Aden', locale) : ''}</p>
                 </div>
-                <StatusBadge status={consent.status} locale={locale} />
+                <StatusBadge status={consent.expiresAt && consent.expiresAt <= now ? 'EXPIRED' : consent.status} locale={locale} />
               </div>
             ))}
           </div>

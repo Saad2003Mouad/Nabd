@@ -354,22 +354,63 @@ export async function getPatientDashboard(patientProfileId: string) {
   return { upcoming, recentEncounters, consents, unreadNotifications, organizations };
 }
 
-export async function getPatientChart(patientProfileId: string, organizationId?: string) {
+export async function getPatientChart(patientProfileId: string, organizationId?: string, actorUserId?: string) {
+  const now = new Date();
+  const sharingConsents = organizationId
+    ? await prisma.patientConsent.findMany({
+        where: {
+          patientProfileId,
+          granteeOrganizationId: organizationId,
+          grantorOrganizationId: { not: null },
+          status: 'ACTIVE',
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        select: { id: true, grantorOrganizationId: true, scope: true },
+      })
+    : [];
+  const sourceScopes = new Map<string, Set<string>>();
+  for (const consent of sharingConsents) {
+    if (!consent.grantorOrganizationId) continue;
+    const scopes = sourceScopes.get(consent.grantorOrganizationId) ?? new Set<string>();
+    scopes.add(consent.scope);
+    sourceScopes.set(consent.grantorOrganizationId, scopes);
+  }
+  const allowedOrganizationIds = organizationId
+    ? [organizationId, ...sourceScopes.keys()]
+    : undefined;
   const orgPatients = await prisma.organizationPatient.findMany({
-    where: { patientProfileId, ...(organizationId ? { organizationId } : {}) },
-    include: {
-      organization: { select: { id: true, name: true, slug: true } },
-    },
+    where: { patientProfileId, ...(allowedOrganizationIds ? { organizationId: { in: allowedOrganizationIds } } : {}) },
+    select: { id: true, organizationId: true, organization: { select: { id: true, name: true, slug: true } } },
   });
 
-  const ids = orgPatients.map((item) => item.id);
-  if (!ids.length) {
-    return { organizations: [], encounters: [], prescriptions: [], labs: [], imaging: [], allergies: [], conditions: [], medications: [] };
+  const localIds = new Set(orgPatients.filter((item) => !organizationId || item.organizationId === organizationId).map((item) => item.id));
+  const idsFor = (scope: string) => orgPatients
+    .filter((item) => localIds.has(item.id) || sourceScopes.get(item.organizationId)?.has('FULL_RECORD') || sourceScopes.get(item.organizationId)?.has(scope))
+    .map((item) => item.id);
+  const encounterIds = idsFor('ENCOUNTERS');
+  const prescriptionIds = idsFor('PRESCRIPTIONS');
+  const labIds = idsFor('LABS');
+  const imagingIds = idsFor('IMAGING');
+  const allergyIds = idsFor('ALLERGIES');
+  const fullRecordIds = orgPatients.filter((item) => localIds.has(item.id) || sourceScopes.get(item.organizationId)?.has('FULL_RECORD')).map((item) => item.id);
+  const sharedSourceIds = [...sourceScopes.keys()].filter((sourceId) => orgPatients.some((item) => item.organizationId === sourceId));
+  if (organizationId && sharedSourceIds.length && actorUserId) {
+    await writeAudit({
+      organizationId,
+      actorUserId,
+      action: 'patient.chart.shared_records_viewed',
+      entity: 'PatientProfile',
+      entityId: patientProfileId,
+      metadata: { sourceOrganizationIds: sharedSourceIds, consentIds: sharingConsents.filter((item) => item.grantorOrganizationId && sharedSourceIds.includes(item.grantorOrganizationId)).map((item) => item.id), scopes: [...new Set(sharingConsents.filter((item) => item.grantorOrganizationId && sharedSourceIds.includes(item.grantorOrganizationId)).map((item) => item.scope))] },
+    });
+  }
+  if (!orgPatients.length) {
+    return { organizations: orgPatients, sharedSourceIds, sharingConsents, encounters: [], prescriptions: [], labs: [], imaging: [], allergies: [], conditions: [], medications: [] };
   }
 
   const [encounters, prescriptions, labs, imaging, allergies, conditions, medications] = await Promise.all([
     prisma.clinicalEncounter.findMany({
-      where: { organizationPatientId: { in: ids }, status: 'SIGNED' },
+      where: { organizationPatientId: { in: encounterIds }, status: 'SIGNED' },
       orderBy: { signedAt: 'desc' },
       include: {
         organization: { select: { name: true } },
@@ -378,27 +419,29 @@ export async function getPatientChart(patientProfileId: string, organizationId?:
       },
     }),
     prisma.prescription.findMany({
-      where: { organizationPatientId: { in: ids }, status: { in: ['ISSUED', 'DISPENSED'] } },
+      where: { organizationPatientId: { in: prescriptionIds }, status: { in: ['ISSUED', 'DISPENSED'] } },
       orderBy: { createdAt: 'desc' },
       include: { organization: { select: { name: true } }, items: true },
     }),
     prisma.labOrder.findMany({
-      where: { organizationPatientId: { in: ids } },
+      where: { organizationPatientId: { in: labIds } },
       orderBy: { orderedAt: 'desc' },
       include: { organization: { select: { name: true } }, results: true },
     }),
     prisma.imagingOrder.findMany({
-      where: { organizationPatientId: { in: ids } },
+      where: { organizationPatientId: { in: imagingIds } },
       orderBy: { orderedAt: 'desc' },
       include: { organization: { select: { name: true } }, results: true },
     }),
-    prisma.allergy.findMany({ where: { organizationPatientId: { in: ids } }, orderBy: { createdAt: 'desc' } }),
-    prisma.condition.findMany({ where: { organizationPatientId: { in: ids } }, orderBy: { createdAt: 'desc' } }),
-    prisma.medication.findMany({ where: { organizationPatientId: { in: ids } }, orderBy: { createdAt: 'desc' } }),
+    prisma.allergy.findMany({ where: { organizationPatientId: { in: allergyIds } }, orderBy: { createdAt: 'desc' } }),
+    prisma.condition.findMany({ where: { organizationPatientId: { in: fullRecordIds } }, orderBy: { createdAt: 'desc' } }),
+    prisma.medication.findMany({ where: { organizationPatientId: { in: fullRecordIds } }, orderBy: { createdAt: 'desc' } }),
   ]);
 
   return {
     organizations: orgPatients,
+    sharedSourceIds,
+    sharingConsents,
     encounters,
     prescriptions,
     labs,
