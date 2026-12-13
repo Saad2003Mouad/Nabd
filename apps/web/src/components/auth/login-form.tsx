@@ -32,6 +32,18 @@ function homeFor(user: SessionUser | undefined) {
   return '/patient';
 }
 
+/**
+ * Never let a stale `next` or `?role=` hint send an authenticated user to a
+ * portal their account cannot open. An admin who followed a patient link used
+ * to land on `/patient`, bounce through a guard, and finally reach `/admin`
+ * after a slow double redirect. Keep deep links only inside the user's portal.
+ */
+function redirectFor(user: SessionUser | undefined, next?: string) {
+  const home = homeFor(user);
+  if (!next || !next.startsWith('/') || next.startsWith('//')) return home;
+  return next === home || next.startsWith(`${home}/`) ? next : home;
+}
+
 export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
   const router = useRouter();
   const ar = locale === 'ar';
@@ -77,9 +89,8 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
         );
       }
 
-      const redirectTo = next || homeFor(body?.data?.user as SessionUser | undefined);
+      const redirectTo = redirectFor(body?.data?.user as SessionUser | undefined, next);
       router.replace(redirectTo);
-      router.refresh();
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : '';
       setError(
