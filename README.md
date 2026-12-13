@@ -2,8 +2,8 @@
 
 A global, multi-tenant healthcare platform: one shared backend, a patient/doctor/organization web portal, a marketing website, and a separate mobile app.
 
-> **Status: early development (not production-ready).**
-> The database, authentication API, public application/booking APIs, and a read-only bilingual AI assistant are real and tested. Most portal screens still render clearly labeled demo data and are not yet wired to the API. The mobile app is a scaffold with no screens yet. Payments, secure file storage, email and SMS are **disabled by design**. External AI is optional and runs only when configured.
+> **Status: working demo (not production-ready for real patient data).**
+> Authentication, RBAC, appointments, patient/doctor/organization/admin portals, consents, referrals, labs, imaging, inventory, medication reminders, manual invoicing and audit logs read and write live PostgreSQL data. All people and clinical records are fictional seed data. Payments, secure file storage, email, SMS and push delivery are **disabled by design**; telemedicine video is not implemented; the mobile app still has no screens. External AI is optional and runs only when configured.
 
 ## Repository layout
 
@@ -28,8 +28,8 @@ scripts/      Database diagnostics and brand processing
 
 ## What actually works
 
-- **Database** — PostgreSQL (Supabase) with a 56-model multi-tenant schema. Initial migrations are applied and the demo seed runs successfully.
-- **API** — 19 route modules, including:
+- **Database** — PostgreSQL (Supabase) with a 63-model multi-tenant schema. Six migrations are applied, and the demo seed provisions named workspace accounts.
+- **API** — 55 route modules, including:
   - `GET /api/v1/health` — service and database health
   - `POST /api/v1/ai/chat`, `GET /api/v1/ai/status` — role-aware read-only assistant
   - `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`
@@ -41,25 +41,31 @@ scripts/      Database diagnostics and brand processing
   - `GET/POST /api/v1/appointments`, `POST /api/v1/appointments/[id]/cancel`
   - `GET/PATCH /api/v1/me`
   - `GET /api/v1/notifications`, `POST /api/v1/notifications/read-all`
-- **Web** — marketing site (Arabic RTL default + English LTR), legal pages, application forms, login/registration, patient, doctor, organization and admin portal interfaces, plus a floating bilingual assistant on the public site and every portal.
+- **Web** — marketing site (Arabic RTL default + English LTR), legal pages, application forms, login/registration, and database-backed patient, doctor, organization and admin portals, plus a floating bilingual assistant on the public site and every portal.
+- **Clinical workflows** — consent-gated cross-organization chart sharing, medical referrals, lab orders/results, imaging orders/reports, inventory and stock movements, medication reminders and dose logs, printable patient records, and manual invoices/payments.
 - **AI assistant** — role-scoped, read-only answers grounded in live Prisma data for public, patient, doctor, organization and admin surfaces. Uses Groq when `NABD_AI_API_KEY` is configured; otherwise falls back to deterministic grounded answers. Every exchange is written to the audit log. The assistant never books, cancels, signs, pays or changes records.
 - **Security foundations** — bcrypt password hashing, signed HTTP-only session cookies, RBAC roles/permissions, tenant-scoped queries, audit logging, input validation with Zod, and basic per-process rate limiting.
 
-Verified locally:
+Verified against the deployed workspace:
 
 - `GET /api/v1/health` → `ok`, database `up`
-- Demo login → `200` with a session
-- `GET /api/v1/appointments` → returns the seeded patient's appointments
+- Named workspace login → `200` with a session
+- `/admin`, `/org`, `/doctor` and `/patient` portals → `200` for their permitted roles
+- `/admin/users`, `/org/inventory` and `/patient/waitlist` → `200` after applying all migrations
 
-## What is still demo or missing
+## What is still missing
 
-- Portal dashboards, queues, reports, finance and settings screens use static demo data. They are **UI previews**, not live records.
-- Booking flow UI is not yet connected to the slots/appointment API.
-- Mobile app has configuration, theme and demo fixtures only — **zero screens**.
-- No automated tests, CI pipeline or observability yet.
-- No secure file uploads until a server-side storage key is configured.
-- External AI is optional. With no key, the public assistant stays in grounded mode and portal assistants stay in deterministic grounded mode until `NABD_AI_PHI_ALLOWED=true` is deliberately set for fictional demo data or after a privacy review.
-- No payments, telemedicine, email, SMS or push notifications.
+- **Telemedicine video** — booking type exists, but there is no video provider or meeting room.
+- **Online payments** — finance is manual invoices and recorded payments; no gateway, refunds or automatic reconciliation.
+- **Secure file uploads** — verification and clinical documents cannot be uploaded until storage is configured.
+- **Email, SMS and push delivery** — only in-app notifications are written.
+- **Mobile app screens** — configuration only, no patient-facing screens.
+- **Interoperability** — no FHIR/HL7, lab-device or national health-record integration.
+- **Insurance, pharmacy dispensing and inpatient/bed management** — not implemented.
+- **MFA and distributed rate limiting** — not implemented; rate limiting is per process.
+- **Automated tests, CI and observability** — none yet.
+- **Report exports** — reports are on-screen only; no PDF/Excel export.
+- **External AI** — optional. With no key, the assistant stays in grounded mode until `NABD_AI_PHI_ALLOWED=true` is deliberately set for fictional demo data or after a privacy review.
 - No real patient data is included. All demo people and organizations are fictional.
 
 ## Local setup
@@ -138,10 +144,12 @@ Notes:
 ## Next milestones
 
 1. Build the mobile app screens (patient-first) against the shared API.
-2. Replace demo portal data with authenticated API queries, starting with patient appointments and organization queues.
-3. Add secure file storage, consent enforcement and clinical record workflows.
-4. Add integration tests, CI, and staging/production deployment configuration.
-5. Complete Arabic/English content review and accessibility audit.
+2. Add secure file storage and verification-document uploads.
+3. Add a real payment gateway and automated reconciliation.
+4. Add telemedicine video rooms and calendar sync.
+5. Add email/SMS/push delivery and FHIR/HL7 interoperability.
+6. Add automated tests, CI, observability, MFA and distributed rate limiting.
+7. Complete Arabic/English content review and accessibility audit.
 
 ## License
 
