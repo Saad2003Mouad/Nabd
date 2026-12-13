@@ -11,6 +11,7 @@
     "db:migrate:dev": "dotenv -e ../../.env.local -- prisma migrate dev",
     "db:push": "dotenv -e ../../.env.local -- prisma db push",
     "db:seed": "dotenv -e ../../.env.local -- tsx src/seed.ts",
+    "db:provision": "dotenv -e ../../.env.local -- tsx src/provision-workspace.ts",
     "db:studio": "dotenv -e ../../.env.local -- prisma studio"
   },
   "prisma": {

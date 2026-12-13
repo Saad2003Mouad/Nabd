@@ -19,6 +19,7 @@
     "db:generate": "npm run db:generate -w @nabd/db",
     "db:migrate": "npm run db:migrate -w @nabd/db",
     "db:seed": "npm run db:seed -w @nabd/db",
+    "db:provision": "npm run db:provision -w @nabd/db",
     "db:studio": "npm run db:studio -w @nabd/db",
     "brand:build": "node scripts/process-logo.mjs"
   },

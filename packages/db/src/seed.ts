@@ -1,10 +1,29 @@
+import { createHmac } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
-const DEMO_PASSWORD = process.env.NABD_SEED_DEMO_PASSWORD || 'NabdDemo!2026';
 const SEED_DEMO = process.env.NABD_SEED_DEMO !== 'false';
+const WORKSPACE_PASSWORD_SEED = process.env.NABD_WORKSPACE_PASSWORD_SEED?.trim();
+
+/**
+ * Named workspace accounts replace the old shared demo login. Each password is
+ * derived from a long local secret so no reusable credential is committed to
+ * the repository. Run `npm run db:provision` to print the current credentials.
+ */
+function workspacePassword(key: string) {
+  if (!WORKSPACE_PASSWORD_SEED || WORKSPACE_PASSWORD_SEED.length < 24) {
+    throw new Error(
+      'NABD_WORKSPACE_PASSWORD_SEED must be set to at least 24 characters before seeding workspace accounts.',
+    );
+  }
+  const body = createHmac('sha256', WORKSPACE_PASSWORD_SEED)
+    .update(`nabd-workspace:${key}:v1`)
+    .digest('base64url')
+    .slice(0, 15);
+  return `Nabd!${body}7`;
+}
 
 async function seedPlans() {
   const plans = [
@@ -164,12 +183,21 @@ async function upsertUser(input: {
 }
 
 async function seedDemo() {
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
+  const [adminHash, ownerHash, doctorHash, patientHash, receptionHash, accountantHash, pendingDoctorHash] =
+    await Promise.all([
+      bcrypt.hash(workspacePassword('admin'), 12),
+      bcrypt.hash(workspacePassword('owner'), 12),
+      bcrypt.hash(workspacePassword('doctor'), 12),
+      bcrypt.hash(workspacePassword('patient'), 12),
+      bcrypt.hash(workspacePassword('reception'), 12),
+      bcrypt.hash(workspacePassword('finance'), 12),
+      bcrypt.hash(workspacePassword('pending-doctor'), 12),
+    ]);
 
   const admin = await upsertUser({
-    email: 'admin@nabd.demo',
+    email: 'admin@nabd.test',
     name: 'سالم الإداري',
-    passwordHash,
+    passwordHash: adminHash,
     platformRole: 'SUPER_ADMIN',
   });
 
@@ -186,7 +214,7 @@ async function seedDemo() {
       city: 'صنعاء',
       timezone: 'Asia/Aden',
       currency: 'YER',
-      email: 'owner@nabd.demo',
+      email: 'owner@nabd.test',
       phone: '+967 1 234 567',
       description: 'رعاية متكاملة تجمع الطب العام والأسرة والقلب والأطفال في بيئة رقمية واحدة.',
       licenseNumber: 'MOH-9938',
@@ -198,36 +226,36 @@ async function seedDemo() {
   await seedPermissionsAndRoles(organization.id);
 
   const owner = await upsertUser({
-    email: 'owner@nabd.demo',
+    email: 'owner@nabd.test',
     name: 'د. سارة العبسي',
-    passwordHash,
+    passwordHash: ownerHash,
     phone: '+967 777 100 200',
   });
 
   const doctorUser = await upsertUser({
-    email: 'sara@nabd.demo',
+    email: 'doctor@nabd.test',
     name: 'د. سارة العبسي',
-    passwordHash,
+    passwordHash: doctorHash,
     phone: '+967 777 100 201',
   });
 
   const patientUser = await upsertUser({
-    email: 'amal@nabd.demo',
+    email: 'patient@nabd.test',
     name: 'أمل محمد الحميري',
-    passwordHash,
+    passwordHash: patientHash,
     phone: '+967 777 300 400',
   });
 
   const receptionist = await upsertUser({
-    email: 'rana@nabd.demo',
+    email: 'reception@nabd.test',
     name: 'رنا الحكيمي',
-    passwordHash,
+    passwordHash: receptionHash,
   });
 
   const accountant = await upsertUser({
-    email: 'sami@nabd.demo',
+    email: 'finance@nabd.test',
     name: 'سامي القباطي',
-    passwordHash,
+    passwordHash: accountantHash,
   });
 
   const doctorProfile = await prisma.doctorProfile.upsert({
@@ -584,7 +612,7 @@ async function seedDemo() {
       city: 'صنعاء',
       timezone: 'Asia/Aden',
       currency: 'YER',
-      email: 'clinic@nabd.demo',
+      email: 'clinic@nabd.test',
       phone: '+967 777 100 201',
       description: 'عيادة خاصة للدكتورة سارة العبسي، استشارات طب الأسرة والرعاية الوقائية.',
       licenseNumber: 'MOH-5521',
@@ -886,9 +914,9 @@ async function seedDemo() {
   });
 
   const pendingDoctorUser = await upsertUser({
-    email: 'layla@nabd.demo',
+    email: 'pending.doctor@nabd.test',
     name: 'د. ليلى الشامي',
-    passwordHash,
+    passwordHash: pendingDoctorHash,
     phone: '+967 777 500 600',
   });
   const pendingDoctor = await prisma.doctorProfile.upsert({
@@ -997,11 +1025,8 @@ async function seedDemo() {
   }
 
   console.log('✓ Demo organization, staff, services, appointments, and invoice');
-  console.log(`  Admin:   admin@nabd.demo`);
-  console.log(`  Owner:   owner@nabd.demo`);
-  console.log(`  Doctor:  sara@nabd.demo`);
-  console.log(`  Patient: amal@nabd.demo`);
-  console.log(`  Password: ${DEMO_PASSWORD}`);
+  console.log('  Workspace accounts now use @nabd.test addresses with unique passwords.');
+  console.log('  Run `npm run db:provision` to print the current credentials.');
 }
 
 async function main() {

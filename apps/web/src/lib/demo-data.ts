@@ -370,7 +370,7 @@ export const patientProfile = {
   nameEn: 'Amal Mohammed Alhimiari',
   fileNumber: 'NBD-10428',
   phone: '+967 77 123 4567',
-  email: 'amal@nabd.demo',
+  email: 'patient@nabd.test',
   bloodType: 'O+',
   age: 32,
   city: 'صنعاء',
@@ -554,12 +554,12 @@ export const organizationBranches = [
 ];
 
 export const organizationStaff = [
-  { id: 's1', name: 'د. سارة العبسي', role: 'مالك المؤسسة / طبيبة', email: 'sara@nabd.demo', status: 'ACTIVE', lastActive: 'الآن' },
-  { id: 's2', name: 'أ. محمد الأهدل', role: 'مدير العمليات', email: 'mohammed@nabd.demo', status: 'ACTIVE', lastActive: 'قبل 12 دقيقة' },
-  { id: 's3', name: 'أ. رنا الحكيمي', role: 'استقبال', email: 'rana@nabd.demo', status: 'ACTIVE', lastActive: 'قبل 3 دقائق' },
-  { id: 's4', name: 'أ. سامي القباطي', role: 'محاسب', email: 'sami@nabd.demo', status: 'ACTIVE', lastActive: 'أمس' },
-  { id: 's5', name: 'د. مريم الشامي', role: 'طبيبة أطفال', email: 'mariam@nabd.demo', status: 'ACTIVE', lastActive: 'قبل ساعة' },
-  { id: 's6', name: 'أ. نجلاء السقاف', role: 'ممرضة', email: 'najla@nabd.demo', status: 'INVITED', lastActive: '—' },
+  { id: 's1', name: 'د. سارة العبسي', role: 'مالك المؤسسة / طبيبة', email: 'owner@nabd.test', status: 'ACTIVE', lastActive: 'الآن' },
+  { id: 's2', name: 'أ. محمد الأهدل', role: 'مدير العمليات', email: 'manager@nabd.test', status: 'ACTIVE', lastActive: 'قبل 12 دقيقة' },
+  { id: 's3', name: 'أ. رنا الحكيمي', role: 'استقبال', email: 'reception@nabd.test', status: 'ACTIVE', lastActive: 'قبل 3 دقائق' },
+  { id: 's4', name: 'أ. سامي القباطي', role: 'محاسب', email: 'finance@nabd.test', status: 'ACTIVE', lastActive: 'أمس' },
+  { id: 's5', name: 'د. مريم الشامي', role: 'طبيبة أطفال', email: 'mariam@nabd.test', status: 'ACTIVE', lastActive: 'قبل ساعة' },
+  { id: 's6', name: 'أ. نجلاء السقاف', role: 'ممرضة', email: 'nurse@nabd.test', status: 'ACTIVE', lastActive: '—' },
 ];
 
 export const organizationServices = [

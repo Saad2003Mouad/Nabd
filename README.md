@@ -86,14 +86,29 @@ npm run build
 npm run db:studio
 ```
 
-### Demo accounts (fictional, development only)
+### Workspace accounts (fictional rows, development only)
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Patient | `amal@nabd.demo` | `NabdDemo!2026` |
-| Doctor | `sara@nabd.demo` | `NabdDemo!2026` |
-| Organization owner | `owner@nabd.demo` | `NabdDemo!2026` |
-| Platform admin | `admin@nabd.demo` | `NabdDemo!2026` |
+The old shared `@nabd.demo` password has been removed. Seeding now creates named
+`@nabd.test` users and derives a unique password for each one from
+`NABD_WORKSPACE_PASSWORD_SEED`. Run `npm run db:provision` to print the current
+emails, roles, and passwords for this workspace.
+
+| Role | Email |
+| --- | --- |
+| Platform admin | `admin@nabd.test` |
+| Platform compliance | `compliance@nabd.test` |
+| Platform support | `support@nabd.test` |
+| Organization owner | `owner@nabd.test` |
+| Organization manager | `manager@nabd.test` |
+| Doctor | `doctor@nabd.test` |
+| Nurse | `nurse@nabd.test` |
+| Receptionist | `reception@nabd.test` |
+| Accountant | `finance@nabd.test` |
+| Patient | `patient@nabd.test` |
+| Doctor pending verification | `pending.doctor@nabd.test` |
+
+These are still fictional test rows on a demo database. They demonstrate real
+role guards and database-backed workflows, not real patient care.
 
 ## Environment and security
 
@@ -102,7 +117,7 @@ npm run db:studio
 - Set a pool that matches the workload, for example `?pgbouncer=true&connection_limit=5&pool_timeout=20&sslmode=require`. A limit of `1` serializes the assistant's multi-query context and can hit pool timeouts.
 - `NABD_STORAGE_PROVIDER`, `NABD_PAYMENT_PROVIDER`, email and SMS default to disabled. `NABD_FEATURE_AI` defaults to disabled until a key and privacy decision are in place.
 - `NABD_AI_PHI_ALLOWED=true` sends portal context to the external provider. Use it only with fictional demo data or after a privacy/DPA review. When false, portal assistants use deterministic grounded answers over the same live data.
-- Demo credentials must never be reused in production.
+- Workspace credentials must never be reused in production.
 - Rate limiting is in-process only; a distributed limiter is required before horizontal scaling.
 
 ## Deployment on Vercel

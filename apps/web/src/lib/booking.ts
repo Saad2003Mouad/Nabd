@@ -111,7 +111,7 @@ export async function listBookableDoctors(): Promise<BookingDoctor[]> {
  */
 function photoFor(email: string) {
   const map: Record<string, string> = {
-    'sara@nabd.demo': '/images/doctors/sara.jpg',
+    'doctor@nabd.test': '/images/doctors/sara.jpg',
   };
   return map[email] ?? null;
 }
