@@ -76,6 +76,15 @@ enum DoctorVerificationStatus {
   SUSPENDED
 }
 
+/**
+ * Break-glass access is time-boxed and always reviewed afterwards. Expiry is
+ * derived from `expiresAt`; REVIEWED records the governance decision.
+ */
+enum EmergencyAccessStatus {
+  ACTIVE
+  REVIEWED
+}
+
 enum AppointmentStatus {
   PENDING
   CONFIRMED
@@ -273,6 +282,8 @@ model User {
   conversationParticipants ConversationParticipant[]
   messages                 Message[]
   auditLogs                AuditLog[]                @relation("AuditActor")
+  emergencyAccesses        EmergencyAccess[]         @relation("EmergencyAccessActor")
+  emergencyAccessReviews   EmergencyAccess[]         @relation("EmergencyAccessReviewer")
   files                    FileObject[]
   consentsCreated          PatientConsent[]          @relation("ConsentCreatedBy")
   supportTicketsRequested  SupportTicket[]           @relation("SupportRequester")
@@ -320,6 +331,7 @@ model PatientProfile {
   consents             PatientConsent[]
   medicalReferrals     MedicalReferral[]
   clinicalCalculations ClinicalCalculation[]
+  emergencyAccesses    EmergencyAccess[]
 
   @@index([countryCode])
 }
@@ -417,6 +429,7 @@ model Organization {
   idempotencyKeys       IdempotencyKey[]
   doctorAvailabilities  DoctorAvailability[]
   inventoryItems        InventoryItem[]
+  emergencyAccesses     EmergencyAccess[]
 
   @@index([status, type])
   @@index([countryCode, city])
@@ -588,6 +601,7 @@ model OrganizationPatient {
   conversations        Conversation[]
   invoices             Invoice[]
   clinicalCalculations ClinicalCalculation[]
+  emergencyAccesses    EmergencyAccess[]
 
   @@unique([organizationId, patientProfileId])
   @@unique([organizationId, fileNumber])
@@ -1126,6 +1140,41 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([actorUserId, createdAt])
   @@index([entity, entityId])
+}
+
+/**
+ * An explicit, reasoned emergency-data access. The clinical profile is shown
+ * only while the grant is active; reviewers see access metadata, not the
+ * patient's clinical content.
+ */
+model EmergencyAccess {
+  id                    String                @id @default(cuid())
+  organizationId        String
+  organizationPatientId String
+  patientProfileId      String
+  actorUserId           String
+  actorRole             String
+  reason                String
+  scope                 String[]              @default([])
+  status                EmergencyAccessStatus @default(ACTIVE)
+  expiresAt             DateTime
+  reviewedAt            DateTime?
+  reviewedById          String?
+  reviewNote            String?
+  ip                    String?
+  userAgent             String?
+  createdAt             DateTime              @default(now())
+
+  organization        Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationPatient OrganizationPatient @relation(fields: [organizationPatientId], references: [id], onDelete: Cascade)
+  patientProfile      PatientProfile      @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  actor               User                @relation("EmergencyAccessActor", fields: [actorUserId], references: [id], onDelete: Cascade)
+  reviewedBy          User?               @relation("EmergencyAccessReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([patientProfileId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([status, expiresAt])
 }
 
 model FileObject {

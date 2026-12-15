@@ -28,6 +28,7 @@ export default async function DoctorLayout({ children }: { children: React.React
     { href: '/doctor/schedule', label: t.doctor.globalSchedule, icon: 'calendar-days' },
     { href: '/doctor/patients', label: t.doctor.patients, icon: 'users' },
     { href: '/doctor/clinical', label: locale === 'ar' ? 'الذكاء السريري' : 'Clinical intelligence', icon: 'sparkles' },
+    { href: '/doctor/emergency', label: locale === 'ar' ? 'الوصول الطارئ' : 'Emergency access', icon: 'shield' },
     { href: '/doctor/encounters', label: t.doctor.encounters, icon: 'file-heart' },
     { href: '/doctor/messages', label: t.doctor.messages, icon: 'messages-square' },
     { href: '/doctor/profile', label: t.doctor.profile, icon: 'user-round' },

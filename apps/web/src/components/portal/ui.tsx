@@ -110,6 +110,7 @@ const STATUS_LABELS: Record<string, { ar: string; en: string; tone: keyof typeof
   NO_SHOW: { ar: 'لم يحضر', en: 'No show', tone: 'rose' },
   RESCHEDULED: { ar: 'أعيدت جدولته', en: 'Rescheduled', tone: 'slate' },
   ACTIVE: { ar: 'نشط', en: 'Active', tone: 'emerald' },
+  REVIEWED: { ar: 'تمت المراجعة', en: 'Reviewed', tone: 'blue' },
   REVOKED: { ar: 'مسحوب', en: 'Revoked', tone: 'rose' },
   EXPIRED: { ar: 'منتهي', en: 'Expired', tone: 'slate' },
   DRAFT: { ar: 'مسودة', en: 'Draft', tone: 'slate' },
