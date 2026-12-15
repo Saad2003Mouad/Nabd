@@ -50,6 +50,61 @@ const BRAND_TO_GENERIC: Record<string, string> = {
   'بروفين': 'ibuprofen',
 };
 
+/**
+ * Arabic-first prescribing is the default in NABD, so the safety engine must
+ * resolve Arabic generic names to the same canonical ingredient keys used by
+ * the interaction rules. Keys are stored in a light normalized form: no
+ * definite article, unified alef/ya/ta-marbuta variants.
+ */
+const ARABIC_TO_GENERIC: Record<string, string> = {
+  ميتفورمين: 'metformin',
+  املوديبين: 'amlodipine',
+  ايبوبروفين: 'ibuprofen',
+  بروفين: 'ibuprofen',
+  وارفارين: 'warfarin',
+  اتورفاستاتين: 'atorvastatin',
+  روسوفاستاتين: 'rosuvastatin',
+  سيمفاستاتين: 'simvastatin',
+  بنسلين: 'penicillin',
+  اموكسيسيلين: 'amoxicillin',
+  اموكسيسيللين: 'amoxicillin',
+  باراسيتامول: 'paracetamol',
+  اسيتامينوفين: 'paracetamol',
+  بنادول: 'paracetamol',
+  اسبرين: 'aspirin',
+  لوسارتان: 'losartan',
+  فالسارتان: 'valsartan',
+  انالابريل: 'enalapril',
+  ليسينوبريل: 'lisinopril',
+  راميبريل: 'ramipril',
+  سبيرونولاكتون: 'spironolactone',
+  فوروسيميد: 'furosemide',
+  كلاريثرومايسين: 'clarithromycin',
+  اريثرومايسين: 'erythromycin',
+  ميترونيدازول: 'metronidazole',
+  سيرترالين: 'sertraline',
+  فلوكسيتين: 'fluoxetine',
+  ترامادول: 'tramadol',
+  ميثوتريكسات: 'methotrexate',
+  ريفاروكسابان: 'rivaroxaban',
+  ابيكسابان: 'apixaban',
+  كلوبيدوجريل: 'clopidogrel',
+  ديكلوفيناك: 'diclofenac',
+  نابروكسين: 'naproxen',
+  سلفاميثوكسازول: 'sulfamethoxazole',
+  تريميثوبريم: 'trimethoprim',
+  كوتريموكسازول: 'cotrimoxazole',
+  بريدنيزولون: 'prednisolone',
+};
+
+function arabicIngredientKey(token: string): string {
+  return token
+    .replace(/^ال/, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه');
+}
+
 const GENERIC_ALIASES: Record<string, string> = {
   acetaminophen: 'paracetamol',
   'amoxicillin/clavulanate': 'amoxicillin',
@@ -147,6 +202,9 @@ export function normalizeDrugName(name: string): string {
   const tokens = value.split(/[^a-z0-9\u0600-\u06FF]+/).filter(Boolean);
   const filtered = tokens.filter((token) => !SALT_SUFFIXES.has(token) && !NON_INGREDIENT_WORDS.has(token));
   const first = filtered[0] ?? tokens[0] ?? '';
+  if (/[\u0600-\u06FF]/.test(first)) {
+    return ARABIC_TO_GENERIC[arabicIngredientKey(first)] ?? first;
+  }
   return BRAND_TO_GENERIC[first] ?? GENERIC_ALIASES[first] ?? first;
 }
 
