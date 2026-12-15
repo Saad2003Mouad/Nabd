@@ -30,7 +30,10 @@ export default async function DoctorMessagesPage({
       messages: {
         orderBy: { createdAt: 'asc' },
         take: 100,
-        include: { sender: { select: { id: true, name: true } } },
+        include: {
+          sender: { select: { id: true, name: true } },
+          files: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } },
+        },
       },
     },
   });
@@ -75,11 +78,15 @@ export default async function DoctorMessagesPage({
 
           {selected ? (
             <Panel title={`${selected.organizationPatient.patientProfile.user.name} · ${selected.subject || (ar ? 'محادثة' : 'Conversation')}`}>
-              <p className="mb-2 flex items-center gap-1.5 text-[9px] text-slate-400"><Building2 className="h-3 w-3" />{selected.organization.name} · {selected.organizationPatient.fileNumber}</p>
+              <p className="mb-2 flex flex-wrap items-center gap-1.5 text-[9px] text-slate-400">
+                <Building2 className="h-3 w-3" />{selected.organization.name} · {selected.organizationPatient.fileNumber}
+                {selected.isInternal ? <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[8px] font-bold text-navy-700 ring-1 ring-navy-100">{ar ? 'مناقشة داخلية للفريق' : 'Internal team discussion'}</span> : null}
+              </p>
               <MessageThread
                 conversationId={selected.id}
                 locale={locale}
                 currentUserId={user.id}
+                canAnalyze
                 initialMessages={selected.messages.map((message) => ({
                   id: message.id,
                   senderId: message.senderId,
@@ -87,6 +94,7 @@ export default async function DoctorMessagesPage({
                   body: message.body,
                   readAt: message.readAt?.toISOString() ?? null,
                   createdAt: message.createdAt.toISOString(),
+                  files: message.files,
                 }))}
               />
             </Panel>

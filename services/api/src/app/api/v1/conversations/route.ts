@@ -3,6 +3,7 @@ import { requireSession } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { z } from 'zod';
 import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { requireDoctorPatientPractice } from '@/lib/clinical';
 
 export async function GET(request: Request) {
   try {
@@ -24,7 +25,10 @@ export async function GET(request: Request) {
         messages: {
           orderBy: { createdAt: 'asc' },
           take: 100,
-          include: { sender: { select: { id: true, name: true } } },
+          include: {
+            sender: { select: { id: true, name: true } },
+            files: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } },
+          },
         },
       },
     });
@@ -37,6 +41,8 @@ export async function GET(request: Request) {
 const schema = z.object({
   organizationPatientId: z.string().min(1),
   doctorProfileId: z.string().min(1).optional(),
+  participantUserId: z.string().min(1).optional(),
+  mode: z.enum(['patient', 'internal']).default('patient'),
   subject: z.string().trim().max(160).optional(),
   body: z.string().trim().min(1).max(4000).optional(),
 });
@@ -55,7 +61,10 @@ const conversationInclude = {
   messages: {
     orderBy: { createdAt: 'asc' as const },
     take: 100,
-    include: { sender: { select: { id: true, name: true } } },
+    include: {
+      sender: { select: { id: true, name: true } },
+      files: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } },
+    },
   },
 } as const;
 
@@ -81,6 +90,88 @@ export async function POST(request: Request) {
       },
     });
     if (!practice) return fail(404, 'PATIENT_FILE_NOT_FOUND', 'ملف المريض غير موجود');
+
+    if (input.mode === 'internal') {
+      if (!user.doctorProfileId) return fail(403, 'NOT_A_DOCTOR', 'المحادثة الداخلية متاحة للطبيب فقط');
+      await requireDoctorPatientPractice(user, practice.id);
+      if (!input.participantUserId) return fail(422, 'PARTICIPANT_REQUIRED', 'اختر طبيبًا أو موظفًا لمناقشة الحالة');
+      if (input.participantUserId === user.id) return fail(422, 'SELF_CONVERSATION', 'لا يمكن بدء محادثة داخلية مع نفسك');
+
+      const colleague = await prisma.membership.findFirst({
+        where: {
+          userId: input.participantUserId,
+          organizationId: practice.organizationId,
+          status: 'ACTIVE',
+          user: { status: 'ACTIVE' },
+        },
+        select: {
+          id: true,
+          user: { select: { id: true, name: true, doctorProfile: { select: { id: true } } } },
+        },
+      });
+      if (!colleague) return fail(404, 'COLLEAGUE_NOT_FOUND', 'الزميل غير موجود أو غير نشط في هذه المؤسسة');
+
+      const existingInternal = await prisma.conversation.findFirst({
+        where: {
+          organizationPatientId: practice.id,
+          isInternal: true,
+          participants: { some: { userId: user.id } },
+          AND: [
+            { participants: { some: { userId: input.participantUserId } } },
+            { participants: { none: { role: 'PATIENT' } } },
+          ],
+        },
+        orderBy: { updatedAt: 'desc' },
+        include: conversationInclude,
+      });
+
+      if (existingInternal) {
+        if (input.body) {
+          await prisma.message.create({
+            data: { conversationId: existingInternal.id, senderId: user.id, body: input.body },
+          });
+          await prisma.conversation.update({ where: { id: existingInternal.id }, data: { updatedAt: new Date() } });
+        }
+        return ok({ conversation: existingInternal, created: false });
+      }
+
+      const conversation = await prisma.conversation.create({
+        data: {
+          organizationId: practice.organizationId,
+          organizationPatientId: practice.id,
+          subject: input.subject || 'مناقشة حالة',
+          channelType: 'INTERNAL',
+          isInternal: true,
+          participants: {
+            create: [
+              { userId: user.id, role: 'DOCTOR' },
+              { userId: input.participantUserId, role: colleague.user.doctorProfile ? 'DOCTOR' : 'STAFF' },
+            ],
+          },
+          ...(input.body
+            ? { messages: { create: { senderId: user.id, body: input.body } } }
+            : {}),
+        },
+        include: conversationInclude,
+      });
+
+      await writeAudit({
+        organizationId: practice.organizationId,
+        actorUserId: user.id,
+        action: 'conversation.internal_created',
+        entity: 'Conversation',
+        entityId: conversation.id,
+        metadata: {
+          organizationPatientId: practice.id,
+          participantUserId: input.participantUserId,
+          hasOpeningMessage: Boolean(input.body),
+        },
+        ip: clientIp(request),
+        userAgent: request.headers.get('user-agent'),
+      });
+
+      return ok({ conversation, created: true }, { status: 201 });
+    }
 
     let doctorProfileId = input.doctorProfileId;
     if (user.doctorProfileId) {

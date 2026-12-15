@@ -23,6 +23,7 @@ import { EmptyState, InfoRow, Panel, StatusBadge } from '@/components/portal/ui'
 import { ReferralCreateForm } from '@/components/portal/referral-create-form';
 import { DoctorReferralCancelButton } from '@/components/portal/referral-actions';
 import { StartConversationButton } from '@/components/portal/start-conversation';
+import { PatientActionBar } from '@/components/portal/patient-action-bar';
 
 export default async function DoctorPatientChartPage({
   params,
@@ -61,7 +62,7 @@ export default async function DoctorPatientChartPage({
   });
   if (!hasRelationship) notFound();
 
-  const [chart, appointments, destinations, referrals, doctorStatus] = await Promise.all([
+  const [chart, appointments, destinations, referrals, doctorStatus, draftEncounter, draftPrescriptions] = await Promise.all([
     getPatientChart(id, practice.organizationId, user.id),
     prisma.appointment.findMany({
       where: { doctorProfileId, organizationPatientId: practice.id },
@@ -75,13 +76,24 @@ export default async function DoctorPatientChartPage({
       orderBy: { name: 'asc' },
       take: 100,
     }),
-    process.env.NABD_FEATURE_REFERRALS === 'true' ? prisma.medicalReferral.findMany({
+    prisma.medicalReferral.findMany({
       where: { patientProfileId: id, sourceDoctorProfileId: doctorProfileId, sourceOrganizationId: practice.organizationId },
       orderBy: { createdAt: 'desc' },
       take: 10,
       select: { id: true, status: true, specialty: true, priority: true, createdAt: true, responseNote: true, destinationOrganization: { select: { name: true } } },
-    }) : Promise.resolve([]),
+    }),
     prisma.doctorProfile.findUnique({ where: { id: doctorProfileId }, select: { verificationStatus: true } }),
+    prisma.clinicalEncounter.findFirst({
+      where: { organizationId: practice.organizationId, organizationPatientId: practice.id, doctorProfileId, status: 'DRAFT' },
+      orderBy: { updatedAt: 'desc' },
+      include: { diagnoses: { orderBy: { createdAt: 'asc' } } },
+    }),
+    prisma.prescription.findMany({
+      where: { organizationId: practice.organizationId, organizationPatientId: practice.id, doctorProfileId, status: 'DRAFT' },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      include: { items: true },
+    }),
   ]);
   if (referrals.length) await writeAudit({
     organizationId: practice.organizationId,
@@ -158,9 +170,68 @@ export default async function DoctorPatientChartPage({
         </div>
       </div>
 
+      <PatientActionBar
+        organizationPatientId={practice.id}
+        patientName={profile.user.name}
+        locale={locale}
+        record={{
+          bloodType: profile.bloodType,
+          emergencyName: profile.emergencyName,
+          emergencyPhone: profile.emergencyPhone,
+          city: profile.city,
+          address: profile.address,
+          notes: practice.notes,
+        }}
+        allergies={chart.allergies.map((item) => ({
+          id: item.id,
+          substance: item.substance,
+          reaction: item.reaction,
+          severity: item.severity,
+        }))}
+        conditions={chart.conditions.map((item) => ({
+          id: item.id,
+          name: item.name,
+          code: item.code,
+          status: item.status,
+          onsetDate: item.onsetDate?.toISOString() ?? null,
+        }))}
+        medications={chart.medications.map((item) => ({
+          id: item.id,
+          name: item.name,
+          dose: item.dose,
+          frequency: item.frequency,
+          route: item.route,
+          startDate: item.startDate?.toISOString() ?? null,
+          isActive: item.isActive,
+        }))}
+        draftEncounter={draftEncounter ? {
+          id: draftEncounter.id,
+          status: draftEncounter.status,
+          chiefComplaint: draftEncounter.chiefComplaint,
+          subjective: draftEncounter.subjective,
+          objective: draftEncounter.objective,
+          assessment: draftEncounter.assessment,
+          plan: draftEncounter.plan,
+          diagnoses: draftEncounter.diagnoses.map((item) => ({ id: item.id, description: item.description })),
+          createdAt: draftEncounter.createdAt.toISOString(),
+        } : null}
+        draftPrescriptions={draftPrescriptions.map((prescription) => ({
+          id: prescription.id,
+          createdAt: prescription.createdAt.toISOString(),
+          items: prescription.items.map((item) => ({
+            id: item.id,
+            medicationName: item.medicationName,
+            dose: item.dose,
+            frequency: item.frequency,
+            durationDays: item.durationDays,
+          })),
+        }))}
+      />
+
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-4">
-          {process.env.NABD_FEATURE_REFERRALS === 'true' ? <Panel title={ar ? 'إحالة طبية' : 'Medical referral'}>
+          <div id="referral" className="scroll-mt-24">
+          <Panel title={ar ? 'إحالة طبية' : 'Medical referral'}>
             {doctorStatus?.verificationStatus === 'VERIFIED' ? (
               <ReferralCreateForm
                 locale={locale}
@@ -175,7 +246,8 @@ export default async function DoctorPatientChartPage({
                 <div className="flex items-center gap-2"><StatusBadge status={referral.status} locale={locale} />{referral.status === 'AWAITING_PATIENT' ? <DoctorReferralCancelButton referralId={referral.id} locale={locale} /> : null}</div>
               </div>)}
             </div> : null}
-          </Panel> : null}
+          </Panel>
+          </div>
           <Panel title={ar ? 'الزيارات السريرية' : 'Clinical encounters'}>
             {chart.encounters.length ? (
               <div className="space-y-2">
@@ -240,6 +312,11 @@ export default async function DoctorPatientChartPage({
                     <p className="text-[10px] font-bold text-navy-900">{lab.organization.name}</p>
                     <StatusBadge status={lab.status} locale={locale} />
                   </div>
+                  {lab.testNames.length ? (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {lab.testNames.map((test) => <span key={test} className="rounded-full bg-blue-50 px-2 py-0.5 text-[8px] font-bold text-blue-700 ring-1 ring-blue-100">{test}</span>)}
+                    </div>
+                  ) : null}
                   {lab.results.map((result) => (
                     <p key={result.id} className="mt-1 flex justify-between text-[9px]"><span className="text-slate-500">{result.testName}</span><span className="font-bold text-navy-800">{result.value} {result.unit}{result.flag ? ` (${result.flag})` : ''}</span></p>
                   ))}

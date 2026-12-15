@@ -11,10 +11,10 @@
 
 Each state change writes a `MedicalReferralEvent` and an `AuditLog` entry. The shared encounter data is snapshotted at creation so changes to the source chart cannot silently expand what the patient approved. Notifications do not include clinical information.
 
-## Enabling the feature
+## Database prerequisite
 
-The feature is disabled unless `NABD_FEATURE_REFERRALS=true` is set on both the web and API runtimes. Before enabling it, apply migration `20261213030000_medical_referrals` to the intended database using the deployment's reviewed migration process. The migration is additive; it creates referral tables and enum types.
+Referrals are part of the standard clinical workspace; there is no separate feature flag. Apply migration `20261213030000_medical_referrals` to the intended database using the deployment's reviewed migration process before using the workflow. The migration is additive; it creates referral tables and enum types.
 
-Do not enable the flag before the migration has succeeded. Keep the flag unset or `false` in environments that have not applied the migration.
+Do not expose referral screens in an environment where the migration has not succeeded.
 
 No third-party service key is needed. This version uses the platform's in-app notifications. Email, SMS, FHIR exchange, file attachments, and automatic appointment creation are not part of this workflow yet.

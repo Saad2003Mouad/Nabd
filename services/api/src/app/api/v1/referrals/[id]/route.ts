@@ -12,7 +12,6 @@ const organizationActionSchema = z.object({
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    if (process.env.NABD_FEATURE_REFERRALS !== 'true') return fail(503, 'FEATURE_DISABLED', 'الإحالات الطبية غير مفعّلة حاليًا');
     const user = await requireSession(request);
     if (!user.doctorProfileId) return fail(403, 'NOT_A_DOCTOR', 'إلغاء الإحالة متاح للطبيب المُحيل فقط');
     const { id } = await params;
@@ -61,7 +60,6 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    if (process.env.NABD_FEATURE_REFERRALS !== 'true') return fail(503, 'FEATURE_DISABLED', 'الإحالات الطبية غير مفعّلة حاليًا');
     const user = await requireSession(request);
     const { id } = await params;
     const input = patientActionSchema.parse(await readJson(request));
@@ -171,7 +169,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    if (process.env.NABD_FEATURE_REFERRALS !== 'true') return fail(503, 'FEATURE_DISABLED', 'الإحالات الطبية غير مفعّلة حاليًا');
     const tenant = await getTenantContext(request, 'clinical:write');
     const { id } = await params;
     const input = organizationActionSchema.parse(await readJson(request));

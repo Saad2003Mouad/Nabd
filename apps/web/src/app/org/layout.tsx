@@ -23,7 +23,7 @@ export default async function OrgLayout({ children }: { children: React.ReactNod
     { href: '/org/reports', label: t.organization.reports, icon: 'chart-no-axes-combined' },
     { href: '/org/ads', label: t.organization.ads, icon: 'megaphone' },
   ];
-  if (process.env.NABD_FEATURE_REFERRALS === 'true' && can(membership, 'clinical:read')) nav.splice(4, 0, { href: '/org/referrals', label: locale === 'ar' ? 'الإحالات الطبية' : 'Referrals', icon: 'file-heart' });
+  if (can(membership, 'clinical:read')) nav.splice(4, 0, { href: '/org/referrals', label: locale === 'ar' ? 'الإحالات الطبية' : 'Referrals', icon: 'file-heart' });
   if (can(membership, 'reports:read')) nav.push({ href: '/org/flow', label: locale === 'ar' ? 'ذكاء تدفق المستشفى' : 'Hospital flow', icon: 'chart-no-axes-combined' });
   if (can(membership, 'audit:read')) nav.push({ href: '/org/emergency-access', label: locale === 'ar' ? 'مراجعة الوصول الطارئ' : 'Emergency access review', icon: 'shield' });
 

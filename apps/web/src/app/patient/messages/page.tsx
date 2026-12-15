@@ -25,7 +25,10 @@ export default async function PatientMessagesPage({
       messages: {
         orderBy: { createdAt: 'asc' },
         take: 100,
-        include: { sender: { select: { id: true, name: true } } },
+        include: {
+          sender: { select: { id: true, name: true } },
+          files: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } },
+        },
       },
     },
   });
@@ -75,6 +78,7 @@ export default async function PatientMessagesPage({
                   body: message.body,
                   readAt: message.readAt?.toISOString() ?? null,
                   createdAt: message.createdAt.toISOString(),
+                  files: message.files,
                 }))}
               />
             </Panel>

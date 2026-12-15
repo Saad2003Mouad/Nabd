@@ -16,7 +16,6 @@ const createSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    if (process.env.NABD_FEATURE_REFERRALS !== 'true') return fail(503, 'FEATURE_DISABLED', 'الإحالات الطبية غير مفعّلة حاليًا');
     const user = await requireSession(request);
     if (!user.doctorProfileId) return fail(403, 'NOT_A_DOCTOR', 'إنشاء الإحالات متاح للطبيب فقط');
     const input = createSchema.parse(await readJson(request));

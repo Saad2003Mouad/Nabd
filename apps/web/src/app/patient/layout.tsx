@@ -21,7 +21,7 @@ export default async function PatientLayout({ children }: { children: React.Reac
     { href: '/patient/waitlist', label: locale === 'ar' ? 'قائمة الانتظار' : 'Waitlist', icon: 'calendar-days' },
     { href: '/patient/records', label: t.patient.records, icon: 'file-heart' },
     { href: '/patient/medications', label: locale === 'ar' ? 'الأدوية والجرعات' : 'Medications', icon: 'file-heart' },
-    ...(process.env.NABD_FEATURE_REFERRALS === 'true' ? [{ href: '/patient/referrals', label: locale === 'ar' ? 'الإحالات الطبية' : 'Referrals', icon: 'stethoscope' as const }] : []),
+    { href: '/patient/referrals', label: locale === 'ar' ? 'الإحالات الطبية' : 'Referrals', icon: 'stethoscope' },
     { href: '/patient/timeline', label: locale === 'ar' ? 'الخط الزمني الصحي' : 'Health timeline', icon: 'file-heart' },
     { href: '/patient/consent', label: t.patient.consent, icon: 'shield-check' },
     { href: '/patient/messages', label: t.patient.messages, icon: 'messages-square' },

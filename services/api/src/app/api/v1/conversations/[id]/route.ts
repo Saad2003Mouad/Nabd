@@ -44,6 +44,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             readAt: true,
             createdAt: true,
             sender: { select: { id: true, name: true } },
+            files: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } },
           },
         },
       },

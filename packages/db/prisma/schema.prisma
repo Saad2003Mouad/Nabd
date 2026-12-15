@@ -965,6 +965,7 @@ model LabOrder {
   doctorProfileId       String
   status                OrderStatus   @default(ORDERED)
   priority              OrderPriority @default(ROUTINE)
+  testNames             String[]      @default([])
   notes                 String?
   orderedAt             DateTime      @default(now())
   resultedAt            DateTime?
@@ -1269,10 +1270,30 @@ model Message {
   readAt         DateTime?
   createdAt      DateTime  @default(now())
 
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User                @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  files        MessageAttachment[]
 
   @@index([conversationId, createdAt])
+}
+
+/**
+ * Private clinical attachments are stored in the database for the pilot so
+ * file sharing works without an unconfigured external bucket. The serving
+ * route checks conversation membership and never exposes the bytes publicly.
+ */
+model MessageAttachment {
+  id        String   @id @default(cuid())
+  messageId String
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
 }
 
 model Notification {

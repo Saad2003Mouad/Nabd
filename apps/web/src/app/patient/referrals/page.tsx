@@ -21,7 +21,6 @@ export default async function PatientReferralsPage({ searchParams }: { searchPar
   const locale = await getLocale();
   const ar = locale === 'ar';
   const { patientProfileId } = await requirePatient('/patient/referrals');
-  if (process.env.NABD_FEATURE_REFERRALS !== 'true') return <div className="space-y-5"><PageHeader title={ar ? 'الإحالات الطبية' : 'Medical referrals'} subtitle={ar ? 'تبادل آمن للمعلومات الطبية بعد موافقة المريض.' : 'Secure clinical referrals shared with patient approval.'} /><EmptyState icon={<ShieldCheck className="h-5 w-5" />} title={ar ? 'الميزة غير مفعّلة بعد' : 'Feature is not enabled yet'} body={ar ? 'تُفعّل الإحالات بعد تطبيق ترحيل قاعدة البيانات ومراجعة إعدادات بيئة التشغيل.' : 'Referrals can be enabled after the database migration is applied and runtime settings are reviewed.'} /></div>;
   const params = await searchParams;
   const requestedPage = Array.isArray(params.page) ? params.page[0] : params.page;
   const requested = Math.max(1, Number.parseInt(requestedPage || '1', 10) || 1);
