@@ -83,17 +83,22 @@ async function callCompletion(input: {
   messages: GroqMessage[];
   tools: GroqToolDefinition[];
   maxTokens: number;
+  temperature?: number;
+  json?: boolean;
 }) {
   const body: Record<string, unknown> = {
     model: input.model,
     messages: input.messages,
-    temperature: 0.35,
+    temperature: input.temperature ?? 0.35,
     max_tokens: input.maxTokens,
     stream: false,
   };
   if (input.tools.length) {
     body.tools = input.tools;
     body.tool_choice = 'auto';
+  }
+  if (input.json) {
+    body.response_format = { type: 'json_object' };
   }
 
   const response = await fetch(GROQ_ENDPOINT, {
@@ -245,6 +250,79 @@ export async function runGroqAgent(input: {
       const isTimeout = error instanceof Error && error.name === 'TimeoutError';
       if (isTimeout && attempt < config.keys.length - 1) continue;
       console.error('[ai] provider call failed', error instanceof Error ? error.message : error);
+      return {
+        ok: false,
+        error: isTimeout ? 'AI provider timed out' : 'AI provider is unreachable',
+        retryable: true,
+      };
+    }
+  }
+
+  return { ok: false, error: 'No AI provider key could serve the request', retryable: true };
+}
+
+/**
+ * One-shot completion for bounded, server-built tasks such as documentation
+ * drafting. Unlike the chat agent, the prompt is not truncated to the chat
+ * limits; callers are responsible for sending only the minimum clinical facts
+ * needed for the task and for never treating the answer as a signed record.
+ */
+export async function runGroqSingleTurn(input: {
+  systemPrompt: string;
+  userPrompt: string;
+  maxTokens?: number;
+  temperature?: number;
+  json?: boolean;
+}): Promise<GroqRunResult> {
+  const config = getAiConfig();
+  if (!config.featureEnabled) {
+    return { ok: false, error: 'AI feature is disabled', retryable: false };
+  }
+  if (!config.keys.length) {
+    return { ok: false, error: 'AI provider key is not configured', retryable: false };
+  }
+
+  const messages: GroqMessage[] = [
+    { role: 'system', content: input.systemPrompt.slice(0, 8_000) },
+    { role: 'user', content: input.userPrompt.slice(0, 24_000) },
+  ];
+  const start = cursor++ % config.keys.length;
+
+  for (let attempt = 0; attempt < config.keys.length; attempt += 1) {
+    const keySlot = (start + attempt) % config.keys.length;
+    const key = config.keys[keySlot];
+    if (!key) continue;
+
+    try {
+      const completion = await callCompletion({
+        key,
+        model: config.model,
+        messages,
+        tools: [],
+        maxTokens: input.maxTokens ?? 1_600,
+        temperature: input.temperature ?? 0.2,
+        json: input.json,
+      });
+
+      if (!completion.ok) {
+        if (completion.retryable && attempt < config.keys.length - 1) continue;
+        return {
+          ok: false,
+          error: completion.error,
+          status: completion.status,
+          retryable: completion.retryable,
+        };
+      }
+
+      const answer = (completion.message.content ?? '').trim();
+      if (!answer) {
+        return { ok: false, error: 'AI provider returned an empty answer', retryable: true };
+      }
+      return { ok: true, answer, toolsUsed: [], model: config.model, keySlot };
+    } catch (error) {
+      const isTimeout = error instanceof Error && error.name === 'TimeoutError';
+      if (isTimeout && attempt < config.keys.length - 1) continue;
+      console.error('[ai] single-turn call failed', error instanceof Error ? error.message : error);
       return {
         ok: false,
         error: isTimeout ? 'AI provider timed out' : 'AI provider is unreachable',

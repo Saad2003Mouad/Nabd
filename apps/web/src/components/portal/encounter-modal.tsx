@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Loader2, PenLine, Save, ShieldCheck, Stethoscope } from 'lucide-react';
+import { CheckCircle2, Loader2, PenLine, Save, ShieldCheck, Sparkles, Stethoscope, X } from 'lucide-react';
 import { PortalModal } from './modal';
 
 export type EncounterDraft = {
@@ -15,6 +15,17 @@ export type EncounterDraft = {
   plan: string | null;
   diagnoses: Array<{ id: string; description: string }>;
   createdAt: string;
+};
+
+type AiDraft = {
+  subjective: string;
+  objective: string;
+  assessment: string;
+  plan: string;
+  missingInformation: string[];
+  flags: string[];
+  model: string;
+  promptVersion: string;
 };
 
 const fieldClass =
@@ -38,6 +49,9 @@ export function EncounterModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [aiDraft, setAiDraft] = useState<AiDraft | null>(null);
 
   const [form, setForm] = useState({
     chiefComplaint: initialEncounter?.chiefComplaint ?? '',
@@ -95,6 +109,77 @@ export function EncounterModal({
   function update(field: keyof typeof form, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
     setSaved('');
+  }
+
+  async function generateAiDraft() {
+    if (!encounter) return;
+    setAiBusy(true);
+    setAiError('');
+    setAiDraft(null);
+    try {
+      const diagnoses = form.diagnoses
+        .split(/\r?\n/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+      const response = await fetch(`/api/v1/doctor/encounters/${encounter.id}/documentation-draft`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          locale,
+          current: {
+            chiefComplaint: form.chiefComplaint,
+            subjective: form.subjective,
+            objective: form.objective,
+            assessment: form.assessment,
+            plan: form.plan,
+            diagnoses,
+          },
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(
+          payload?.error?.message ||
+            (ar ? 'تعذر توليد مسودة بالذكاء الاصطناعي.' : 'Could not generate an AI draft.'),
+        );
+      }
+      const data = payload.data;
+      setAiDraft({
+        subjective: data.draft.subjective ?? '',
+        objective: data.draft.objective ?? '',
+        assessment: data.draft.assessment ?? '',
+        plan: data.draft.plan ?? '',
+        missingInformation: data.draft.missingInformation ?? [],
+        flags: data.draft.flags ?? [],
+        model: data.model ?? '',
+        promptVersion: data.promptVersion ?? '',
+      });
+    } catch (caught) {
+      setAiError(
+        caught instanceof Error ? caught.message : ar ? 'تعذر توليد مسودة بالذكاء الاصطناعي.' : 'Could not generate an AI draft.',
+      );
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function applyAiDraft() {
+    if (!aiDraft) return;
+    setForm((current) => ({
+      ...current,
+      subjective: aiDraft.subjective,
+      objective: aiDraft.objective,
+      assessment: aiDraft.assessment,
+      plan: aiDraft.plan,
+    }));
+    setAiDraft(null);
+    setError('');
+    setSaved(
+      ar
+        ? 'طُبّقت المسودة على الحقول. راجع كل جملة وعدّلها قبل الحفظ، ثم وقّع بنفسك.'
+        : 'The draft was applied to the fields. Review and edit every line before saving, then sign yourself.',
+    );
   }
 
   async function submit(action: 'SAVE' | 'SIGN') {
@@ -171,6 +256,62 @@ export function EncounterModal({
             <span>{ar ? 'لن تدخل السجل الدائم حتى توقّعها بنفسك.' : 'It does not enter the permanent record until you sign it.'}</span>
           </div>
 
+          {aiDraft ? (
+            <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-[10px] font-extrabold text-violet-900">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {ar ? 'مسودة مساعدة للمراجعة' : 'Assistance draft for review'}
+                </p>
+                <button type="button" onClick={() => setAiDraft(null)} className="grid h-6 w-6 place-items-center rounded-md text-violet-500 hover:bg-violet-100" aria-label={ar ? 'تجاهل المسودة' : 'Discard draft'}>
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <p className="mt-1 text-[9px] leading-5 text-violet-800/80">
+                {ar
+                  ? 'هذا نص مقترح من نموذج لغوي اعتمادًا على المعطيات المرسلة فقط. لم يُحفظ بعد، ولا يُعد موقّعًا أو مراجَعًا. راجع كل جملة قبل التطبيق.'
+                  : 'This text is suggested by a language model using only the supplied facts. It is not saved and is not signed or reviewed. Check every line before applying.'}
+              </p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {([
+                  ['subjective', ar ? 'القصة المرضية' : 'Subjective'],
+                  ['objective', ar ? 'الفحص السريري' : 'Objective'],
+                  ['assessment', ar ? 'التقييم' : 'Assessment'],
+                  ['plan', ar ? 'الخطة' : 'Plan'],
+                ] as const).map(([field, label]) => (
+                  <div key={field} className="rounded-lg border border-violet-100 bg-white p-2">
+                    <p className="text-[8px] font-bold text-violet-700">{label}</p>
+                    <p className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap text-[9px] leading-5 text-slate-600">
+                      {aiDraft[field] || (ar ? 'غير موثق.' : 'Not documented.')}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              {aiDraft.missingInformation.length ? (
+                <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2">
+                  <p className="text-[8px] font-bold text-amber-800">{ar ? 'معلومات ناقصة تحتاج سؤالك للمريض' : 'Missing information to ask about'}</p>
+                  <ul className="mt-1 list-inside list-disc text-[9px] leading-5 text-amber-900">
+                    {aiDraft.missingInformation.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                </div>
+              ) : null}
+              {aiDraft.flags.length ? (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {aiDraft.flags.map((item) => <span key={item} className="rounded-full bg-rose-100 px-2 py-0.5 text-[8px] font-bold text-rose-800">{item}</span>)}
+                </div>
+              ) : null}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-violet-100 pt-2">
+                <p className="text-[8px] text-violet-500">{aiDraft.model ? `${aiDraft.model} · ${aiDraft.promptVersion}` : ''}</p>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => setAiDraft(null)} className="h-8 rounded-lg border border-violet-200 px-2.5 text-[9px] font-bold text-violet-700">{ar ? 'تجاهل' : 'Discard'}</button>
+                  <button type="button" onClick={applyAiDraft} className="inline-flex h-8 items-center gap-1 rounded-lg bg-violet-700 px-2.5 text-[9px] font-bold text-white"><CheckCircle2 className="h-3 w-3" />{ar ? 'تطبيق على الحقول' : 'Apply to fields'}</button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {aiError ? <p role="alert" className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-[10px] text-violet-800">{aiError}</p> : null}
+
           <label className="block">
             <span className="text-[10px] font-bold text-slate-600">{ar ? 'الشكوى الرئيسية' : 'Chief complaint'}</span>
             <input value={form.chiefComplaint} onChange={(event) => update('chiefComplaint', event.target.value)} maxLength={2000} className={`mt-1 ${fieldClass}`} placeholder={ar ? 'مثال: ألم صدر منذ يومين' : 'e.g. chest pain for two days'} />
@@ -212,11 +353,15 @@ export function EncounterModal({
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={onClose} className="h-9 rounded-lg border border-slate-200 px-3 text-[10px] font-bold text-slate-500">{ar ? 'إغلاق' : 'Close'}</button>
-              <button type="button" onClick={() => submit('SAVE')} disabled={saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-[10px] font-bold text-white disabled:opacity-60">
+              <button type="button" onClick={generateAiDraft} disabled={saving || aiBusy} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-[10px] font-bold text-violet-700 disabled:opacity-60">
+                {aiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                {ar ? 'مسودة مساعدة' : 'Assist draft'}
+              </button>
+              <button type="button" onClick={() => submit('SAVE')} disabled={saving || aiBusy} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-[10px] font-bold text-white disabled:opacity-60">
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 {ar ? 'حفظ المسودة' : 'Save draft'}
               </button>
-              <button type="button" onClick={() => submit('SIGN')} disabled={saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-[10px] font-bold text-white disabled:opacity-60">
+              <button type="button" onClick={() => submit('SIGN')} disabled={saving || aiBusy} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-[10px] font-bold text-white disabled:opacity-60">
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                 {ar ? 'توقيع الزيارة' : 'Sign visit'}
               </button>
