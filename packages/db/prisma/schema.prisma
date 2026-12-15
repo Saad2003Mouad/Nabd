@@ -316,9 +316,10 @@ model PatientProfile {
 
   user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   organizationPatients OrganizationPatient[]
-  appointmentWaitlist AppointmentWaitlist[]
+  appointmentWaitlist  AppointmentWaitlist[]
   consents             PatientConsent[]
   medicalReferrals     MedicalReferral[]
+  clinicalCalculations ClinicalCalculation[]
 
   @@index([countryCode])
 }
@@ -349,8 +350,9 @@ model DoctorProfile {
   imagingOrders         ImagingOrder[]
   verificationDocuments VerificationDocument[]
   adCampaigns           AdCampaign[]
-  referralsCreated      MedicalReferral[]       @relation("ReferralSourceDoctor")
-  referralsAssigned     MedicalReferral[]       @relation("ReferralDestinationDoctor")
+  referralsCreated      MedicalReferral[]      @relation("ReferralSourceDoctor")
+  referralsAssigned     MedicalReferral[]      @relation("ReferralDestinationDoctor")
+  clinicalCalculations  ClinicalCalculation[]
 
   @@index([verificationStatus])
 }
@@ -410,10 +412,11 @@ model Organization {
   consentsHeld          PatientConsent[]       @relation("ConsentGrantor")
   referralsSent         MedicalReferral[]      @relation("ReferralSourceOrganization")
   referralsReceived     MedicalReferral[]      @relation("ReferralDestinationOrganization")
+  clinicalCalculations  ClinicalCalculation[]
   supportTickets        SupportTicket[]
   idempotencyKeys       IdempotencyKey[]
   doctorAvailabilities  DoctorAvailability[]
-  inventoryItems       InventoryItem[]
+  inventoryItems        InventoryItem[]
 
   @@index([status, type])
   @@index([countryCode, city])
@@ -435,7 +438,7 @@ model OrganizationBranch {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization        Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   departments         Department[]
   doctorOrganizations DoctorOrganization[]
   availabilities      DoctorAvailability[]
@@ -574,16 +577,17 @@ model OrganizationPatient {
   organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   patientProfile PatientProfile @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
 
-  appointments  Appointment[]
-  encounters    ClinicalEncounter[]
-  allergies     Allergy[]
-  conditions    Condition[]
-  medications   Medication[]
-  prescriptions Prescription[]
-  labOrders     LabOrder[]
-  imagingOrders ImagingOrder[]
-  conversations Conversation[]
-  invoices      Invoice[]
+  appointments         Appointment[]
+  encounters           ClinicalEncounter[]
+  allergies            Allergy[]
+  conditions           Condition[]
+  medications          Medication[]
+  prescriptions        Prescription[]
+  labOrders            LabOrder[]
+  imagingOrders        ImagingOrder[]
+  conversations        Conversation[]
+  invoices             Invoice[]
+  clinicalCalculations ClinicalCalculation[]
 
   @@unique([organizationId, patientProfileId])
   @@unique([organizationId, fileNumber])
@@ -675,21 +679,21 @@ model Appointment {
 }
 
 model AppointmentWaitlist {
-  id               String        @id @default(cuid())
+  id               String          @id @default(cuid())
   patientProfileId String
   doctorProfileId  String
   organizationId   String
   branchId         String?
   preferredDate    String
   appointmentType  AppointmentType @default(IN_PERSON)
-  status           WaitlistStatus @default(WAITING)
+  status           WaitlistStatus  @default(WAITING)
   notifiedAt       DateTime?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
-  patientProfile PatientProfile    @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
-  doctorProfile  DoctorProfile     @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
-  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  patientProfile PatientProfile      @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  doctorProfile  DoctorProfile       @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   branch         OrganizationBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, doctorProfileId, preferredDate, status])
@@ -718,44 +722,72 @@ model ClinicalEncounter {
   doctorProfile       DoctorProfile       @relation(fields: [doctorProfileId], references: [id], onDelete: Restrict)
   appointment         Appointment?        @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
 
-  diagnoses     Diagnosis[]
-  prescriptions Prescription[]
-  labOrders     LabOrder[]
-  imagingOrders ImagingOrder[]
-  referrals     MedicalReferral[]
+  diagnoses            Diagnosis[]
+  prescriptions        Prescription[]
+  labOrders            LabOrder[]
+  imagingOrders        ImagingOrder[]
+  referrals            MedicalReferral[]
+  clinicalCalculations ClinicalCalculation[]
 
   @@index([organizationId, createdAt])
   @@index([organizationPatientId, createdAt])
 }
 
+model ClinicalCalculation {
+  id                    String   @id @default(cuid())
+  patientProfileId      String
+  organizationId        String
+  organizationPatientId String
+  doctorProfileId       String
+  encounterId           String?
+  calculatorId          String
+  calculatorVersion     String
+  title                 String
+  category              String
+  inputs                Json
+  output                Json
+  interpretation        String?
+  createdAt             DateTime @default(now())
+
+  patientProfile      PatientProfile      @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  organization        Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationPatient OrganizationPatient @relation(fields: [organizationPatientId], references: [id], onDelete: Cascade)
+  doctorProfile       DoctorProfile       @relation(fields: [doctorProfileId], references: [id], onDelete: Restrict)
+  encounter           ClinicalEncounter?  @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+
+  @@index([patientProfileId, createdAt])
+  @@index([organizationPatientId, createdAt])
+  @@index([doctorProfileId, createdAt])
+}
+
 /// A referral shares its summary and the one signed encounter selected by
 /// the referring doctor only after the patient explicitly approves it.
 model MedicalReferral {
-  id                        String                   @id @default(cuid())
-  patientProfileId          String
-  sourceOrganizationId      String
-  sourceDoctorProfileId     String
-  sourceEncounterId         String?
-  encounterSnapshot         Json
-  destinationOrganizationId String
+  id                         String                  @id @default(cuid())
+  patientProfileId           String
+  sourceOrganizationId       String
+  sourceDoctorProfileId      String
+  sourceEncounterId          String?
+  encounterSnapshot          Json
+  destinationOrganizationId  String
   destinationDoctorProfileId String?
-  specialty                 String
-  reason                    String
-  clinicalQuestion          String?
-  priority                  MedicalReferralPriority @default(ROUTINE)
-  status                    MedicalReferralStatus   @default(AWAITING_PATIENT)
-  patientApprovedAt         DateTime?
-  respondedAt               DateTime?
-  responseNote              String?
-  createdAt                 DateTime                 @default(now())
-  updatedAt                 DateTime                 @updatedAt
+  specialty                  String
+  reason                     String
+  clinicalQuestion           String?
+  priority                   MedicalReferralPriority @default(ROUTINE)
+  status                     MedicalReferralStatus   @default(AWAITING_PATIENT)
+  patientApprovedAt          DateTime?
+  respondedAt                DateTime?
+  responseNote               String?
+  createdAt                  DateTime                @default(now())
+  updatedAt                  DateTime                @updatedAt
 
-  patientProfile          PatientProfile    @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
-  sourceOrganization      Organization      @relation("ReferralSourceOrganization", fields: [sourceOrganizationId], references: [id], onDelete: Restrict)
-  destinationOrganization Organization      @relation("ReferralDestinationOrganization", fields: [destinationOrganizationId], references: [id], onDelete: Restrict)
-  sourceDoctor            DoctorProfile     @relation("ReferralSourceDoctor", fields: [sourceDoctorProfileId], references: [id], onDelete: Restrict)
-  destinationDoctor       DoctorProfile?    @relation("ReferralDestinationDoctor", fields: [destinationDoctorProfileId], references: [id], onDelete: SetNull)
-  sourceEncounter         ClinicalEncounter? @relation(fields: [sourceEncounterId], references: [id], onDelete: SetNull)
+  patientProfile          PatientProfile         @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  sourceOrganization      Organization           @relation("ReferralSourceOrganization", fields: [sourceOrganizationId], references: [id], onDelete: Restrict)
+  destinationOrganization Organization           @relation("ReferralDestinationOrganization", fields: [destinationOrganizationId], references: [id], onDelete: Restrict)
+  sourceDoctor            DoctorProfile          @relation("ReferralSourceDoctor", fields: [sourceDoctorProfileId], references: [id], onDelete: Restrict)
+  destinationDoctor       DoctorProfile?         @relation("ReferralDestinationDoctor", fields: [destinationDoctorProfileId], references: [id], onDelete: SetNull)
+  sourceEncounter         ClinicalEncounter?     @relation(fields: [sourceEncounterId], references: [id], onDelete: SetNull)
   events                  MedicalReferralEvent[]
 
   @@index([patientProfileId, createdAt])
@@ -838,20 +870,21 @@ model Medication {
   updatedAt             DateTime  @updatedAt
 
   organizationPatient OrganizationPatient @relation(fields: [organizationPatientId], references: [id], onDelete: Cascade)
+
   @@index([organizationPatientId, isActive])
 }
 
 model MedicationReminder {
-  id           String   @id @default(cuid())
-  prescriptionItemId String @unique
-  timesOfDay   String[]
-  timezone     String   @default("Asia/Aden")
-  enabled      Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  prescriptionItemId String   @unique
+  timesOfDay         String[]
+  timezone           String   @default("Asia/Aden")
+  enabled            Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  prescriptionItem PrescriptionItem @relation(fields: [prescriptionItemId], references: [id], onDelete: Cascade)
-  doses      MedicationDoseLog[]
+  prescriptionItem PrescriptionItem    @relation(fields: [prescriptionItemId], references: [id], onDelete: Cascade)
+  doses            MedicationDoseLog[]
 
   @@index([enabled])
 }
@@ -904,8 +937,8 @@ model PrescriptionItem {
   instructions   String?
   createdAt      DateTime @default(now())
 
-  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
-  reminder MedicationReminder?
+  prescription Prescription        @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  reminder     MedicationReminder?
 
   @@index([prescriptionId])
 }
@@ -993,23 +1026,23 @@ model ImagingResult {
 }
 
 model InventoryItem {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   organizationId String
   branchId       String?
   sku            String
   name           String
   category       String?
-  unit           String   @default("unit")
-  quantity       Decimal  @default(0) @db.Decimal(12, 3)
-  reorderLevel   Decimal  @default(0) @db.Decimal(12, 3)
-  unitCost       Decimal? @db.Decimal(12, 2)
-  currency       String   @default("YER")
+  unit           String    @default("unit")
+  quantity       Decimal   @default(0) @db.Decimal(12, 3)
+  reorderLevel   Decimal   @default(0) @db.Decimal(12, 3)
+  unitCost       Decimal?  @db.Decimal(12, 2)
+  currency       String    @default("YER")
   expiresAt      DateTime?
-  isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   branch       OrganizationBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
   movements    StockMovement[]
 

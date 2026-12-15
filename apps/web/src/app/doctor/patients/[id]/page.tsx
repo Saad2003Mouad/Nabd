@@ -12,6 +12,7 @@ import {
   Pill,
   ScanLine,
   ShieldCheck,
+  Sparkles,
   Stethoscope,
 } from 'lucide-react';
 import { prisma } from '@nabd/db';
@@ -127,6 +128,12 @@ export default async function DoctorPatientChartPage({
                 <Building2 className="h-3 w-3" /> {item.organization.name}
               </Link>
             ))}
+            <Link
+              href={`/doctor/patients/${id}/clinical?organization=${practice.organizationId}`}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-blue-600 px-3 text-[9px] font-bold text-white"
+            >
+              <Sparkles className="h-3 w-3" /> {ar ? 'الذكاء السريري' : 'Clinical intelligence'}
+            </Link>
           </div>
         </div>
 

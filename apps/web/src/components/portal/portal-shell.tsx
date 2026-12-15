@@ -7,7 +7,7 @@ import {
   Menu, X, Bell, Search, LogOut, ChevronDown, Globe, LayoutDashboard, CalendarDays, FileHeart,
   ShieldCheck, MessagesSquare, UserRound, CalendarPlus, Stethoscope, ListOrdered, Users, Clock4,
   UserCog, BriefcaseMedical, Wallet, Building2, ChartNoAxesCombined, Megaphone, BadgeCheck,
-  Settings, CreditCard, LifeBuoy, ScrollText, Shield,
+  Settings, CreditCard, LifeBuoy, ScrollText, Shield, Sparkles,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@nabd/ui-web';
@@ -37,6 +37,7 @@ export type PortalIconName =
   | 'life-buoy'
   | 'scroll-text'
   | 'shield'
+  | 'sparkles'
   | 'bell';
 
 export type PortalNavItem = { href: string; label: string; icon: PortalIconName };
@@ -65,6 +66,7 @@ const portalIcons: Record<PortalIconName, LucideIcon> = {
   'life-buoy': LifeBuoy,
   'scroll-text': ScrollText,
   shield: Shield,
+  sparkles: Sparkles,
   bell: Bell,
 };
 

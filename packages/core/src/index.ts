@@ -842,3 +842,10 @@ export async function getAvailableSlots(input: {
     slots: Array.from(slots.values()).sort((a, b) => a.startAt.localeCompare(b.startAt)),
   };
 }
+
+export * from './clinical/types';
+export * from './clinical/renal';
+export * from './clinical/labs';
+export * from './clinical/medication-safety';
+export * from './clinical/cds';
+export * from './clinical/calculators';
