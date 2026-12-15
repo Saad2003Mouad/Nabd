@@ -4,7 +4,15 @@ import { SESSION_COOKIE } from '@nabd/auth';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: Request) {
+/**
+ * Sign-out is POST-only on purpose.
+ *
+ * It used to be a GET route linked from the portal sidebar. Next.js prefetches
+ * links when they enter the viewport, so the browser called `/logout` in the
+ * background, revoked the session, and the next navigation looked like a
+ * random redirect back to `/login`. POST requests are never prefetched.
+ */
+export async function POST(request: Request) {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (token) {
@@ -16,11 +24,12 @@ export async function GET(request: Request) {
     }).catch(() => null);
   }
 
-  const response = NextResponse.redirect(new URL('/', request.url));
+  // 303 turns the POST into a normal GET of the home page.
+  const response = NextResponse.redirect(new URL('/', request.url), 303);
   response.cookies.set(SESSION_COOKIE, '', {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: process.env.NABD_ENV === 'production' || process.env.NODE_ENV === 'production',
     path: '/',
     maxAge: 0,
   });

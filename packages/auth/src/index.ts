@@ -123,6 +123,35 @@ export async function getSessionFromRequest(request: Request): Promise<Authentic
   return getSessionByToken(token);
 }
 
+/**
+ * Supabase's pooler occasionally closes idle sockets, which Prisma surfaces as
+ * a transient P1017/connection-reset error. A session check is read-only, so a
+ * short retry is safe and avoids bouncing a signed-in user back to `/login`.
+ */
+function isTransientConnectionError(error: unknown) {
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code)
+      : '';
+  if (['P1001', 'P1002', 'P1008', 'P1017'].includes(code)) return true;
+  const message = error instanceof Error ? error.message : '';
+  return /connection reset|forcibly closed|server has closed the connection|can't reach database server/i.test(message);
+}
+
+async function readSessionWithRetry<T>(operation: () => Promise<T>): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      if (!isTransientConnectionError(error) || attempt === 2) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 100 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
 export async function getSessionByToken(token: string): Promise<AuthenticatedUser | null> {
   let payload: SessionPayload;
   try {
@@ -132,7 +161,7 @@ export async function getSessionByToken(token: string): Promise<AuthenticatedUse
     return null;
   }
 
-  const session = await prisma.userSession.findFirst({
+  const session = await readSessionWithRetry(() => prisma.userSession.findFirst({
     where: {
       id: payload.sid,
       userId: payload.sub,
@@ -166,7 +195,7 @@ export async function getSessionByToken(token: string): Promise<AuthenticatedUse
         },
       },
     },
-  });
+  }));
 
   if (!session) return null;
 

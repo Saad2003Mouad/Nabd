@@ -113,6 +113,7 @@ export function PortalShell({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 onClick={() => setOpen(false)}
                 className={cn(
                   'flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition',
@@ -136,6 +137,7 @@ export function PortalShell({
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={false}
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-blue-100/60 transition hover:bg-white/5 hover:text-white"
                   >
@@ -158,9 +160,19 @@ export function PortalShell({
           </div>
           <ChevronDown className="h-3.5 w-3.5 text-blue-200/50" />
         </div>
-        <Link href="/logout" className="mt-2 flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-blue-200/60 transition hover:bg-white/5 hover:text-white">
-          <LogOut className="h-3.5 w-3.5" /> {locale === 'ar' ? 'تسجيل الخروج' : 'Sign out'}
-        </Link>
+        {/*
+          Sign-out must never be a GET link: Next.js prefetches links as they
+          enter the viewport, which revoked the session in the background and
+          then redirected the user to /login on the next click.
+        */}
+        <form action="/logout" method="post" className="mt-2">
+          <button
+            type="submit"
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-blue-200/60 transition hover:bg-white/5 hover:text-white"
+          >
+            <LogOut className="h-3.5 w-3.5" /> {locale === 'ar' ? 'تسجيل الخروج' : 'Sign out'}
+          </button>
+        </form>
       </div>
     </>
   );

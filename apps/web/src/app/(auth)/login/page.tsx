@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import {
   ArrowLeft,
   Building2,
@@ -9,6 +10,8 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
+import { getPortalUser } from '@/lib/session';
+import { homeFor } from '@/lib/portal';
 import { LoginForm } from '@/components/auth/login-form';
 import { Logo } from '@/components/brand/logo';
 
@@ -41,6 +44,16 @@ export default async function LoginPage({
           : role === 'patient'
             ? '/patient'
             : undefined;
+
+  // An authenticated visitor should never see the sign-in form again. This
+  // also recovers cleanly if a stale link sent them here while their session
+  // was still valid.
+  const user = await getPortalUser();
+  if (user) {
+    const home = homeFor(user);
+    const destination = next && (next === home || next.startsWith(`${home}/`)) ? next : home;
+    redirect(destination);
+  }
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#f2efe8]">
