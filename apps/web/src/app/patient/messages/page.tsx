@@ -73,6 +73,7 @@ export default async function PatientMessagesPage({
                   senderId: message.senderId,
                   senderName: message.sender.name,
                   body: message.body,
+                  readAt: message.readAt?.toISOString() ?? null,
                   createdAt: message.createdAt.toISOString(),
                 }))}
               />
@@ -84,7 +85,8 @@ export default async function PatientMessagesPage({
           <EmptyState
             icon={<MessagesSquare className="h-5 w-5" />}
             title={ar ? 'لا توجد محادثات' : 'No conversations'}
-            body={ar ? 'ستظهر المحادثات هنا عندما تبدأ العيادة أو الطبيب التواصل معك.' : 'Conversations appear here when your clinic or doctor starts one.'}
+            body={ar ? 'ستظهر المحادثات هنا عندما تبدأ العيادة أو الطبيب التواصل معك، أو ابدأ أنت من صفحة مواعيدك.' : 'Conversations appear here when your clinic or doctor starts one, or start your own from your appointments page.'}
+            action={<Link href="/patient/appointments" className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full bg-navy-900 px-4 text-[10px] font-bold text-white"><MessagesSquare className="h-3.5 w-3.5" />{ar ? 'ابدأ من مواعيدي' : 'Start from my appointments'}</Link>}
           />
         </Panel>
       )}

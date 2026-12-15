@@ -85,6 +85,7 @@ export default async function DoctorMessagesPage({
                   senderId: message.senderId,
                   senderName: message.sender.name,
                   body: message.body,
+                  readAt: message.readAt?.toISOString() ?? null,
                   createdAt: message.createdAt.toISOString(),
                 }))}
               />

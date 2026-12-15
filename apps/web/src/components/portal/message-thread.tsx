@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Send } from 'lucide-react';
+import { CheckCheck, Loader2, Send } from 'lucide-react';
 import { cn } from '@nabd/ui-web';
 
 export type ThreadMessage = {
@@ -10,6 +10,7 @@ export type ThreadMessage = {
   senderName: string;
   body: string;
   createdAt: string;
+  readAt?: string | null;
 };
 
 export function MessageThread({
@@ -29,6 +30,7 @@ export function MessageThread({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
+  const sendingRef = useRef(false);
 
   useEffect(() => {
     setMessages(initialMessages);
@@ -38,11 +40,65 @@ export function MessageThread({
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages.length]);
 
+  useEffect(() => {
+    let active = true;
+
+    async function sync() {
+      if (!active || sendingRef.current || document.visibilityState === 'hidden') return;
+      try {
+        const response = await fetch(`/api/v1/conversations/${conversationId}`, {
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        if (!response.ok) return;
+        const payload = await response.json().catch(() => null);
+        const rows = payload?.data?.conversation?.messages;
+        if (!active || !Array.isArray(rows)) return;
+        setMessages(
+          rows.map((message: {
+            id: string;
+            senderId: string;
+            body: string;
+            readAt: string | null;
+            createdAt: string;
+            sender: { name: string };
+          }) => ({
+            id: message.id,
+            senderId: message.senderId,
+            senderName: message.sender.name,
+            body: message.body,
+            readAt: message.readAt,
+            createdAt: message.createdAt,
+          })),
+        );
+        await fetch(`/api/v1/conversations/${conversationId}/read`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+      } catch {
+        // A transient polling failure must not replace the thread or sign the user out.
+      }
+    }
+
+    void sync();
+    const timer = window.setInterval(() => void sync(), 8_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void sync();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [conversationId]);
+
   async function send(event: React.FormEvent) {
     event.preventDefault();
     const text = body.trim();
     if (!text || sending) return;
     setSending(true);
+    sendingRef.current = true;
     setError('');
     try {
       const response = await fetch(`/api/v1/conversations/${conversationId}/messages`, {
@@ -60,6 +116,7 @@ export function MessageThread({
           senderId: payload.data.senderId,
           senderName: payload.data.sender.name,
           body: payload.data.body,
+          readAt: payload.data.readAt ?? null,
           createdAt: payload.data.createdAt,
         },
       ]);
@@ -67,6 +124,7 @@ export function MessageThread({
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : ar ? 'تعذر إرسال الرسالة.' : 'Could not send the message.');
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   }
@@ -81,8 +139,13 @@ export function MessageThread({
               <div className={cn('max-w-[80%] rounded-2xl px-3 py-2', mine ? 'bg-navy-900 text-white' : 'bg-slate-100 text-navy-900')}>
                 {!mine ? <p className="mb-1 text-[8px] font-bold text-slate-400">{message.senderName}</p> : null}
                 <p className="whitespace-pre-wrap text-[11px] leading-5">{message.body}</p>
-                <p className={cn('mt-1 text-[8px]', mine ? 'text-blue-200/60' : 'text-slate-400')}>
+                <p className={cn('mt-1 flex items-center justify-end gap-1 text-[8px]', mine ? 'text-blue-200/60' : 'text-slate-400')}>
                   {new Intl.DateTimeFormat(ar ? 'ar-YE' : 'en-US', { hour: '2-digit', minute: '2-digit', numberingSystem: 'latn' }).format(new Date(message.createdAt))}
+                  {mine && message.readAt ? (
+                    <span className="inline-flex items-center gap-0.5 font-semibold">
+                      <CheckCheck className="h-2.5 w-2.5" /> {ar ? 'تمت القراءة' : 'Read'}
+                    </span>
+                  ) : null}
                 </p>
               </div>
             </div>

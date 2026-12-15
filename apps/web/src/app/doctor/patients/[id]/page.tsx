@@ -22,6 +22,7 @@ import { requireDoctor } from '@/lib/portal';
 import { EmptyState, InfoRow, Panel, StatusBadge } from '@/components/portal/ui';
 import { ReferralCreateForm } from '@/components/portal/referral-create-form';
 import { DoctorReferralCancelButton } from '@/components/portal/referral-actions';
+import { StartConversationButton } from '@/components/portal/start-conversation';
 
 export default async function DoctorPatientChartPage({
   params,
@@ -134,6 +135,13 @@ export default async function DoctorPatientChartPage({
             >
               <Sparkles className="h-3 w-3" /> {ar ? 'الذكاء السريري' : 'Clinical intelligence'}
             </Link>
+            <StartConversationButton
+              organizationPatientId={practice.id}
+              doctorProfileId={doctorProfileId}
+              locale={locale}
+              basePath="/doctor/messages"
+              label={ar ? 'مراسلة المريض' : 'Message patient'}
+            />
           </div>
         </div>
 

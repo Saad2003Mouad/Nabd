@@ -5,6 +5,7 @@ import { formatDateInZone, formatTimeInZone } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
 import { requirePatient } from '@/lib/portal';
 import { CancelAppointmentButton } from '@/components/portal/cancel-appointment';
+import { StartConversationButton } from '@/components/portal/start-conversation';
 import { EmptyState, PageHeader, Panel, StatusBadge } from '@/components/portal/ui';
 
 export default async function PatientAppointmentsPage() {
@@ -68,6 +69,13 @@ export default async function PatientAppointmentsPage() {
           </p>
           <div className="flex items-center gap-2">
             {item.encounter ? <span className="text-[9px] font-bold text-emerald-600">{ar ? 'الزيارة موقعة' : 'Visit signed'}</span> : null}
+            <StartConversationButton
+              organizationPatientId={item.organizationPatientId}
+              doctorProfileId={item.doctorProfileId}
+              locale={locale}
+              basePath="/patient/messages"
+              label={ar ? 'مراسلة الطبيب' : 'Message doctor'}
+            />
             {item.startAt >= now && cancellable.has(item.status) ? (
               <CancelAppointmentButton appointmentId={item.id} locale={locale} />
             ) : null}
