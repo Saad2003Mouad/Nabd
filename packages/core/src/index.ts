@@ -850,4 +850,6 @@ export * from './clinical/medication-safety';
 export * from './clinical/cds';
 export * from './clinical/calculators';
 export * from './clinical/hospital-flow';
+export * from './clinical/quality-safety';
 export * from './flow-data';
+export * from './quality-data';
