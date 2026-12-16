@@ -54,16 +54,18 @@ export function Screen({
 }
 
 export function SectionHeading({ title, action }: { title: string; action?: ReactNode }) {
+  const { ar } = useLocale();
   return (
-    <View style={styles.sectionHeading}>
-      <Text style={[type.section, styles.rtl]}>{title}</Text>
+    <View style={[styles.sectionHeading, !ar && styles.ltrRow]}>
+      <Text style={[type.section, ar ? styles.rtl : styles.ltr]}>{title}</Text>
       {action}
     </View>
   );
 }
 
 export function MutedText({ children }: { children: ReactNode }) {
-  return <Text style={[type.muted, styles.rtl]}>{children}</Text>;
+  const { ar } = useLocale();
+  return <Text style={[type.muted, ar ? styles.rtl : styles.ltr]}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({
@@ -71,5 +73,7 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, paddingBottom: space[6] },
   content: { flex: 1, gap: space[4], paddingHorizontal: space[4], paddingTop: space[4] },
   sectionHeading: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
+  ltrRow: { flexDirection: 'row' },
   rtl: { textAlign: 'right', writingDirection: 'rtl' },
+  ltr: { textAlign: 'left', writingDirection: 'ltr' },
 });

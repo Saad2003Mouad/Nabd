@@ -98,6 +98,7 @@ export async function runAiChat(input: {
   user: AuthenticatedUser | null;
   requestedSurface?: AiSurface;
   locale?: AiLocale;
+  patientDataConsent?: boolean;
   message: string;
   history?: AiChatTurn[];
   request?: Request;
@@ -114,7 +115,7 @@ export async function runAiChat(input: {
   let toolsUsed: Array<{ name: string; ok: boolean; summary: string }> = [];
   let fallbackReason: string | null = null;
 
-  if (externalAiAllowed(surface)) {
+  if (externalAiAllowed(surface, input.patientDataConsent ?? false)) {
     const run = await runGroqAgent({
       systemPrompt: buildSystemPrompt(context),
       history: input.history ?? [],
@@ -164,6 +165,7 @@ export async function runAiChat(input: {
         mode: result.mode,
         label: surfaceLabelForPrompt(surface, locale),
         locale,
+        patientDataConsent: surface === 'patient' ? Boolean(input.patientDataConsent) : undefined,
         messageLength: input.message.length,
         tools: toolsUsed.map((tool) => tool.name),
         fallbackReason,

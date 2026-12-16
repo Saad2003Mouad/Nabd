@@ -15,6 +15,7 @@ const chatSchema = z.object({
   message: z.string().trim().min(1, 'اكتب سؤالك أولًا').max(2_000),
   surface: z.enum(AI_SURFACES as [string, ...string[]]).optional(),
   locale: z.enum(['ar', 'en']).optional(),
+  patientDataConsent: z.boolean().optional().default(false),
   history: z.array(historyTurnSchema).max(12).optional(),
 });
 
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
       user,
       requestedSurface: input.surface as (typeof AI_SURFACES)[number] | undefined,
       locale: input.locale,
+      patientDataConsent: input.patientDataConsent,
       message: input.message,
       history: input.history,
       request,

@@ -37,12 +37,14 @@ export function getAiConfig(): AiConfig {
  * model as soon as the feature is enabled. Portal surfaces require an explicit
  * PHI decision because their grounded context can contain clinical data.
  */
-export function externalAiAllowed(surface: AiSurface) {
+export function externalAiAllowed(surface: AiSurface, patientDataConsent = false) {
   const config = getAiConfig();
   if (!config.featureEnabled || !config.configured) return false;
-  return surface === 'public' || config.phiAllowed;
+  if (surface === 'public') return true;
+  if (surface === 'patient') return config.phiAllowed && patientDataConsent;
+  return config.phiAllowed;
 }
 
-export function aiMode(surface: AiSurface): 'external-ai' | 'grounded' {
-  return externalAiAllowed(surface) ? 'external-ai' : 'grounded';
+export function aiMode(surface: AiSurface, patientDataConsent = false): 'external-ai' | 'grounded' {
+  return externalAiAllowed(surface, patientDataConsent) ? 'external-ai' : 'grounded';
 }

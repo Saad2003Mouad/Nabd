@@ -2,11 +2,18 @@ import { colors as tokenColors, radii, spacing } from '@nabd/design-tokens';
 
 export const colors = {
   ...tokenColors,
-  canvas: tokenColors.background,
+  canvas: '#F4F7FB',
   card: tokenColors.surface,
-  ink: tokenColors.text,
-  soft: '#FAF8F3',
-  line: tokenColors.border,
+  ink: '#152D3B',
+  navy: '#123247',
+  coral: '#D94752',
+  coralMist: '#FDE9EB',
+  red: '#C93C48',
+  redMist: '#FCEDEF',
+  blue: '#1878A6',
+  blueMist: '#E9F3F8',
+  soft: '#F8FAFC',
+  line: '#E4EAF0',
 } as const;
 
 export const radius = radii;

@@ -55,8 +55,20 @@ export default function PatientHome() {
         </View>
         <Text style={[styles.heroTitle, ar && styles.rtl]}>{ar ? 'رعايتك الصحية، واضحة ومترابطة.' : 'Your healthcare, clear and connected.'}</Text>
         <Text style={[styles.heroBody, ar && styles.rtl]}>{ar ? 'تابع مواعيدك ونتائجك وأدويتك من حسابك الآمن.' : 'Keep track of your visits, results, and medicines in your secure account.'}</Text>
-        <PrimaryButton label={ar ? 'ابحث عن طبيب واحجز' : 'Find a doctor and book'} icon="search-outline" onPress={() => router.push('/book')} tone="navy" />
+        <PrimaryButton label={ar ? 'ابحث عن طبيب واحجز' : 'Find a doctor and book'} icon="search-outline" onPress={() => router.push('/book')} tone="red" />
       </Card>
+
+      <Pressable onPress={() => router.push('/(tabs)/assistant')} style={({ pressed }) => [styles.aiPressable, { opacity: pressed ? 0.82 : 1 }]}>
+        <Card style={styles.aiCard}>
+          <View style={styles.aiMark}><Ionicons name="sparkles" size={20} color={colors.white} /></View>
+          <View style={styles.aiCopy}>
+            <Text style={[styles.aiEyebrow, ar && styles.rtl]}>{ar ? 'اسأل نبض' : 'ASK NABD'}</Text>
+            <Text style={[styles.aiTitle, ar && styles.rtl]}>{ar ? 'مساعدك الصحي الشخصي' : 'Your personal health assistant'}</Text>
+            <Text style={[styles.aiBody, ar && styles.rtl]}>{ar ? 'افهم مواعيدك وسجلك الصحي المسجل — بخصوصية ووضوح.' : 'Understand your recorded care and appointments, privately and clearly.'}</Text>
+          </View>
+          <View style={styles.aiArrow}><Ionicons name={ar ? 'arrow-back' : 'arrow-forward'} size={17} color={colors.red} /></View>
+        </Card>
+      </Pressable>
 
       <View style={styles.section}>
         <SectionHeading title={ar ? 'موعدك القادم' : 'Next appointment'} action={
@@ -125,6 +137,14 @@ const styles = StyleSheet.create({
   heroIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   heroTitle: { color: colors.white, fontSize: 20, lineHeight: 30, fontWeight: '800', textAlign: 'right', marginTop: 8 },
   heroBody: { color: '#DDE9F0', fontSize: 12, lineHeight: 21, textAlign: 'right', marginBottom: 7 },
+  aiPressable: { borderRadius: radius.xl },
+  aiCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: space[3], borderColor: '#F2D1D4', backgroundColor: '#FFFEFE', padding: space[4] },
+  aiMark: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' },
+  aiCopy: { flex: 1, gap: 3 },
+  aiEyebrow: { color: colors.red, fontSize: 8, fontWeight: '900', letterSpacing: 1, textAlign: 'right' },
+  aiTitle: { color: colors.navy, fontSize: 12, fontWeight: '900', textAlign: 'right' },
+  aiBody: { color: colors.textMuted, fontSize: 9, lineHeight: 15, textAlign: 'right' },
+  aiArrow: { width: 30, height: 30, borderRadius: 11, backgroundColor: colors.coralMist, alignItems: 'center', justifyContent: 'center' },
   section: { gap: space[2] },
   link: { color: colors.blue, fontSize: 11, fontWeight: '700' },
   appointmentCard: { gap: space[3] },

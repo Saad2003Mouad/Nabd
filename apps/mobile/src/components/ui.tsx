@@ -51,13 +51,14 @@ export function PrimaryButton({
   loading?: boolean;
   disabled?: boolean;
   icon?: keyof typeof Ionicons.glyphMap;
-  tone?: 'blue' | 'navy' | 'danger' | 'soft';
+  tone?: 'blue' | 'navy' | 'danger' | 'red' | 'soft';
   compact?: boolean;
 }) {
   const palette = {
     blue: { background: colors.blue, color: colors.white },
     navy: { background: colors.navy, color: colors.white },
     danger: { background: colors.redMist, color: colors.red },
+    red: { background: colors.red, color: colors.white },
     soft: { background: colors.blueMist, color: colors.navy },
   }[tone];
   return (
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
   rtlText: { textAlign: 'right', writingDirection: 'rtl' },
   card: {
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     padding: space[3],
