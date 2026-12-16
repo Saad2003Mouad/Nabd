@@ -191,6 +191,7 @@ export type MedicationSafetyCheck = {
   detail: ClinicalText;
   recommendation: ClinicalText;
   source: ClinicalText;
+  sourceUrl?: string;
   medications: string[];
 };
 
@@ -220,6 +221,7 @@ export type ClinicalAlert = {
   detail: ClinicalText;
   recommendation: ClinicalText;
   source?: ClinicalText;
+  sourceUrl?: string;
   entity?: { type: string; id: string };
 };
 

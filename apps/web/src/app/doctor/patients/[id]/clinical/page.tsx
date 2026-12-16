@@ -82,7 +82,7 @@ function alertCard(alert: ClinicalAlert, locale: 'ar' | 'en') {
       </div>
       <p className="mt-1.5 text-[9px] leading-5 text-slate-700">{alert.detail[locale]}</p>
       <p className="mt-1 text-[9px] font-semibold leading-5 text-navy-800">{alert.recommendation[locale]}</p>
-      {alert.source ? <p className="mt-1 text-[8px] text-slate-400">{alert.source[locale]}</p> : null}
+      {alert.source ? <p className="mt-1 text-[8px] text-slate-400">{alert.sourceUrl ? <a href={alert.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">{alert.source[locale]}</a> : alert.source[locale]}</p> : null}
     </div>
   );
 }
@@ -333,7 +333,7 @@ export default async function DoctorPatientClinicalPage({
                       </p>
                       <p className="mt-1 text-[9px] leading-5 text-slate-700">{check.detail[locale]}</p>
                       <p className="mt-1 text-[9px] font-semibold leading-5 text-navy-800">{check.recommendation[locale]}</p>
-                      <p className="mt-1 text-[8px] text-slate-400">{check.source[locale]}</p>
+                      <p className="mt-1 text-[8px] text-slate-400">{check.sourceUrl ? <a href={check.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">{check.source[locale]}</a> : check.source[locale]}</p>
                     </div>
                   ))}
                 </div>

@@ -206,7 +206,9 @@ export function MedicationSafetyCheck({
                     </div>
                     <p className="mt-1 text-[9px] leading-5">{item.detail[locale]}</p>
                     <p className="mt-1 text-[9px] font-semibold leading-5">{item.recommendation[locale]}</p>
-                    <p className="mt-1 text-[8px] opacity-60">{item.source[locale]}</p>
+                    <p className="mt-1 text-[8px] opacity-70">
+                      {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">{item.source[locale]}</a> : item.source[locale]}
+                    </p>
                   </div>
                 ))
               ) : (

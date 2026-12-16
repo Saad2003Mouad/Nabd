@@ -299,6 +299,7 @@ type InteractionRule = {
   detail: ClinicalText;
   recommendation: ClinicalText;
   source: ClinicalText;
+  sourceUrl: string;
 };
 
 const INTERACTION_RULES: InteractionRule[] = [
@@ -317,6 +318,7 @@ const INTERACTION_RULES: InteractionRule[] = [
       en: 'Review the indication and analgesic alternatives, and assess INR monitoring and bleeding precautions before continuing.',
     },
     source: { ar: 'ملصق وارفارين FDA وإرشادات ACC/AHA', en: 'FDA warfarin labeling; ACC/AHA guidance' },
+    sourceUrl: 'https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=72d3ea20-27e4-4368-a666-a9b76530dbb9',
   },
   {
     id: 'warfarin-metronidazole',
@@ -333,6 +335,7 @@ const INTERACTION_RULES: InteractionRule[] = [
       en: 'Check INR more closely during and after the antibiotic, and review dose adjustment with follow-up.',
     },
     source: { ar: 'ملصق وارفارين FDA', en: 'FDA warfarin labeling' },
+    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=541c9a70-adaf-4ef3-94ba-4ad4e70dfa057',
   },
   {
     id: 'warfarin-trimethoprim',
@@ -349,6 +352,7 @@ const INTERACTION_RULES: InteractionRule[] = [
       en: 'Consider an alternative antibiotic or a clear INR monitoring and dose-adjustment plan.',
     },
     source: { ar: 'ملصق وارفارين FDA', en: 'FDA warfarin labeling' },
+    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=541c9a70-adaf-4ef3-94ba-4ad4e70dfa057',
   },
   {
     id: 'acei-arb-spironolactone',
@@ -365,6 +369,7 @@ const INTERACTION_RULES: InteractionRule[] = [
       en: 'Review potassium and kidney function before starting and after dose changes, and set a monitoring plan.',
     },
     source: { ar: 'إرشادات قصور القلب ACC/AHA/HFSA وملصقات المنتجات', en: 'ACC/AHA/HFSA heart failure guidance; product labeling' },
+    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=650bf1c1-b7f1-4e5b-a9f0-3a2e31b98dd3',
   },
   {
     id: 'ssri-tramadol',
@@ -381,6 +386,7 @@ const INTERACTION_RULES: InteractionRule[] = [
       en: 'Review an alternative analgesic or a monitoring plan for serotonergic symptoms and seizures.',
     },
     source: { ar: 'ملصق ترامادول FDA', en: 'FDA tramadol labeling' },
+    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6b0b95b2-ae4c-42e8-9f2e-bcdaffda62e2',
   },
   {
     id: 'macrolide-simvastatin',
@@ -397,6 +403,7 @@ const INTERACTION_RULES: InteractionRule[] = [
       en: 'Consider holding simvastatin or using an alternative antibiotic/statin according to protocol.',
     },
     source: { ar: 'ملصق سيمفاستاتين FDA', en: 'FDA simvastatin labeling' },
+    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c85d6d02-6cf6-4995-a590-cfca302ea0c9',
   },
   {
     id: 'methotrexate-nsaid',
@@ -413,6 +420,7 @@ const INTERACTION_RULES: InteractionRule[] = [
       en: 'Review indication, dose, kidney function, and hematologic monitoring before continuing.',
     },
     source: { ar: 'ملصق ميثوتريكسات FDA', en: 'FDA methotrexate labeling' },
+    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d0075461-0e7e-4967-9c9b-d6440e912c0e',
   },
 ];
 
@@ -520,6 +528,7 @@ export function buildMedicationSafety(input: {
           },
           recommendation: rule.recommendation,
           source: rule.source,
+          sourceUrl: rule.sourceUrl,
           medications: [a.name, b.name],
         });
       }

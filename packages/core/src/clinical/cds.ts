@@ -88,6 +88,7 @@ export function buildClinicalAlerts(input: {
       detail: check.detail,
       recommendation: check.recommendation,
       source: check.source,
+      sourceUrl: check.sourceUrl,
     });
   }
 
