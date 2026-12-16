@@ -20,7 +20,7 @@ export async function GET(request: Request) {
       orderBy: { startAt: upcoming ? 'asc' : 'desc' },
       take: 50,
       include: {
-        organization: { select: { id: true, name: true, slug: true } },
+        organization: { select: { id: true, name: true, slug: true, timezone: true } },
         branch: { select: { id: true, name: true, city: true } },
         doctorProfile: { include: { user: { select: { name: true } } } },
         service: { select: { name: true, durationMinutes: true, price: true, currency: true } },

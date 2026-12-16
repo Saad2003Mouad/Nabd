@@ -2,15 +2,15 @@
 
 A global, multi-tenant healthcare platform: one shared backend, a patient/doctor/organization web portal, a marketing website, and a separate mobile app.
 
-> **Status: working demo (not production-ready for real patient data).**
-> Authentication, RBAC, appointments, patient/doctor/organization/admin portals, consents, referrals, labs, imaging, inventory, medication reminders, manual invoicing and audit logs read and write live PostgreSQL data. All people and clinical records are fictional seed data. Payments, secure file storage, email, SMS and push delivery are **disabled by design**; telemedicine video is not implemented; the mobile app still has no screens. External AI is optional and runs only when configured.
+> **Status: active product development.**
+> Authentication, RBAC, appointment workflows, patient/doctor/organization/admin portals, consents, referrals, labs, imaging, inventory, medication reminders, manual invoicing, and audit logs use PostgreSQL. Seed records are fictional. Before handling real patient information, complete the production privacy, security, storage, notification, and operational readiness work. Payments, secure file storage, email, SMS, and push delivery are not enabled; telemedicine video is not implemented. External AI is optional and runs only when configured.
 
 ## Repository layout
 
 ```
 apps/
   web/        Next.js website + patient, doctor, organization and admin portals
-  mobile/     Expo Router mobile app (scaffold)
+  mobile/     Expo Router patient app (Android/iOS)
 services/
   api/        Next.js API-only backend (port 4000)
 packages/
@@ -28,7 +28,7 @@ scripts/      Database diagnostics and brand processing
 
 ## What actually works
 
-- **Database** — PostgreSQL (Supabase) with a 63-model multi-tenant schema. Six migrations are applied, and the demo seed provisions named workspace accounts.
+- **Database** — PostgreSQL (Supabase) with a 63-model multi-tenant schema. Six migrations are applied, and the seed provisions fictional named workspace accounts.
 - **API** — 55 route modules, including:
   - `GET /api/v1/health` — service and database health
   - `POST /api/v1/ai/chat`, `GET /api/v1/ai/status` — role-aware read-only assistant
@@ -45,6 +45,7 @@ scripts/      Database diagnostics and brand processing
 - **Clinical workflows** — consent-gated cross-organization chart sharing, medical referrals, lab orders/results, imaging orders/reports, inventory and stock movements, medication reminders and dose logs, printable patient records, and manual invoices/payments.
 - **AI assistant** — role-scoped, read-only answers grounded in live Prisma data for public, patient, doctor, organization and admin surfaces. Uses Groq when `NABD_AI_API_KEY` is configured; otherwise falls back to deterministic grounded answers. Every exchange is written to the audit log. The assistant never books, cancels, signs, pays or changes records.
 - **Security foundations** — bcrypt password hashing, signed HTTP-only session cookies, RBAC roles/permissions, tenant-scoped queries, audit logging, input validation with Zod, and basic per-process rate limiting.
+- **Mobile** — Expo Router patient app with secure session storage, live booking, appointments, records, medications, messaging, and profile screens. Build profiles and branded icon/splash assets are included; store signing still needs the owner's Expo, Apple, and Google accounts.
 
 Verified against the deployed workspace:
 
@@ -59,14 +60,14 @@ Verified against the deployed workspace:
 - **Online payments** — finance is manual invoices and recorded payments; no gateway, refunds or automatic reconciliation.
 - **Secure file uploads** — verification and clinical documents cannot be uploaded until storage is configured.
 - **Email, SMS and push delivery** — only in-app notifications are written.
-- **Mobile app screens** — configuration only, no patient-facing screens.
+- **Mobile push delivery** — the app can display live records and log doses, but server push notifications and local medication alarms are not implemented.
 - **Interoperability** — no FHIR/HL7, lab-device or national health-record integration.
 - **Insurance, pharmacy dispensing and inpatient/bed management** — not implemented.
 - **MFA and distributed rate limiting** — not implemented; rate limiting is per process.
 - **Automated tests, CI and observability** — none yet.
 - **Report exports** — reports are on-screen only; no PDF/Excel export.
 - **External AI** — optional. With no key, the assistant stays in grounded mode until `NABD_AI_PHI_ALLOWED=true` is deliberately set for fictional demo data or after a privacy review.
-- No real patient data is included. All demo people and organizations are fictional.
+- No real patient data is included in the seed. All seeded people and organizations are fictional.
 
 ## Local setup
 

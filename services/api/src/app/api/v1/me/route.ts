@@ -28,25 +28,25 @@ export async function PATCH(request: Request) {
     const user = await requireSession(request);
     const input = profileSchema.parse(await readJson(request));
 
-    if (input.name || input.phone || input.locale) {
+    if (input.name !== undefined || input.phone !== undefined || input.locale !== undefined) {
       await prisma.user.update({
         where: { id: user.id },
         data: {
-          ...(input.name ? { name: input.name } : {}),
-          ...(input.phone ? { phone: input.phone } : {}),
-          ...(input.locale ? { locale: input.locale } : {}),
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.phone !== undefined ? { phone: input.phone } : {}),
+          ...(input.locale !== undefined ? { locale: input.locale } : {}),
         },
       });
     }
 
-    if (user.patientProfileId && (input.city || input.address || input.emergencyName || input.emergencyPhone)) {
+    if (user.patientProfileId && (input.city !== undefined || input.address !== undefined || input.emergencyName !== undefined || input.emergencyPhone !== undefined)) {
       await prisma.patientProfile.update({
         where: { id: user.patientProfileId },
         data: {
-          ...(input.city ? { city: input.city } : {}),
-          ...(input.address ? { address: input.address } : {}),
-          ...(input.emergencyName ? { emergencyName: input.emergencyName } : {}),
-          ...(input.emergencyPhone ? { emergencyPhone: input.emergencyPhone } : {}),
+          ...(input.city !== undefined ? { city: input.city } : {}),
+          ...(input.address !== undefined ? { address: input.address } : {}),
+          ...(input.emergencyName !== undefined ? { emergencyName: input.emergencyName } : {}),
+          ...(input.emergencyPhone !== undefined ? { emergencyPhone: input.emergencyPhone } : {}),
         },
       });
     }

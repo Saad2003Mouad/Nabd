@@ -7,28 +7,38 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "icon": "./assets/images/icon.png",
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.nabd.health",
-      "infoPlist": {
-        "NSFaceIDUsageDescription": "يُستخدم Face ID لتسجيل الدخول الآمن إلى حساب نبض."
-      }
+      "bundleIdentifier": "com.nabd.health"
     },
     "android": {
       "package": "com.nabd.health",
-      "permissions": ["USE_BIOMETRIC", "USE_FINGERPRINT"]
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#000000"
+      }
     },
     "web": {
       "bundler": "metro",
       "output": "single"
     },
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", { "image": "./assets/images/splash.png", "imageWidth": 260, "resizeMode": "contain", "backgroundColor": "#000000" }],
+      "expo-secure-store"
+    ],
     "experiments": {
       "typedRoutes": true
     },
     "extra": {
-      "apiUrl": "http://localhost:4000"
+      "apiUrl": "https://nabd-sable.vercel.app"
     }
   }
 }
