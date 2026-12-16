@@ -1,0 +1,81 @@
+name: Build Android preview APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "apps/web/src/app/(site)/**"
+      - "apps/web/src/components/site/**"
+      - "services/api/src/app/api/v1/me/**"
+      - "services/api/src/app/api/v1/appointments/**"
+      - "services/api/src/app/api/v1/notifications/**"
+      - "services/api/src/app/api/v1/conversations/**"
+      - "packages/core/**"
+      - "packages/db/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/android-preview.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-preview:
+    name: Build and publish installable Android preview
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Android project
+        run: npx expo prebuild apps/mobile --platform android --no-install
+
+      - name: Build debug APK
+        run: |
+          cd apps/mobile/android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../nabd-android-preview.apk
+
+      - name: Publish APK to the rolling GitHub preview release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          tag="nabd-android-preview"
+          apk="apps/mobile/nabd-android-preview.apk"
+          notes="Installable Android preview for testing only. This is a debug-signed build, not a store release. Source commit: ${GITHUB_SHA}."
+
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/${tag}" || true
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+              --field "ref=refs/tags/${tag}" \
+              --field "sha=${GITHUB_SHA}"
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes "$notes"
+          else
+            gh release create "$tag" "$apk" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "NABD Android Preview" \
+              --notes "$notes" \
+              --prerelease \
+              --target "$GITHUB_SHA"
+          fi

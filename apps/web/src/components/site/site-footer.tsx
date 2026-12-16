@@ -25,6 +25,7 @@ export async function SiteFooter() {
       links: [
         { href: '/for-organizations', label: t.nav.forOrganizations },
         { href: '/for-doctors', label: t.nav.forDoctors },
+        { href: '/download', label: locale === 'ar' ? 'تحميل تطبيق نبض' : 'Download the NABD app' },
         { href: '/about', label: t.nav.about },
         { href: '/login', label: t.nav.login },
       ],

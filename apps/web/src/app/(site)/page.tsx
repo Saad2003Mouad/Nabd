@@ -35,6 +35,7 @@ import { Tilt } from '@/components/site/tilt';
 import { HowItWorks } from '@/components/site/how-it-works';
 import { ConsentPreview } from '@/components/site/consent-preview';
 import { Reveal } from '@/components/site/reveal';
+import { AppDownloadSection } from '@/components/site/app-download-section';
 import { cn } from '@nabd/ui-web';
 
 const specialtyIcons = {
@@ -665,6 +666,8 @@ export default async function HomePage() {
           </Reveal>
         </div>
       </section>
+
+      <AppDownloadSection locale={locale} compact />
 
       {/* ── Final CTA ────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden border-t border-line bg-sand-100/60">
