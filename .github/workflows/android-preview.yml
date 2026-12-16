@@ -45,13 +45,25 @@ jobs:
         run: npm ci
 
       - name: Generate Android project
-        run: npx expo prebuild apps/mobile --platform android --no-install
+        working-directory: apps/mobile
+        run: |
+          set -o pipefail
+          if ! npx expo prebuild --platform android --no-install 2>&1 | tee "$RUNNER_TEMP/expo-prebuild.log"; then
+            echo '### Expo prebuild output' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 80 "$RUNNER_TEMP/expo-prebuild.log" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
       - name: Build debug APK
         run: |
           cd apps/mobile/android
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          set -o pipefail
+          if ! ./gradlew --no-daemon assembleDebug 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"; then
+            echo '### Gradle build output' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 100 "$RUNNER_TEMP/gradle-build.log" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk ../nabd-android-preview.apk
 
       - name: Publish APK to the rolling GitHub preview release
