@@ -1,10 +1,10 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
-  Bot,
   CalendarDays,
   CheckCircle2,
   ExternalLink,
@@ -44,29 +44,29 @@ const surfaces: Record<AssistantSurface, {
 }> = {
   public: {
     ar: {
-      title: 'مساعد نبض',
-      subtitle: 'دليل ذكي للتخصصات والأطباء والحجز',
-      welcome: 'أهلًا بك في **نبض** 👋\nأنا هنا لأساعدك في اختيار التخصص أو الطبيب، وفهم طريقة الحجز، والتنقل في المنصة. اكتب سؤالك أو اختر واحدة من الاقتراحات.',
+      title: 'نبض',
+      subtitle: 'رفيقك الصحي — تخصصات، أطباء، وحجز',
+      welcome: 'أهلًا، أنا **نبض** 👋\nرفيقك الصحي داخل المنصة. أساعدك في اختيار التخصص أو الطبيب المناسب، وفهم خطوات الحجز، والوصول إلى الخدمات والمقالات. اسألني بأي لغة، أو ابدأ من الاقتراحات.',
       badge: 'استفسارات عامة',
     },
     en: {
-      title: 'NABD Assistant',
-      subtitle: 'A smart guide to specialties, doctors, and booking',
-      welcome: 'Welcome to **NABD** 👋\nI can help you choose a specialty or doctor, understand booking, and navigate the platform. Ask anything or pick a suggestion.',
+      title: 'NABD',
+      subtitle: 'Your health companion — specialties, doctors, and booking',
+      welcome: 'Hi, I’m **NABD** 👋\nYour health companion across the platform. I can help you find the right specialty or doctor, understand booking, and reach services and articles. Ask in Arabic or English, or start with a suggestion.',
       badge: 'General guidance',
     },
     icon: HeartPulse,
-    accent: 'from-coral-400/25',
+    accent: 'from-red-400/20',
   },
   patient: {
     ar: {
-      title: 'مساعدك الصحي',
-      subtitle: 'ملخص آمن من مواعيدك وسجلاتك وموافقاتك',
+      title: 'نبض',
+      subtitle: 'مساعدك الخاص لمواعيدك وسجلاتك وموافقاتك',
       welcome: 'أهلًا بك 👋\nأستطيع تلخيص مواعيدك القادمة، وأحدث سجلاتك، وحالة موافقاتك — من بيانات حسابك فقط. اسألني أو اختر اقتراحًا.',
       badge: 'بياناتك فقط',
     },
     en: {
-      title: 'Your health assistant',
+      title: 'NABD',
       subtitle: 'A safe summary of your appointments, records, and consents',
       welcome: 'Hello 👋\nI can summarize your upcoming appointments, latest records, and consent status — from your account only. Ask me or pick a suggestion.',
       badge: 'Your data only',
@@ -76,13 +76,13 @@ const surfaces: Record<AssistantSurface, {
   },
   doctor: {
     ar: {
-      title: 'المساعد السريري',
-      subtitle: 'جدولك وطابورك والمهام المعلقة',
+      title: 'نبض',
+      subtitle: 'مساعدك السريري ليومك في العيادة',
       welcome: 'صباح الخير، دكتور 👋\nأستطيع تلخيص جدول اليوم والطابور والمهام المعلقة، والبحث عن ملف مريض ضمن منشآتك. لن أوقّع ملاحظة أو أعدّل موعدًا.',
       badge: 'نطاق سريري',
     },
     en: {
-      title: 'Clinical assistant',
+      title: 'NABD',
       subtitle: 'Your schedule, queue, and pending work',
       welcome: 'Good morning, Doctor 👋\nI can summarize today’s schedule, queue, and pending work, and look up a patient within your organizations. I never sign notes or change appointments.',
       badge: 'Clinical scope',
@@ -92,13 +92,13 @@ const surfaces: Record<AssistantSurface, {
   },
   org: {
     ar: {
-      title: 'مساعد المنشأة',
-      subtitle: 'تشغيل اليوم والفريق والخدمات والمستحقات',
+      title: 'نبض',
+      subtitle: 'مساعدك لتشغيل المنشأة والفريق والخدمات',
       welcome: 'أهلًا بك 👋\nأستطيع تلخيص مواعيد اليوم والفريق والخدمات والمستحقات المسجلة. المدفوعات الإلكترونية معطّلة، وكل الأرقام المالية مسجلة يدويًا.',
       badge: 'نطاق المنشأة',
     },
     en: {
-      title: 'Organization assistant',
+      title: 'NABD',
       subtitle: 'Today’s operations, team, services, and recorded balances',
       welcome: 'Welcome 👋\nI can summarize today’s appointments, team, services, and recorded outstanding balances. Online payments are disabled and financial figures are manually recorded.',
       badge: 'Organization scope',
@@ -108,13 +108,13 @@ const surfaces: Record<AssistantSurface, {
   },
   admin: {
     ar: {
-      title: 'مساعد المنصة',
-      subtitle: 'صحة المنصة وطلبات التوثيق والدعم',
+      title: 'نبض',
+      subtitle: 'مساعدك لصحة المنصة وطلبات التوثيق والدعم',
       welcome: 'أهلًا بك 👋\nأعرض إحصاءات المنصة وطلبات التوثيق المعلقة وحالة الاشتراكات والدعم. لا أوافق أو أرفض أي طلب؛ القرار لفريق الامتثال.',
       badge: 'إدارة المنصة',
     },
     en: {
-      title: 'Platform assistant',
+      title: 'NABD',
       subtitle: 'Platform health, verification queues, and support',
       welcome: 'Welcome 👋\nI surface platform statistics, pending verifications, subscriptions, and support status. I never approve or reject requests; compliance decides.',
       badge: 'Platform scope',
@@ -147,11 +147,13 @@ const starterPrompts: Record<AssistantSurface, { ar: string[]; en: string[] }> =
   },
 };
 
+const starterIcons = [Stethoscope, CalendarDays, HeartPulse, ShieldCheck] as const;
+
 function inline(text: string): React.ReactNode[] {
   const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|\[[^\]]+\]\([^)]+\))/g).filter(Boolean);
   return tokens.map((token, index) => {
     const bold = token.match(/^\*\*([^*]+)\*\*$/);
-    if (bold) return <strong key={index} className="font-bold text-navy-900">{bold[1]}</strong>;
+    if (bold) return <strong key={index} className="font-bold">{bold[1]}</strong>;
     const italic = token.match(/^\*([^*\n]+)\*$/);
     if (italic) return <em key={index} className="italic">{italic[1]}</em>;
     const link = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
@@ -375,28 +377,36 @@ export function NabdAssistant({
       {open && (
         <section
           aria-label={effectiveMeta[locale].title}
-          className="nabd-assistant-in flex h-[min(38rem,calc(100dvh-7.25rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[1.75rem] border border-white/20 bg-[#f8f7f2] shadow-[0_30px_90px_-24px_rgba(4,22,35,0.55)] sm:w-[25.5rem]"
+          className="nabd-assistant-in flex h-[min(40rem,calc(100dvh-7.75rem))] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/95 shadow-[0_32px_90px_-24px_rgba(4,22,35,0.5)] ring-1 ring-navy-950/5 sm:w-[26.5rem]"
         >
-          <header className="relative overflow-hidden bg-[#071a27] px-4 pb-4 pt-4 text-white">
-            <div className="pointer-events-none absolute -end-10 -top-14 h-40 w-40 rounded-full bg-coral-400/25 blur-3xl" aria-hidden />
-            <div className="pointer-events-none absolute -start-8 bottom-0 h-28 w-28 rounded-full bg-blue-400/20 blur-3xl" aria-hidden />
+          <header className="relative overflow-hidden border-b border-line/70 bg-[linear-gradient(135deg,#F1FAFF_0%,#FFFFFF_58%,#FFF4F6_100%)] px-4 pb-3.5 pt-4">
+            <div className="pointer-events-none absolute -end-12 -top-16 h-40 w-40 rounded-full bg-red-200/40 blur-3xl" aria-hidden />
+            <div className="pointer-events-none absolute -start-10 -bottom-16 h-36 w-36 rounded-full bg-blue-200/50 blur-3xl" aria-hidden />
             <div className="relative flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="relative grid h-11 w-11 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
-                  <effectiveMeta.icon className="h-5 w-5 text-coral-300" />
-                  <span className="absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#071a27]" />
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-white shadow-[0_8px_22px_-10px_rgba(10,42,67,0.5)] ring-2 ring-white">
+                  <Image src="/brand/nabd-mascot.png" alt="" fill sizes="48px" className="object-cover" />
+                  <span className="absolute bottom-0 end-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
                 </span>
-                <div>
-                  <h2 className="text-[15px] font-bold leading-tight">{effectiveMeta[locale].title}</h2>
-                  <p className="mt-0.5 text-[10px] text-blue-100/60">{effectiveMeta[locale].subtitle}</p>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="text-[17px] font-extrabold leading-tight tracking-tight text-navy-950">
+                      {effectiveMeta[locale].title}
+                    </h2>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/80 px-1.5 py-0.5 text-[8px] font-bold text-blue-700 ring-1 ring-blue-100">
+                      <Sparkles className="h-2 w-2 text-red-500" />
+                      {effectiveMeta[locale].badge}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-[10px] text-slate-500">{effectiveMeta[locale].subtitle}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 {messages.length > 0 && (
                   <button
                     type="button"
                     onClick={reset}
-                    className="grid h-8 w-8 place-items-center rounded-full text-white/50 transition hover:bg-white/10 hover:text-white"
+                    className="grid h-8 w-8 place-items-center rounded-full border border-line/70 bg-white/70 text-slate-400 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
                     aria-label={locale === 'ar' ? 'محادثة جديدة' : 'New conversation'}
                   >
                     <RefreshCcw className="h-3.5 w-3.5" />
@@ -405,27 +415,27 @@ export function NabdAssistant({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="grid h-8 w-8 place-items-center rounded-full text-white/50 transition hover:bg-white/10 hover:text-white"
+                  className="grid h-8 w-8 place-items-center rounded-full border border-line/70 bg-white/70 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500"
                   aria-label={locale === 'ar' ? 'إغلاق المساعد' : 'Close assistant'}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
-            <div className="relative mt-3 flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[8px] font-bold text-blue-100/70">
-                <Sparkles className="h-2.5 w-2.5 text-coral-300" /> {effectiveMeta[locale].badge}
+            <div className="relative mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2 py-0.5 text-[8.5px] font-bold text-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                {locale === 'ar' ? 'نبض جاهز للمساعدة' : 'NABD is ready to help'}
               </span>
-              <span className="inline-flex items-center gap-1 text-[8px] text-emerald-300/80">
-                <span className="h-1 w-1 rounded-full bg-emerald-400" />
-                {locale === 'ar' ? 'قراءة فقط · لا تغيير في البيانات' : 'Read-only · no data changes'}
+              <span className="inline-flex items-center gap-1 text-[8.5px] font-semibold text-slate-400">
+                <LockKeyhole className="h-2.5 w-2.5" />
+                {locale === 'ar' ? 'إرشادي فقط · لا تغيير للبيانات' : 'Guidance only · no data changes'}
               </span>
             </div>
           </header>
 
-          <div className="nabd-assistant-scroll relative flex-1 overflow-y-auto bg-[#f8f7f2] p-3.5">
-            <div className="pointer-events-none absolute inset-0 nabd-dots opacity-30" aria-hidden />
-            <div className="relative space-y-3">
+          <div className="nabd-assistant-scroll relative flex-1 overflow-y-auto bg-[linear-gradient(180deg,#F7FBFE_0%,#FFFFFF_46%,#FFFBFC_100%)] p-3.5">
+            <div className="relative space-y-3.5">
               {thread.map((message) => (
                 <div
                   key={message.id}
@@ -433,18 +443,18 @@ export function NabdAssistant({
                 >
                   <div
                     className={cn(
-                      'max-w-[92%] rounded-2xl px-3.5 py-2.5 text-[11.5px] leading-6',
+                      'max-w-[92%] rounded-2xl px-3.5 py-2.5 text-[12px] leading-6',
                       message.role === 'user'
-                        ? 'rounded-tr-sm bg-[#0c2b3d] text-white shadow-sm'
+                        ? 'rounded-tr-md bg-[linear-gradient(135deg,#0B3350_0%,#082235_100%)] text-white shadow-[0_10px_22px_-14px_rgba(4,22,35,0.65)]'
                         : message.error
-                          ? 'rounded-tl-sm border border-red-200 bg-red-50 text-red-800'
-                          : 'rounded-tl-sm border border-slate-200/80 bg-white text-slate-700 shadow-[0_2px_12px_-6px_rgba(7,26,43,0.18)]',
+                          ? 'rounded-tl-md border border-red-200 bg-red-50 text-red-800'
+                          : 'rounded-tl-md border border-slate-200/80 bg-white text-slate-700 shadow-[0_8px_22px_-18px_rgba(7,26,43,0.35)]',
                     )}
                   >
                     {message.role === 'assistant' && message.mode === 'grounded' && !message.error && (
-                      <p className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[8px] font-bold text-slate-500">
-                        <CheckCircle2 className="h-2.5 w-2.5 text-slate-400" />
-                        {locale === 'ar' ? 'وضع البيانات المباشرة' : 'Live data mode'}
+                      <p className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-[8px] font-bold text-blue-600 ring-1 ring-blue-100">
+                        <CheckCircle2 className="h-2.5 w-2.5" />
+                        {locale === 'ar' ? 'إجابة من مصادر نبض' : 'Grounded in NABD sources'}
                       </p>
                     )}
                     <MarkdownLite text={message.text} />
@@ -475,7 +485,7 @@ export function NabdAssistant({
                             className={cn(
                               'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[9px] font-bold transition',
                               action.kind === 'primary'
-                                ? 'bg-coral-500 text-white hover:bg-coral-600'
+                                ? 'bg-[linear-gradient(135deg,#E5233E_0%,#BE1028_100%)] text-white shadow-sm hover:brightness-110'
                                 : 'border border-slate-200 bg-white text-navy-800 hover:border-blue-300 hover:text-blue-700',
                             )}
                           >
@@ -490,22 +500,33 @@ export function NabdAssistant({
               ))}
 
               {messages.length === 0 && !signedOut && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {starterPrompts[effectiveSurface][locale].map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => void send(prompt)}
-                      className="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[9px] font-semibold text-slate-600 shadow-sm transition hover:border-coral-300 hover:text-navy-900"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
+                <div className="pt-1">
+                  <p className="mb-1.5 px-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400 rtl:tracking-normal">
+                    {locale === 'ar' ? 'جرّب أن تسألني' : 'Try asking me'}
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {starterPrompts[effectiveSurface][locale].map((prompt, index) => {
+                      const PromptIcon = starterIcons[index % starterIcons.length];
+                      return (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => void send(prompt)}
+                          className="group flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white/90 p-2 text-start text-[9.5px] font-semibold leading-4 text-slate-600 shadow-[0_2px_10px_-8px_rgba(7,26,43,0.3)] transition duration-300 hover:-translate-y-0.5 hover:border-blue-200 hover:text-navy-900 hover:shadow-card"
+                        >
+                          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600 transition group-hover:bg-red-50 group-hover:text-red-500">
+                            <PromptIcon className="h-3 w-3" />
+                          </span>
+                          <span>{prompt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
               {signedOut && (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-[10px] leading-5 text-amber-900">
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-[11px] leading-5 text-amber-900">
                   <p className="flex items-start gap-2">
                     <LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
                     {locale === 'ar'
@@ -515,7 +536,7 @@ export function NabdAssistant({
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     <Link
                       href={`/login?role=${surface}`}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#0c2b3d] px-2.5 py-1.5 text-[9px] font-bold text-white"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[linear-gradient(135deg,#0B3350_0%,#082235_100%)] px-2.5 py-1.5 text-[9px] font-bold text-white"
                     >
                       {locale === 'ar' ? 'تسجيل الدخول' : 'Sign in'}
                     </Link>
@@ -542,7 +563,7 @@ export function NabdAssistant({
 
               {loading && (
                 <div className="flex justify-end">
-                  <div className="rounded-2xl rounded-tl-sm border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-sm">
+                  <div className="rounded-2xl rounded-tl-md border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-sm">
                     <TypingDots />
                   </div>
                 </div>
@@ -556,8 +577,8 @@ export function NabdAssistant({
             </div>
           </div>
 
-          <footer className="border-t border-slate-200 bg-white/90 p-2.5 backdrop-blur">
-            <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm focus-within:border-coral-300 focus-within:ring-4 focus-within:ring-coral-100/60">
+          <footer className="border-t border-line/70 bg-white/95 p-2.5">
+            <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_2px_10px_-8px_rgba(7,26,43,0.35)] transition focus-within:border-blue-300 focus-within:ring-4 focus-within:ring-blue-100/70">
               <input
                 ref={inputRef}
                 value={input}
@@ -571,15 +592,15 @@ export function NabdAssistant({
                 disabled={signedOut || loading}
                 placeholder={signedOut
                   ? (locale === 'ar' ? 'سجّل الدخول للمتابعة' : 'Sign in to continue')
-                  : (locale === 'ar' ? 'اكتب سؤالك…' : 'Ask anything…')}
-                className="h-9 min-w-0 flex-1 bg-transparent px-2 text-[11px] text-navy-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed"
-                aria-label={locale === 'ar' ? 'سؤال للمساعد' : 'Ask the assistant'}
+                  : (locale === 'ar' ? 'اسأل نبض…' : 'Ask NABD…')}
+                className="h-9 min-w-0 flex-1 bg-transparent px-2 text-[11.5px] text-navy-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed"
+                aria-label={locale === 'ar' ? 'سؤال للمساعد نبض' : 'Ask NABD'}
               />
               <button
                 type="button"
                 onClick={() => void send(input)}
                 disabled={!input.trim() || loading || signedOut}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-coral-500 text-white transition hover:bg-coral-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#E5233E_0%,#BE1028_100%)] text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
                 aria-label={locale === 'ar' ? 'إرسال' : 'Send'}
               >
                 <ArrowUp className="h-4 w-4" />
@@ -587,8 +608,8 @@ export function NabdAssistant({
             </div>
             <p className="mt-1.5 px-1 text-center text-[8px] leading-4 text-slate-400">
               {locale === 'ar'
-                ? 'إرشادي فقط — ليس تشخيصًا أو وصفة. لا يُجري المساعد أي تغيير في السجل.'
-                : 'Guidance only — not a diagnosis or prescription. The assistant makes no record changes.'}
+                ? 'إرشادي فقط — ليس تشخيصًا أو وصفة طبية. لا يغيّر نبض أي بيانات.'
+                : 'Guidance only — not a diagnosis or prescription. NABD never changes your data.'}
             </p>
           </footer>
         </section>
@@ -599,20 +620,40 @@ export function NabdAssistant({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label={open
-          ? (locale === 'ar' ? 'إغلاق مساعد نبض' : 'Close NABD assistant')
-          : (locale === 'ar' ? 'فتح مساعد نبض' : 'Open NABD assistant')}
+          ? (locale === 'ar' ? 'إغلاق محادثة نبض' : 'Close NABD chat')
+          : (locale === 'ar' ? 'فتح محادثة نبض' : 'Open NABD chat')}
         className={cn(
-          'group relative grid h-14 w-14 place-items-center rounded-full border border-white/20 bg-gradient-to-br from-[#123b4f] to-[#071a27] text-white shadow-[0_16px_40px_-12px_rgba(4,22,35,0.7)] transition hover:scale-105 hover:shadow-[0_20px_50px_-12px_rgba(4,22,35,0.8)]',
+          'group relative h-16 w-16 rounded-full outline-none transition duration-300 hover:scale-[1.04] focus-visible:ring-4 focus-visible:ring-blue-300/60 active:scale-95',
+          !open && 'nabd-mascot-bob',
           open && 'scale-95',
         )}
       >
-        <span className="nabd-assistant-ring pointer-events-none absolute inset-0 rounded-full border border-coral-300/40" aria-hidden />
-        <span className="pointer-events-none absolute -inset-1 rounded-full bg-coral-400/10 blur-md" aria-hidden />
-        {open ? <X className="h-5 w-5" /> : <Bot className="h-5.5 w-5.5" />}
+        <span className="absolute inset-0 overflow-hidden rounded-full border-2 border-white bg-white shadow-[0_18px_44px_-14px_rgba(4,22,35,0.55)] ring-1 ring-navy-950/10">
+          <Image src="/brand/nabd-mascot.png" alt="" fill sizes="64px" className="object-cover" />
+        </span>
         {!open && (
-          <span className="absolute -end-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#071a27] bg-coral-500 px-1 text-[8px] font-extrabold text-white">
-            AI
+          <span className="nabd-assistant-ring pointer-events-none absolute -inset-1 rounded-full border-2 border-red-300/50" aria-hidden />
+        )}
+        <span className="absolute -end-0.5 -top-0.5 h-4 w-4 rounded-full border-2 border-white bg-emerald-500 shadow-sm" aria-hidden />
+        {open ? (
+          <span className="absolute inset-0 grid place-items-center rounded-full bg-navy-950/60 text-white backdrop-blur-[2px]">
+            <X className="h-5 w-5" />
           </span>
+        ) : (
+          <>
+            <span className="pointer-events-none absolute end-[4.7rem] top-1/2 hidden w-max -translate-y-1/2 rounded-2xl border border-white/80 bg-white/95 px-3.5 py-2 text-start shadow-card sm:block">
+              <span className="block text-[11px] font-extrabold text-navy-950">
+                {locale === 'ar' ? 'تحدث مع نبض' : 'Talk to NABD'}
+              </span>
+              <span className="mt-0.5 flex items-center gap-1.5 text-[9px] font-medium text-slate-500">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                {locale === 'ar' ? 'مساعدك الصحي' : 'Your health companion'}
+              </span>
+            </span>
+            <span className="pointer-events-none absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border border-white bg-white px-2 py-0.5 text-[8px] font-extrabold text-navy-950 shadow-sm sm:hidden">
+              {locale === 'ar' ? 'نبض' : 'NABD'}
+            </span>
+          </>
         )}
       </button>
       <p className="sr-only" role="status" aria-live="polite">{announcement}</p>

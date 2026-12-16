@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   BadgeCheck,
-  Star,
   MapPin,
   CalendarClock,
   Video,
@@ -20,6 +19,7 @@ import { getLocale } from '@/lib/i18n';
 import { demoDoctors } from '@/lib/demo-data';
 import { localizeDoctor } from '@/lib/demo-i18n';
 import { formatMoney } from '@/lib/format';
+import { pageMetadata } from '@/lib/seo';
 import { DoctorPhoto } from '@/components/site/doctor-photo';
 import { DoctorBookingPanel } from '@/components/site/doctor-booking-panel';
 import { DoctorCard } from '@/components/site/doctor-card';
@@ -30,7 +30,15 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const doctor = demoDoctors.find((item) => item.id === id);
   if (!doctor) return { title: locale === 'ar' ? 'طبيب غير موجود' : 'Doctor not found' };
   const view = localizeDoctor(doctor, locale);
-  return { title: view.name, description: view.bio };
+  return pageMetadata({
+    title: view.name,
+    description:
+      locale === 'ar'
+        ? `ملف توضيحي للطبيب ${view.name}، ${view.specialty} في ${view.organization}. راجع الخبرة والخدمات والرسوم قبل الحجز.`
+        : `Illustrative profile for ${view.name}, ${view.specialty} at ${view.organization}. Review experience, services, and fees before booking.`,
+    path: `/doctors/${doctor.id}`,
+    type: 'profile',
+  });
 }
 
 export default async function DoctorDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -49,9 +57,9 @@ export default async function DoctorDetailPage({ params }: { params: Promise<{ i
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line bg-sand-100/45">
-        <div className="pointer-events-none absolute inset-0 nabd-grid opacity-50" aria-hidden />
+      <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute -end-24 top-0 h-80 w-80 rounded-full bg-blue-200/30 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -start-20 top-10 h-64 w-64 rounded-full bg-red-200/20 blur-3xl animate-float-slow" aria-hidden />
         <div className="relative mx-auto max-w-[1320px] px-6 py-8 sm:py-10">
           <nav className="mb-7 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
             <Link href="/" className="transition hover:text-navy-800">{locale === 'ar' ? 'الرئيسية' : 'Home'}</Link>
@@ -74,10 +82,9 @@ export default async function DoctorDetailPage({ params }: { params: Promise<{ i
                     imageClassName="transition-transform duration-700 hover:scale-[1.02]"
                   />
                   <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-2xl bg-white/95 px-3 py-2 shadow-lg backdrop-blur">
-                    <span className="flex items-center gap-1 text-[10px] font-bold text-amber-600">
-                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      {doctor.rating.toFixed(1)}
-                      <span className="font-normal text-slate-400">({doctor.reviews})</span>
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-blue-700">
+                      <Video className="h-3.5 w-3.5" />
+                      {locale === 'ar' ? 'حضوري / عن بُعد' : 'In-person / video'}
                     </span>
                     <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-700">
                       <BadgeCheck className="h-3.5 w-3.5" />
@@ -89,7 +96,7 @@ export default async function DoctorDetailPage({ params }: { params: Promise<{ i
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{specialty}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <h1 className="display-xl text-4xl text-navy-900 sm:text-5xl">{name}</h1>
+                    <h1 className="display-xl title-gradient text-4xl sm:text-5xl">{name}</h1>
                     {doctor.verified && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700 ring-1 ring-blue-100">
                         <BadgeCheck className="h-3.5 w-3.5" /> {locale === 'ar' ? 'طبيب معتمد' : 'Verified doctor'}
@@ -132,9 +139,12 @@ export default async function DoctorDetailPage({ params }: { params: Promise<{ i
 
               <div className="mt-6 grid gap-4 lg:grid-cols-2">
                 <div className="rounded-[24px] border border-line bg-white p-5 shadow-card sm:p-6">
-                  <h2 className="flex items-center gap-2 text-sm font-bold text-navy-900">
+                  <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold text-navy-900">
                     <GraduationCap className="h-4 w-4 text-blue-500" />
                     {locale === 'ar' ? 'المؤهلات والترخيص' : 'Qualifications & license'}
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[8px] font-bold text-amber-700">
+                      {locale === 'ar' ? 'بيانات توضيحية' : 'Illustrative'}
+                    </span>
                   </h2>
                   <ul className="mt-4 grid gap-3 text-xs text-slate-600">
                     {[
@@ -148,6 +158,11 @@ export default async function DoctorDetailPage({ params }: { params: Promise<{ i
                       </li>
                     ))}
                   </ul>
+                  <p className="mt-3 text-[9px] leading-5 text-slate-400">
+                    {locale === 'ar'
+                      ? 'هذه القائمة جزء من البيانات التوضيحية، وليست ادعاءً باعتماد أو ترخيص واقعي.'
+                      : 'This list is part of the illustrative data and is not a claim of real credentialing or licensing.'}
+                  </p>
                 </div>
 
                 <div className="rounded-[24px] border border-line bg-white p-5 shadow-card sm:p-6">
@@ -160,9 +175,9 @@ export default async function DoctorDetailPage({ params }: { params: Promise<{ i
                   </Link>
                   <p className="mt-1 text-[11px] text-slate-500">{view.branch} · {view.city}</p>
                   <div className="mt-4 flex items-center justify-between border-t border-line/80 pt-3">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-600">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      {locale === 'ar' ? 'مفتوح الآن' : 'Open now'}
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
+                      <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+                      {locale === 'ar' ? 'الحجز وفق جدول المؤسسة' : 'Booking follows organization schedule'}
                     </span>
                     <Link href={`/organizations/${doctor.organizationSlug}`} className="inline-flex items-center gap-1 text-[10px] font-bold text-navy-800 hover:text-blue-600">
                       {locale === 'ar' ? 'زيارة المؤسسة' : 'View organization'}
@@ -176,8 +191,8 @@ export default async function DoctorDetailPage({ params }: { params: Promise<{ i
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
                 <p className="text-[11px] leading-6 text-emerald-900">
                   {locale === 'ar'
-                    ? 'تم التحقق من ترخيص الطبيب وهويته وربطه بالمؤسسة. التقييمات تُنشر فقط بعد زيارة مؤكدة.'
-                    : 'The doctor’s license, identity, and organization affiliation were verified. Reviews are published only after a confirmed visit.'}
+                    ? 'في هذه النسخة، ملفات الأطباء توضيحية. التحقق من الترخيص والهوية والانتماء المؤسسي جزء من مسار الاعتماد عند انضمام طبيب فعلي.'
+                    : 'In this build, doctor profiles are illustrative. License, identity, and organization affiliation checks are part of the onboarding review when a real doctor joins.'}
                 </p>
               </div>
             </div>
@@ -194,7 +209,7 @@ export default async function DoctorDetailPage({ params }: { params: Promise<{ i
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="eyebrow">{locale === 'ar' ? 'قد يناسبك أيضًا' : 'You may also like'}</p>
-              <h2 className="mt-2 text-2xl font-semibold text-navy-900 sm:text-3xl">
+              <h2 className="title-gradient mt-2 text-2xl font-semibold sm:text-3xl">
                 {locale === 'ar' ? 'أطباء مشابهون' : 'Similar doctors'}
               </h2>
             </div>

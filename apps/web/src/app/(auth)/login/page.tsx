@@ -98,7 +98,6 @@ export default async function LoginPage({
           </section>
 
           <aside className="relative order-2 hidden overflow-hidden bg-[#0b2930] px-6 py-8 text-white sm:px-10 sm:py-10 lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-12">
-            <div className="pointer-events-none absolute inset-0 nabd-grid-dark opacity-40" aria-hidden />
             <div
               className="pointer-events-none absolute -end-24 -top-20 h-72 w-72 rounded-full bg-coral-500/20 blur-3xl"
               aria-hidden

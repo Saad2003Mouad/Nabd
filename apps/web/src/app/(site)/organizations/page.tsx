@@ -4,19 +4,19 @@ import { Building2, ShieldCheck, MapPin, SearchX } from 'lucide-react';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { demoOrganizations } from '@/lib/demo-data';
 import { localizeOrganization } from '@/lib/demo-i18n';
+import { pageMetadata } from '@/lib/seo';
 import { OrganizationCard } from '@/components/site/organization-card';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return locale === 'ar'
-    ? {
-        title: 'المؤسسات الصحية',
-        description: 'تصفح المؤسسات الصحية المعتمدة على منصة نبض: عيادات، مستشفيات، مختبرات، ومراكز أشعة.',
-      }
-    : {
-        title: 'Healthcare organizations',
-        description: 'Browse verified healthcare organizations on NABD: clinics, hospitals, laboratories, and imaging centers.',
-      };
+  return pageMetadata({
+    title: locale === 'ar' ? 'المؤسسات الصحية' : 'Healthcare organizations',
+    description:
+      locale === 'ar'
+        ? 'تصفح المؤسسات الصحية على منصة نبض: عيادات، مستشفيات، مختبرات، ومراكز أشعة، مع الخدمات والأطباء قبل الحجز.'
+        : 'Browse healthcare organizations on NABD: clinics, hospitals, laboratories, and imaging centers, with services and doctors before booking.',
+    path: '/organizations',
+  });
 }
 
 const typeFilters = [
@@ -63,18 +63,18 @@ export default async function OrganizationsPage({
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line bg-sand-100/50">
-        <div className="pointer-events-none absolute inset-0 nabd-grid opacity-60" aria-hidden />
+      <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute -end-24 top-0 h-72 w-72 rounded-full bg-blue-200/30 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -start-20 top-6 h-64 w-64 rounded-full bg-red-200/20 blur-3xl animate-float-slow" aria-hidden />
         <div className="relative mx-auto max-w-[1320px] px-6 py-12 sm:py-16">
           <p className="eyebrow">{locale === 'ar' ? 'دليل المؤسسات' : 'Organization directory'}</p>
-          <h1 className="display-xl mt-3 max-w-3xl text-balance text-4xl text-navy-900 sm:text-5xl lg:text-6xl">
+          <h1 className="display-xl title-gradient mt-3 max-w-3xl text-balance text-4xl sm:text-5xl lg:text-6xl">
             {locale === 'ar' ? 'مؤسسات صحية، بمعيار واحد واضح.' : 'Healthcare organizations, one clear standard.'}
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600">
             {locale === 'ar'
-              ? 'عيادات ومستشفيات ومختبرات ومراكز أشعة معتمدة، مع خدمات وأسعار وأطباء واضحين قبل الحجز.'
-              : 'Verified clinics, hospitals, laboratories, and imaging centers — with clear services, fees, and doctors before you book.'}
+              ? 'عيادات ومستشفيات ومختبرات ومراكز أشعة، مع خدمات وأسعار وأطباء واضحين قبل الحجز. الملفات المعروضة توضيحية.'
+              : 'Clinics, hospitals, laboratories, and imaging centers — with clear services, fees, and doctors before booking. The profiles shown are illustrative.'}
           </p>
 
           <form className="mt-6 grid gap-2 rounded-[22px] border border-line bg-white p-2.5 shadow-card sm:grid-cols-[1fr_180px_auto]">
@@ -116,7 +116,7 @@ export default async function OrganizationsPage({
         <div className="mb-5 flex items-center justify-between">
           <p className="text-xs text-slate-500">{locale === 'ar' ? `${organizations.length} مؤسسة` : `${organizations.length} organizations`}</p>
           <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-700">
-            <ShieldCheck className="h-3.5 w-3.5" /> {locale === 'ar' ? 'مراجعة واعتماد مركزي' : 'Centrally reviewed'}
+            <ShieldCheck className="h-3.5 w-3.5" /> {locale === 'ar' ? 'دليل توضيحي' : 'Illustrative directory'}
           </span>
         </div>
 

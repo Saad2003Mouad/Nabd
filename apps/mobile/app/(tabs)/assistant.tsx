@@ -81,7 +81,7 @@ export default function PatientAssistantScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.container}>
           <View style={styles.header}>
             <View style={styles.headerMark}><Ionicons name="sparkles" size={22} color={colors.white} /></View>
@@ -97,7 +97,7 @@ export default function PatientAssistantScreen() {
             <Text style={[styles.noticeText, ar && styles.rtl]}>{ar ? 'محادثتك مؤقتة على هذا الجهاز ولا تُحفظ ضمن رسائلك الطبية.' : 'This conversation stays temporary on this device and is not saved as a medical message.'}</Text>
           </View>
 
-          <ScrollView ref={scrollRef} style={styles.messages} contentContainerStyle={styles.messagesContent} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={scrollRef} style={styles.messages} contentContainerStyle={styles.messagesContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
             {!consent ? (
               <View style={styles.consentCard}>
                 <View style={styles.consentIcon}><Ionicons name="lock-closed-outline" size={22} color={colors.red} /></View>

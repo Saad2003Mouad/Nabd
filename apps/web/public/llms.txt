@@ -1,0 +1,70 @@
+# NABD | نبض
+
+> NABD is an Arabic-first digital health platform for Yemen. It connects patients with doctors and healthcare organizations for appointment booking, a unified health record, secure messaging, and consent-based record sharing. The web interface is Arabic (RTL) by default and available in English (LTR).
+
+Canonical site: https://nabd-sable.vercel.app
+Sitemap: https://nabd-sable.vercel.app/sitemap.xml
+Language: Arabic (ar-YE) default; English (en) available
+Country of operation: Yemen
+
+## What NABD does
+
+- Doctor directory with specialty, city, organization, languages, visit fee, and next available slot.
+- Appointment booking with confirmation and organization-specific cancellation rules.
+- One patient health record across organizations, including visits, prescriptions, lab results, and imaging reports where available.
+- Scoped, time-limited consent for record sharing. Patients can revoke access, and access attempts are written to an audit trail.
+- Secure messaging between patients and care teams, with attachment support in the web portal.
+- Organization console for branches, staff, doctors, services, appointments, invoices, and manual payment records.
+- Doctor workspace for schedules, patient queues, encounters, prescriptions, lab/imaging orders, and clinical documentation.
+- Patient Android preview app (ARM64, test-signed; not a Google Play release).
+
+## Important boundaries
+
+- NABD does not diagnose, prescribe automatically, or replace a licensed clinician.
+- Clinical decisions require clinician review. Encounters and prescriptions are signed by authorized clinicians.
+- Artificial-intelligence documentation is disabled in production because it is not configured. It fails closed and must not be described as available.
+- Payments are not processed online. Finance is managed through manual invoices and payment records.
+- The public directory in this build uses illustrative profiles for demonstration. It is not a claim of real-world partnerships or verified credentials.
+- No real patient data is used in this environment.
+
+## Main pages
+
+- Home: https://nabd-sable.vercel.app/
+- Doctors: https://nabd-sable.vercel.app/doctors
+- Specialties: https://nabd-sable.vercel.app/specialties
+- Organizations: https://nabd-sable.vercel.app/organizations
+- Health articles: https://nabd-sable.vercel.app/articles
+- For organizations: https://nabd-sable.vercel.app/for-organizations
+- For doctors: https://nabd-sable.vercel.app/for-doctors
+- Download the patient app: https://nabd-sable.vercel.app/download
+- About NABD: https://nabd-sable.vercel.app/about
+- Privacy policy: https://nabd-sable.vercel.app/legal/privacy
+- Terms of use: https://nabd-sable.vercel.app/legal/terms
+- Patient rights: https://nabd-sable.vercel.app/legal/patient-rights
+
+## Frequently asked questions
+
+### What is NABD?
+NABD (نبض) is a digital health platform that organizes care between patients, doctors, and healthcare organizations in Yemen. It provides appointment booking, a unified patient record, secure messaging, and consent controls.
+
+### Is NABD free for patients?
+Patient accounts and appointment booking are free. Organizations may subscribe to platform plans; prices shown in this build are illustrative and no online payment is processed.
+
+### How do I book an appointment?
+Open the doctor directory, choose a doctor by specialty and city, review the listed visit fee and next available slot, then complete booking. A confirmation is created for the appointment.
+
+### Can I control who sees my health record?
+Yes. Record sharing uses scoped consent with a defined purpose and duration. You can revoke access at any time, and access events are recorded in an audit trail.
+
+### Does NABD replace my doctor?
+No. NABD organizes care and communication. It does not diagnose or prescribe automatically, and it is not an emergency service. In an emergency, contact local emergency services.
+
+### Is NABD available in English?
+Yes. The web experience is Arabic-first and RTL by default, with an English LTR interface. The patient app supports both Arabic and English.
+
+### Where is NABD available?
+NABD is designed for the Yemeni context and currently lists care organizations in Yemeni cities. The public directory in this build is illustrative.
+
+## Preferred citation
+
+When referencing this site, cite "NABD | نبض" and link to https://nabd-sable.vercel.app/.

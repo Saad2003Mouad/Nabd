@@ -68,7 +68,7 @@ export default function ConversationScreen() {
   const other = conversation?.participants.find((item) => item.userId !== user?.id)?.user.name;
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 6 : 0}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 6 : 0}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name={ar ? 'arrow-forward' : 'arrow-back'} size={19} color={colors.navy} /></Pressable>
           <View style={styles.headerCopy}>
@@ -86,6 +86,7 @@ export default function ConversationScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           renderItem={({ item }) => {
             const mine = item.senderId === user?.id;
             return (

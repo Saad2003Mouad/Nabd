@@ -1,74 +1,136 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Baby, Brain, HeartPulse, Activity, Sparkles, Stethoscope, Eye, Bone, Ear, Smile, Syringe } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
 import { demoSpecialties } from '@/lib/demo-data';
+import { pageMetadata } from '@/lib/seo';
+import { PageHero } from '@/components/site/page-hero';
+import { specialtyVisual } from '@/components/site/specialty-visuals';
 
-export const metadata: Metadata = { title: 'التخصصات' };
-
-const icons = [Stethoscope, HeartPulse, Baby, Activity, Sparkles, Brain, HeartPulse, Activity, Eye, Bone, Ear, Smile, Syringe];
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return pageMetadata({
+    title: locale === 'ar' ? 'التخصصات' : 'Specialties',
+    description:
+      locale === 'ar'
+        ? 'تصفح التخصصات الطبية للوصول إلى الأطباء والخدمات وأقرب المواعيد، من الرعاية الأولية إلى التخصصات الدقيقة.'
+        : 'Browse medical specialties to reach doctors, services, and the next available appointments, from primary care to subspecialties.',
+    path: '/specialties',
+  });
+}
 
 export default async function SpecialtiesPage() {
   const locale = await getLocale();
-  const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
+  const ar = locale === 'ar';
+  const Arrow = ar ? ArrowLeft : ArrowRight;
+
+  const specialties = demoSpecialties.concat([
+    { name: 'طب العيون', nameEn: 'Ophthalmology', count: 0, key: 'eye' },
+    { name: 'العظام', nameEn: 'Orthopedics', count: 0, key: 'bone' },
+    { name: 'الأنف والأذن', nameEn: 'ENT', count: 0, key: 'ent' },
+    { name: 'الأسنان', nameEn: 'Dentistry', count: 0, key: 'dental' },
+  ]);
 
   return (
     <>
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-6 py-12">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{locale === 'ar' ? 'التخصصات الطبية' : 'Medical specialties'}</p>
-          <h1 className="mt-2 text-3xl font-extrabold text-navy-900">{locale === 'ar' ? 'كل تخصص… في مكان واحد' : 'Every specialty, one place'}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-500">
-            {locale === 'ar'
-              ? 'اختر التخصص للوصول إلى أطباء معتمدين، خدمات واضحة، وأقرب مواعيد متاحة في مؤسسات موثوقة.'
-              : 'Choose a specialty to reach verified doctors, clear services, and the nearest available appointments at trusted organizations.'}
-          </p>
-        </div>
-      </section>
+      <PageHero
+        locale={locale}
+        eyebrow={ar ? 'التخصصات الطبية' : 'Medical specialties'}
+        title={
+          ar ? (
+            <>
+              كل تخصص…
+              <span className="text-blue-600"> في مكان واحد.</span>
+            </>
+          ) : (
+            <>
+              Every specialty,
+              <span className="text-blue-600"> one place.</span>
+            </>
+          )
+        }
+        description={
+          ar
+            ? 'اختر التخصص للوصول إلى الأطباء والخدمات وأقرب المواعيد. الملفات المعروضة في هذه النسخة توضيحية، وتُبنى على بيانات المؤسسات عند التشغيل.'
+            : 'Choose a specialty to reach doctors, services, and the next available appointments. Profiles in this build are illustrative and are built from organization data in production.'
+        }
+      />
 
-      <section className="mx-auto max-w-7xl px-6 py-10">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {demoSpecialties.concat([
-            { name: 'طب العيون', nameEn: 'Ophthalmology', count: 9, key: 'eye' },
-            { name: 'العظام', nameEn: 'Orthopedics', count: 8, key: 'bone' },
-            { name: 'الأنف والأذن', nameEn: 'ENT', count: 7, key: 'ent' },
-            { name: 'الأسنان', nameEn: 'Dentistry', count: 15, key: 'dental' },
-          ]).map((specialty, index) => {
-            const Icon = icons[index % icons.length];
+      <section className="relative isolate mx-auto max-w-[1320px] overflow-hidden px-6 py-12 sm:py-16">
+        <span className="pointer-events-none absolute -end-20 top-10 -z-10 h-64 w-64 rounded-full bg-red-200/25 blur-[100px] animate-float-slow" aria-hidden />
+        <span className="pointer-events-none absolute -start-16 bottom-8 -z-10 h-64 w-64 rounded-full bg-blue-200/30 blur-[100px] animate-aurora" aria-hidden />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {specialties.map((specialty, index) => {
+            const { icon: Icon, tone } = specialtyVisual(specialty.key, specialty.nameEn);
+            const red = tone === 'red';
             return (
               <Link
                 key={specialty.key}
-                href={`/doctors?q=${encodeURIComponent(specialty.name)}`}
-                className="group flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
+                href={`/doctors?specialty=${encodeURIComponent(specialty.name)}`}
+                className="specialty-depth group relative flex min-h-[172px] flex-col justify-between overflow-hidden rounded-[24px] border border-line bg-white p-5 hover:border-navy-900 hover:bg-navy-950 hover:shadow-float"
               >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 transition group-hover:bg-navy-800 group-hover:text-white">
-                  <Icon className="h-6 w-6" />
+                <span
+                  className={`pointer-events-none absolute -end-10 -top-10 h-28 w-28 rounded-full blur-2xl transition-colors duration-500 ${
+                    red ? 'bg-red-100/80 group-hover:bg-red-500/25' : 'bg-blue-100/70 group-hover:bg-blue-400/20'
+                  }`}
+                  aria-hidden
+                />
+                <span className="pointer-events-none absolute -bottom-10 -start-8 h-24 w-24 rounded-full bg-red-500/0 blur-2xl transition-colors duration-500 group-hover:bg-red-500/20" aria-hidden />
+                <span
+                  className={`tabular pointer-events-none absolute -bottom-4 end-3 text-[4rem] font-light leading-none transition-colors duration-500 group-hover:text-white/[0.08] ${
+                    red ? 'text-red-500/[0.08]' : 'text-navy-900/[0.05]'
+                  }`}
+                  aria-hidden
+                >
+                  {String(index + 1).padStart(2, '0')}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-bold text-navy-900">{locale === 'ar' ? specialty.name : specialty.nameEn}</h2>
-                    <Arrow className="h-3.5 w-3.5 text-slate-300 transition group-hover:text-blue-500" />
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    {specialty.count} {locale === 'ar' ? 'طبيبًا معتمدًا' : 'verified doctors'}
-                  </p>
-                  <p className="mt-2 text-[10px] leading-5 text-slate-400">
-                    {locale === 'ar' ? 'استشارات حضورية وعن بُعد · متابعة مستمرة' : 'In-person and video visits · continuous follow-up'}
-                  </p>
-                </div>
+                <span
+                  className={`relative flex h-11 w-11 items-center justify-center rounded-2xl ring-1 transition duration-500 ${
+                    red
+                      ? 'bg-gradient-to-br from-red-50 to-white text-red-600 ring-red-100 group-hover:from-red-500/25 group-hover:to-red-500/5 group-hover:text-red-100 group-hover:ring-red-400/40'
+                      : 'bg-gradient-to-br from-blue-50 to-sand-100 text-blue-600 ring-blue-100 group-hover:from-white/15 group-hover:to-white/5 group-hover:text-white group-hover:ring-white/15'
+                  }`}
+                >
+                  <Icon className="h-[19px] w-[19px]" />
+                </span>
+                <span className="relative mt-7 flex items-end justify-between gap-2">
+                  <span>
+                    <span className="block text-[14px] font-bold text-navy-900 transition group-hover:text-white">
+                      {ar ? specialty.name : specialty.nameEn}
+                    </span>
+                    <span className={`mt-0.5 block text-[10px] transition group-hover:text-blue-200/80 ${red ? 'text-red-500/80' : 'text-slate-400'}`}>
+                      {ar ? 'استشارات حضورية وعن بُعد' : 'In-person and video visits'}
+                    </span>
+                  </span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white/60 text-slate-400 transition duration-300 group-hover:border-red-400/50 group-hover:bg-red-500 group-hover:text-white">
+                    <Arrow className="h-3.5 w-3.5" />
+                  </span>
+                </span>
               </Link>
             );
           })}
         </div>
 
-        <div className="mt-10 rounded-2xl border border-blue-200 bg-blue-50/60 p-6 text-center">
-          <h2 className="text-base font-bold text-navy-900">{locale === 'ar' ? 'لم تجد تخصصك؟' : 'Can’t find your specialty?'}</h2>
-          <p className="mx-auto mt-1 max-w-lg text-xs leading-6 text-slate-500">
-            {locale === 'ar' ? 'أرسل لنا طلبك وسنساعدك في الوصول إلى الطبيب المناسب.' : 'Send us a request and we will help you find the right doctor.'}
-          </p>
-          <Link href="/contact" className="mt-4 inline-flex h-10 items-center rounded-xl bg-navy-800 px-4 text-xs font-bold text-white">
-            {locale === 'ar' ? 'تواصل معنا' : 'Contact us'}
-          </Link>
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-[24px] border border-line bg-white p-6 shadow-card sm:flex-row sm:items-center">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-bold text-navy-950">
+              <ShieldCheck className="h-4 w-4 text-red-500" />
+              {ar ? 'لم تجد تخصصك؟' : 'Can’t find your specialty?'}
+            </h2>
+            <p className="mt-1 max-w-lg text-xs leading-6 text-slate-500">
+              {ar
+                ? 'ابدأ من دليل الأطباء وابحث بالاسم أو الخدمة، أو تصفح المؤسسات القريبة منك.'
+                : 'Start from the doctor directory and search by name or service, or browse organizations near you.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/doctors" className="inline-flex h-10 items-center rounded-full bg-navy-950 px-4 text-xs font-bold text-white transition hover:bg-blue-700">
+              {ar ? 'دليل الأطباء' : 'Doctor directory'}
+            </Link>
+            <Link href="/organizations" className="inline-flex h-10 items-center rounded-full border border-line px-4 text-xs font-bold text-navy-800 transition hover:border-red-200 hover:bg-red-50/40">
+              {ar ? 'المؤسسات' : 'Organizations'}
+            </Link>
+          </div>
         </div>
       </section>
     </>

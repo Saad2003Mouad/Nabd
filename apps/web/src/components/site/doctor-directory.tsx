@@ -52,7 +52,6 @@ export function DoctorDirectory({
       return matchesQuery && matchesSpecialty && matchesCity && matchesAvailability;
     });
 
-    if (sort === 'rating') return [...matches].sort((a, b) => b.rating - a.rating);
     if (sort === 'price') return [...matches].sort((a, b) => a.fee - b.fee);
     if (sort === 'experience') return [...matches].sort((a, b) => b.experience - a.experience);
     return matches;
@@ -119,8 +118,7 @@ export function DoctorDirectory({
               aria-label={locale === 'ar' ? 'الترتيب' : 'Sort'}
               className="h-11 w-full appearance-none rounded-xl border border-line bg-white ps-9 pe-3 text-xs font-semibold text-navy-800 outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-500/10"
             >
-              <option value="recommended">{locale === 'ar' ? 'الأفضل' : 'Recommended'}</option>
-              <option value="rating">{locale === 'ar' ? 'الأعلى تقييمًا' : 'Top rated'}</option>
+              <option value="recommended">{locale === 'ar' ? 'الأنسب' : 'Recommended'}</option>
               <option value="experience">{locale === 'ar' ? 'الأكثر خبرة' : 'Most experienced'}</option>
               <option value="price">{locale === 'ar' ? 'الأقل سعرًا' : 'Lowest fee'}</option>
             </select>

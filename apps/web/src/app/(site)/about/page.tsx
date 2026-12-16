@@ -1,114 +1,190 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { HeartPulse, ShieldCheck, Globe2, Users, Building2, Lock, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CalendarCheck2,
+  CheckCircle2,
+  FileHeart,
+  Globe2,
+  Lock,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
+import { pageMetadata } from '@/lib/seo';
+import { PageHero } from '@/components/site/page-hero';
 
-export const metadata: Metadata = { title: 'عن نبض' };
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return pageMetadata({
+    title: locale === 'ar' ? 'عن نبض' : 'About NABD',
+    description:
+      locale === 'ar'
+        ? 'نبض طبقة رقمية تربط المرضى بالأطباء والمؤسسات: مواعيد، سجل موحد، موافقات، وأدوار صلاحيات — بشفافية حول الحدود.'
+        : 'NABD is a digital layer connecting patients with doctors and organizations: appointments, one record, consent, and role-based access — with transparency about limits.',
+    path: '/about',
+  });
+}
 
 export default async function AboutPage() {
   const locale = await getLocale();
-  const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
+  const ar = locale === 'ar';
+  const Arrow = ar ? ArrowLeft : ArrowRight;
+
+  const principles = [
+    { icon: Lock, title: ar ? 'الخصوصية أولًا' : 'Privacy first', body: ar ? 'الوصول إلى السجل يتطلب موافقة نشطة، وكل فتح يُدوَّن في سجل تدقيق.' : 'Record access requires active consent, and every open is written to an audit trail.' },
+    { icon: ShieldCheck, title: ar ? 'عزل صارم' : 'Strict isolation', body: ar ? 'كل استعلام محصور بمؤسسة واحدة، والصلاحيات تُفحص في الخادم.' : 'Every query is scoped to one organization, and permissions are checked server-side.' },
+    { icon: Users, title: ar ? 'هوية عالمية' : 'Global identity', body: ar ? 'مريض واحد، طبيب واحد، وملفات محلية منفصلة لكل مؤسسة.' : 'One patient, one doctor, and separate local files per organization.' },
+    { icon: Globe2, title: ar ? 'عربي أولًا' : 'Arabic first', body: ar ? 'RTL وتجربة عربية أصيلة، مع دعم كامل للإنجليزية.' : 'RTL and an authentic Arabic experience, with full English support.' },
+  ];
+
+  const modules = [
+    { icon: CalendarCheck2, title: ar ? 'المواعيد والحجز' : 'Appointments & booking', body: ar ? 'دليل أطباء، مواعيد، تأكيد، وإلغاء وفق سياسة المؤسسة.' : 'Doctor directory, slots, confirmation, and cancellation per organization policy.' },
+    { icon: FileHeart, title: ar ? 'السجل الطبي' : 'Health record', body: ar ? 'زيارات ووصفات ونتائج، ضمن صلاحية المؤسسة والموافقة.' : 'Visits, prescriptions, and results, within organization authorization and consent.' },
+    { icon: Lock, title: ar ? 'الموافقات' : 'Consent', body: ar ? 'نطاق ومدة محددان، وإمكانية السحب في أي وقت.' : 'Defined scope and duration, revocable at any time.' },
+    { icon: Building2, title: ar ? 'لوحة المؤسسة' : 'Organization console', body: ar ? 'فروع، أطباء، خدمات، فواتير، ومدفوعات يدوية.' : 'Branches, doctors, services, invoices, and manual payments.' },
+  ];
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-slate-200 bg-white">
-        <div className="absolute inset-0 nabd-dots opacity-50" aria-hidden />
-        <div className="relative mx-auto max-w-7xl px-6 py-16">
-          <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-bold text-blue-700 ring-1 ring-blue-100">
-            <HeartPulse className="h-3.5 w-3.5" /> {locale === 'ar' ? 'عن نبض' : 'About NABD'}
-          </span>
-          <h1 className="mt-5 max-w-3xl text-balance text-3xl font-extrabold leading-tight text-navy-900 sm:text-4xl">
-            {locale === 'ar'
-              ? 'نبني طبقة الثقة الرقمية التي تربط كل أطراف الرعاية الصحية.'
-              : 'Building the digital trust layer that connects every side of healthcare.'}
-          </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-8 text-slate-500">
-            {locale === 'ar'
-              ? 'نبض ليس مجرد نظام حجوزات. إنه أساس مشترك للمرضى والأطباء والمؤسسات: هوية موحدة، سجل طبي، موافقات، وأدوار صلاحيات — دون أن تفقد أي مؤسسة سيادتها على بياناتها.'
-              : 'NABD is not just a booking system. It is a shared foundation for patients, doctors, and organizations: unified identity, medical records, consent, and role-based access — without any organization losing sovereignty over its data.'}
-          </p>
+      <PageHero
+        locale={locale}
+        eyebrow={ar ? 'عن نبض' : 'About NABD'}
+        title={
+          ar ? (
+            <>
+              طبقة الثقة الرقمية
+              <span className="text-blue-600"> التي تربط الرعاية.</span>
+            </>
+          ) : (
+            <>
+              The digital trust layer
+              <span className="text-blue-600"> connecting care.</span>
+            </>
+          )
+        }
+        description={
+          ar
+            ? 'نبض ليس مجرد نظام حجوزات. إنه أساس مشترك للمرضى والأطباء والمؤسسات: هوية موحدة، سجل طبي، موافقات، وأدوار صلاحيات — دون أن تفقد أي مؤسسة سيادتها على بياناتها.'
+            : 'NABD is not just a booking system. It is a shared foundation for patients, doctors, and organizations: unified identity, medical records, consent, and role-based access — without any organization losing sovereignty over its data.'
+        }
+      >
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link href="/for-organizations" className="group inline-flex h-11 items-center gap-2 rounded-full bg-navy-950 px-5 text-sm font-bold text-white transition hover:bg-blue-700">
+            {ar ? 'انضم كمؤسسة' : 'Join as an organization'}
+            <Arrow className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
+          </Link>
+          <Link href="/for-doctors" className="inline-flex h-11 items-center rounded-full border border-navy-200 bg-white px-5 text-sm font-bold text-navy-900 transition hover:border-blue-300 hover:bg-blue-50">
+            {ar ? 'انضم كطبيب' : 'Join as a doctor'}
+          </Link>
         </div>
-      </section>
+      </PageHero>
 
-      <section className="mx-auto max-w-7xl px-6 py-14">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { icon: Users, value: '18k+', label: locale === 'ar' ? 'مستخدم نشط' : 'Active users' },
-            { icon: Building2, value: '48', label: locale === 'ar' ? 'مؤسسة صحية' : 'Organizations' },
-            { icon: Globe2, value: '2', label: locale === 'ar' ? 'لغتان: عربي وإنجليزي' : 'Languages: Arabic & English' },
-            { icon: ShieldCheck, value: '100%', label: locale === 'ar' ? 'عزل بيانات بين المؤسسات' : 'Tenant data isolation' },
-          ].map((stat) => (
-            <div key={stat.label} className="rounded-2xl border border-slate-200 bg-white p-5">
-              <stat.icon className="h-5 w-5 text-blue-500" />
-              <p className="mt-3 text-2xl font-extrabold text-navy-900">{stat.value}</p>
-              <p className="mt-0.5 text-[11px] text-slate-500">{stat.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-slate-200 bg-white py-14">
-        <div className="mx-auto grid max-w-7xl gap-10 px-6 lg:grid-cols-2">
+      <section className="mx-auto max-w-[1320px] px-6 py-16 sm:py-20">
+        <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{locale === 'ar' ? 'مبادئنا' : 'Our principles'}</p>
-            <h2 className="mt-2 text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'قرارات تصميم لا نتنازل عنها' : 'Design decisions we do not compromise'}</h2>
+            <p className="eyebrow">{ar ? 'مبادئنا' : 'Our principles'}</p>
+            <h2 className="display-xl title-gradient mt-3 text-3xl sm:text-4xl lg:text-5xl">
+              {ar ? 'قرارات تصميم لا نتنازل عنها.' : 'Design decisions we do not compromise.'}
+            </h2>
+            <p className="mt-4 max-w-md text-sm leading-8 text-slate-500">
+              {ar
+                ? 'كل ميزة تمر عبر سؤال واحد: هل تحمي المريض وتُبقي القرار بيده؟ إن لم تفعل، لا نطلقها.'
+                : 'Every feature passes one question: does it protect the patient and keep the decision with them? If not, we do not ship it.'}
+            </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              { icon: Lock, title: locale === 'ar' ? 'الخصوصية أولًا' : 'Privacy first', body: locale === 'ar' ? 'الوصول بالسجل يتطلب موافقة نشطة، وكل فتح سجل يُدوَّن.' : 'Record access requires active consent, and every open is logged.' },
-              { icon: ShieldCheck, title: locale === 'ar' ? 'عزل صارم' : 'Strict isolation', body: locale === 'ar' ? 'كل استعلام محصور بمؤسسة واحدة، والصلاحيات تُفحص في الخادم.' : 'Every query is scoped to one organization, and permissions are checked server-side.' },
-              { icon: Users, title: locale === 'ar' ? 'هوية عالمية' : 'Global identity', body: locale === 'ar' ? 'مريض واحد، طبيب واحد، وملفات محلية منفصلة لكل مؤسسة.' : 'One patient, one doctor, and separate local records per organization.' },
-              { icon: Globe2, title: locale === 'ar' ? 'عربي أولًا' : 'Arabic first', body: locale === 'ar' ? 'RTL وتجربة عربية أصيلة، مع دعم كامل للإنجليزية.' : 'RTL and an authentic Arabic experience, with full English support.' },
-            ].map((item) => (
-              <div key={item.title} className="rounded-2xl bg-slate-50 p-4">
-                <item.icon className="h-5 w-5 text-blue-600" />
-                <h3 className="mt-2 text-xs font-bold text-navy-900">{item.title}</h3>
-                <p className="mt-1 text-[11px] leading-6 text-slate-500">{item.body}</p>
-              </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {principles.map((item) => (
+              <article key={item.title} className="rounded-[22px] border border-line bg-white p-5 shadow-card">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                  <item.icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-3.5 text-sm font-bold text-navy-950">{item.title}</h3>
+                <p className="mt-1.5 text-[11px] leading-6 text-slate-500">{item.body}</p>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-6 py-14">
-        <div className="grid gap-10 lg:grid-cols-2">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{locale === 'ar' ? 'الرحلة' : 'The journey'}</p>
-            <h2 className="mt-2 text-2xl font-extrabold text-navy-900">{locale === 'ar' ? 'من فكرة إلى منصة' : 'From an idea to a platform'}</h2>
-            <div className="mt-6 space-y-5">
-              {[
-                { year: '2024', title: locale === 'ar' ? 'الانطلاقة' : 'The start', body: locale === 'ar' ? 'دراسة احتياجات العيادات اليمنية وعمل ميداني مع أطباء ومديري مؤسسات.' : 'Researching Yemeni clinic needs with doctors and organization managers.' },
-                { year: '2025', title: locale === 'ar' ? 'تجربة أولى' : 'First pilot', body: locale === 'ar' ? 'تشغيل تجريبي لنظام المواعيد والطابور في عيادة واحدة.' : 'Piloting appointments and queue management in a single clinic.' },
-                { year: '2026', title: locale === 'ar' ? 'نبض الجديد' : 'NABD reborn', body: locale === 'ar' ? 'إعادة بناء كاملة متعددة المؤسسات: هوية موحدة، موافقات، وسجل طبي.' : 'A full multi-tenant rebuild: unified identity, consent, and medical records.' },
-              ].map((item) => (
-                <div key={item.year} className="flex gap-4">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-navy-800 text-[11px] font-extrabold text-white">{item.year}</span>
-                  <div>
-                    <h3 className="text-sm font-bold text-navy-900">{item.title}</h3>
-                    <p className="mt-1 text-xs leading-6 text-slate-500">{item.body}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+      <section className="py-16 sm:py-20">
+        <div className="mx-auto max-w-[1320px] px-6">
+          <div className="max-w-2xl">
+            <p className="eyebrow">{ar ? 'ما بنيناه' : 'What we built'}</p>
+            <h2 className="display-xl title-gradient mt-3 text-3xl sm:text-4xl">
+              {ar ? 'أساس مشترك، لا نظام حجوزات فقط.' : 'Shared foundations, not just booking.'}
+            </h2>
+            <p className="mt-3 text-sm leading-7 text-slate-500">
+              {ar
+                ? 'الوحدات الأساسية موجودة في هذه النسخة. بعض القدرات ما زالت قيد التطوير، ونوضحها بدلًا من الادعاء بها.'
+                : 'Core modules exist in this build. Some capabilities are still in progress, and we disclose them rather than claim them.'}
+            </p>
           </div>
-          <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-blue-50 to-white p-8">
-            <h2 className="text-lg font-extrabold text-navy-900">{locale === 'ar' ? 'التزامنا' : 'Our commitment'}</h2>
-            <ul className="mt-4 grid gap-3">
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {modules.map((module) => (
+              <article key={module.title} className="rounded-[22px] border border-line bg-sand-50/50 p-5 transition hover:border-blue-200 hover:bg-white hover:shadow-card">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm ring-1 ring-line">
+                  <module.icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-sm font-bold text-navy-950">{module.title}</h3>
+                <p className="mt-1.5 text-[11px] leading-6 text-slate-500">{module.body}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1320px] px-6 py-16 sm:py-20">
+        <div className="grid gap-8 lg:grid-cols-[1fr_0.9fr] lg:gap-14">
+          <div>
+            <p className="eyebrow">{ar ? 'الشفافية' : 'Transparency'}</p>
+            <h2 className="display-xl title-gradient mt-3 text-3xl sm:text-4xl">
+              {ar ? 'ما لا ندّعي أننا نفعله.' : 'What we do not claim to do.'}
+            </h2>
+            <ul className="mt-6 grid gap-3">
               {[
-                locale === 'ar' ? 'لا نبيع بيانات المرضى. أبدًا.' : 'We never sell patient data. Ever.',
-                locale === 'ar' ? 'لا نفعّل تكاملًا خارجيًا قبل مراجعة أمنية.' : 'No external integration is enabled before a security review.',
-                locale === 'ar' ? 'لا نصنع أرقامًا أو تقييمات وهمية.' : 'We do not fabricate numbers or reviews.',
-                locale === 'ar' ? 'نُظهر حالة المنصة وحدودها بوضوح.' : 'We are transparent about platform status and limits.',
+                ar ? 'لا نشخّص ولا نصف دواءً تلقائيًا. القرار السريري يبقى للطبيب المرخّص.' : 'We do not diagnose or prescribe automatically. Clinical decisions stay with a licensed clinician.',
+                ar ? 'الذكاء الاصطناعي غير مفعّل في الإنتاج، ويفشل مغلقًا عند عدم التهيئة.' : 'AI is not enabled in production and fails closed when unconfigured.',
+                ar ? 'لا توجد بوابة دفع إلكتروني. الفواتير والمدفوعات تُدار يدويًا.' : 'There is no online payment gateway. Invoices and payments are handled manually.',
+                ar ? 'فحص التفاعلات الدوائية الحالي قواعد أولية محدودة، وليس قاعدة بيانات مرخّصة.' : 'The current drug interaction check is a limited starter rule set, not a licensed database.',
+                ar ? 'ملفات الأطباء والمؤسسات في هذه النسخة توضيحية وليست ادعاءً بشراكات أو اعتمادات واقعية.' : 'Doctor and organization profiles in this build are illustrative, not a claim of real partnerships or credentials.',
               ].map((item) => (
-                <li key={item} className="flex items-start gap-2 text-xs leading-6 text-slate-600">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> {item}
+                <li key={item} className="flex items-start gap-2.5 rounded-2xl border border-line bg-white p-4 text-[11px] leading-6 text-slate-600">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                  {item}
                 </li>
               ))}
             </ul>
-            <Link href="/for-organizations" className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-navy-800 px-5 text-sm font-bold text-white">
-              {locale === 'ar' ? 'انضم إلى النبض' : 'Join the pulse'} <Arrow className="h-4 w-4" />
-            </Link>
           </div>
+
+          <aside className="relative overflow-hidden rounded-[28px] border border-line/80 bg-white/80 p-7 shadow-card backdrop-blur sm:p-9 lg:self-start">
+            <div className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-blue-200/45 blur-[70px] animate-aurora" aria-hidden />
+            <div className="relative">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+                <ShieldCheck className="h-5 w-5" />
+              </span>
+              <h2 className="title-gradient mt-5 text-2xl font-semibold">{ar ? 'التزامنا' : 'Our commitment'}</h2>
+              <ul className="mt-4 grid gap-2.5">
+                {[
+                  ar ? 'لا نبيع بيانات المرضى. أبدًا.' : 'We never sell patient data. Ever.',
+                  ar ? 'لا نفعّل تكاملًا خارجيًا قبل مراجعة أمنية.' : 'No external integration is enabled before a security review.',
+                  ar ? 'لا نصنع أرقامًا أو تقييمات وهمية.' : 'We do not fabricate numbers or reviews.',
+                  ar ? 'نُظهر حالة المنصة وحدودها بوضوح.' : 'We are transparent about platform status and limits.',
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2 text-[11px] leading-6 text-slate-600">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/for-organizations" className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-navy-950 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700">
+                {ar ? 'انضم إلى النبض' : 'Join the pulse'}
+                <Arrow className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+          </aside>
         </div>
       </section>
     </>

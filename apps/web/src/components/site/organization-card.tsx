@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Star, BadgeCheck, MapPin, Building2, Stethoscope, FlaskConical, ScanLine, ArrowUpRight } from 'lucide-react';
+import { BadgeCheck, MapPin, Building2, Stethoscope, FlaskConical, ScanLine, ArrowUpRight } from 'lucide-react';
 import { cn } from '@nabd/ui-web';
 import type { DemoOrganization } from '@/lib/demo-data';
 import { localizeOrganization } from '@/lib/demo-i18n';
@@ -28,15 +28,13 @@ export function OrganizationCard({
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-[24px] border border-line bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-float">
       <div className={cn('relative overflow-hidden bg-gradient-to-br', organization.accent, compact ? 'h-24' : 'h-28')}>
-        <div className="nabd-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden />
         <div className="relative flex h-full items-start justify-between p-4">
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/85 text-navy-800 shadow-sm ring-1 ring-white/80 backdrop-blur">
             <Icon className="h-5 w-5" />
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2 py-1 text-[9px] font-bold text-amber-600 shadow-sm backdrop-blur">
-            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-            {organization.rating.toFixed(1)}
-            <span className="font-normal text-slate-400">({organization.reviews})</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2 py-1 text-[9px] font-bold text-navy-800 shadow-sm backdrop-blur">
+            <Stethoscope className="h-3 w-3 text-blue-600" />
+            {organization.doctors} {locale === 'ar' ? 'طبيبًا' : 'doctors'}
           </span>
         </div>
         <span className="absolute bottom-3 start-4 rounded-full bg-navy-900/75 px-2.5 py-1 text-[9px] font-bold text-white backdrop-blur">

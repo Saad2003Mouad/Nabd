@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -173,7 +173,12 @@ export default function BookAppointmentScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          contentContainerStyle={styles.content}
+        >
         <View style={styles.heading}>
           <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name={ar ? 'arrow-forward' : 'arrow-back'} size={18} color={colors.navy} /></Pressable>
           <View style={styles.headingCopy}>
@@ -275,7 +280,8 @@ export default function BookAppointmentScreen() {
             ) : null}
           </>
         )}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -295,6 +301,7 @@ function createDateChoices(timeZone: string, ar: boolean): DateChoice[] {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.canvas },
+  flex: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: space[4], paddingTop: space[3], paddingBottom: space[8], gap: space[3] },
   heading: { flexDirection: 'row-reverse', alignItems: 'center', gap: space[2], marginBottom: space[2] },
   back: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },

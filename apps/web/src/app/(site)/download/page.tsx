@@ -1,11 +1,19 @@
 import type { Metadata } from 'next';
 import { AppDownloadSection } from '@/components/site/app-download-section';
 import { getLocale } from '@/lib/i18n';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'تطبيق نبض | NABD Patient App',
-  description: 'حمّل نسخة المعاينة من تطبيق نبض للمريض على Android.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return pageMetadata({
+    title: locale === 'ar' ? 'تطبيق نبض' : 'NABD patient app',
+    description:
+      locale === 'ar'
+        ? 'حمّل نسخة المعاينة من تطبيق نبض للمريض على Android: مواعيد، سجل صحي، وتجربة عربية وإنجليزية.'
+        : 'Download the Android preview of the NABD patient app: appointments, health record, and an Arabic/English experience.',
+    path: '/download',
+  });
+}
 
 export default async function DownloadPage() {
   const locale = await getLocale();

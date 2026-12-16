@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Star, BadgeCheck, MapPin, CalendarClock, Video, ArrowUpRight } from 'lucide-react';
+import { BadgeCheck, MapPin, CalendarClock, Video, ArrowUpRight } from 'lucide-react';
 import { cn } from '@nabd/ui-web';
 import type { DemoDoctor } from '@/lib/demo-data';
 import { localizeDoctor } from '@/lib/demo-i18n';
@@ -67,10 +67,9 @@ export function DoctorCard({
 
       <div className="flex flex-1 flex-col justify-between gap-3 p-4">
         <div className="flex items-center justify-between gap-3 text-[11px]">
-          <span className="flex items-center gap-1 font-semibold text-amber-600">
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-            <span className="tabular font-bold">{doctor.rating.toFixed(1)}</span>
-            <span className="font-normal text-slate-400">({doctor.reviews})</span>
+          <span className="flex items-center gap-1.5 font-semibold text-slate-500">
+            <Video className="h-3.5 w-3.5 text-blue-500" />
+            {locale === 'ar' ? 'حضوري وعن بُعد' : 'In-person & video'}
           </span>
           <span className="text-slate-400">
             {doctor.experience} {locale === 'ar' ? 'سنة خبرة' : 'yrs exp.'}
@@ -130,12 +129,9 @@ export function DoctorListCard({ doctor, locale }: { doctor: DemoDoctor; locale:
         <p className="mt-1 text-xs font-semibold text-blue-600">{view.title}</p>
         <p className="mt-1 text-[11px] text-slate-500">{view.organization} — {view.branch}</p>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-500">
-          <span className="flex items-center gap-1 font-semibold text-amber-600">
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /> {doctor.rating.toFixed(1)}
-            <span className="font-normal text-slate-400">({doctor.reviews})</span>
-          </span>
           <span className="flex items-center gap-1"><Video className="h-3.5 w-3.5" /> {locale === 'ar' ? 'حضوري وعن بُعد' : 'In-person & video'}</span>
           <span>{view.languages.join(' · ')}</span>
+          <span>{doctor.experience} {locale === 'ar' ? 'سنة خبرة' : 'yrs exp.'}</span>
         </div>
       </div>
 

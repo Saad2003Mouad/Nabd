@@ -2,20 +2,32 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { User, Building2, Stethoscope, ArrowLeft, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
+import { pageMetadata } from '@/lib/seo';
 import { PatientRegisterForm } from '@/components/auth/patient-register-form';
 
-export const metadata: Metadata = { title: 'انضم إلى نبض' };
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return pageMetadata({
+    title: locale === 'ar' ? 'انضم إلى نبض' : 'Join NABD',
+    description:
+      locale === 'ar'
+        ? 'أنشئ حساب مريض مجانيًا، أو ابدأ مسار اعتماد طبيب أو مؤسسة صحية على منصة نبض.'
+        : 'Create a free patient account, or start the verification path for a doctor or healthcare organization on NABD.',
+    path: '/join',
+  });
+}
 
 export default async function JoinPage() {
   const locale = await getLocale();
   const Arrow = locale === 'ar' ? ArrowLeft : ArrowRight;
 
   return (
-    <section className="mx-auto max-w-7xl px-6 py-12">
+    <section className="relative overflow-hidden">
+      <div className="relative mx-auto max-w-[1240px] px-6 py-12 sm:py-16">
       <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 rtl:tracking-normal">{locale === 'ar' ? 'انضم إلى نبض' : 'Join NABD'}</p>
-          <h1 className="mt-2 text-3xl font-extrabold text-navy-900">
+          <h1 className="display-xl title-gradient mt-2 text-3xl sm:text-[2.4rem]">
             {locale === 'ar' ? 'ابدأ رحلتك الصحية… أو وسّع مؤسستك.' : 'Start your care journey — or grow your organization.'}
           </h1>
           <p className="mt-3 max-w-lg text-sm leading-7 text-slate-500">
@@ -56,7 +68,7 @@ export default async function JoinPage() {
             <ul className="mt-2 grid gap-1.5">
               {[
                 locale === 'ar' ? 'لا نطلب رقم الهوية الوطنية عند التسجيل' : 'No national ID required at sign-up',
-                locale === 'ar' ? 'يمكنك حذف حسابك وبياناتك' : 'You can delete your account and data',
+                locale === 'ar' ? 'يمكنك طلب حذف حسابك عبر قنوات الدعم' : 'You can request account deletion through support',
                 locale === 'ar' ? 'يُنشأ حسابك من بيانات التسجيل التي تقدمها' : 'Your account uses the registration details you provide',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-1.5 text-[10px] text-slate-500"><CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" /> {item}</li>
@@ -65,13 +77,14 @@ export default async function JoinPage() {
           </div>
         </div>
 
-        <div className="lg:pt-8">
+        <div id="patient" className="scroll-mt-24 lg:pt-8">
           <PatientRegisterForm locale={locale} />
           <p className="mt-4 text-center text-[11px] text-slate-500">
             {locale === 'ar' ? 'لديك حساب بالفعل؟' : 'Already have an account?'}{' '}
             <Link href="/login" className="font-bold text-navy-900 hover:text-blue-600">{locale === 'ar' ? 'تسجيل الدخول' : 'Sign in'}</Link>
           </p>
         </div>
+      </div>
       </div>
     </section>
   );
