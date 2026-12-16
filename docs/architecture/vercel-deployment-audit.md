@@ -58,14 +58,17 @@ Both services receive public HTTP traffic in this design. Patient and administra
 
 ### Environment variables
 
-Required for the API at runtime:
+Required at runtime for both the web and API services:
 
 | Variable | Service | Reason |
 | --- | --- | --- |
-| `NABD_DATABASE_URL` | `api` | Prisma runtime connection to PostgreSQL/Supabase |
-| `NABD_AUTH_SECRET` | `api` | Signing and validating session tokens |
+| `NABD_DATABASE_URL` | `web`, `api` | Both services query Prisma directly, including the web server's portal and session guards. Size pool settings for both services. |
+| `NABD_AUTH_SECRET` | `web`, `api` | The API signs sessions and the web server validates them. The exact same high-entropy secret must be configured in both runtimes. |
+| `NABD_SESSION_COOKIE` | `web`, `api` | Must match if customized; otherwise both use `nabd_session`. |
 
-Set `NABD_DIRECT_URL` on the API only if migrations run from that environment. Keep it separate from the runtime pooler URL when using Supabase. `NABD_API_URL` is only for local web-to-API proxying; it is not required by the Vercel same-origin rewrite. Other feature variables in `.env.example` are optional and should be added only when their feature is enabled. In particular, storage, AI, email, SMS, telemedicine, and payments are disabled by default.
+Set `NABD_DIRECT_URL` only on the service or CI job that runs migrations. Keep it separate from the runtime pooler URL when using Supabase. `NABD_API_URL` is only for local web-to-API proxying; it is not required by the Vercel same-origin rewrite. Other feature variables in `.env.example` are optional and should be added only when their feature is enabled. In particular, storage, AI, email, SMS, telemedicine, and payments are disabled by default.
+
+If `NABD_AUTH_SECRET` is absent from the web runtime, or differs between web and API, login can succeed at the API while the next server-rendered portal request treats the cookie as unauthenticated. The shared auth package now reports an active token signed under a different runtime key as a configuration error instead of silently redirecting to login.
 
 Do not set a binding variable manually. If a later feature adds a real server-side call between services, declare the binding on the caller and read Vercel's generated URL only inside a runtime server function.
 

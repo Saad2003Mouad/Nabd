@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { SignJWT, jwtVerify } from 'jose';
+import { errors as joseErrors, SignJWT, jwtVerify } from 'jose';
 import { prisma } from '@nabd/db';
 import type { SessionUser } from '@nabd/contracts';
 
@@ -153,11 +153,31 @@ async function readSessionWithRetry<T>(operation: () => Promise<T>): Promise<T> 
 }
 
 export async function getSessionByToken(token: string): Promise<AuthenticatedUser | null> {
+  // Resolve configuration before handling invalid tokens. If the signing key
+  // is missing, treating that as an invalid cookie silently redirects every
+  // signed-in user to /login and hides the deployment error.
+  const key = secretKey();
   let payload: SessionPayload;
   try {
-    const verified = await jwtVerify(token, secretKey());
+    const verified = await jwtVerify(token, key);
     payload = verified.payload as unknown as SessionPayload;
-  } catch {
+  } catch (error) {
+    // If this exact token is still recorded as active, another runtime issued
+    // it with a different key. Surface that deployment mismatch instead of
+    // silently treating the user as signed out.
+    if (error instanceof joseErrors.JWSSignatureVerificationFailed) {
+      const issuedSession = await prisma.userSession.findFirst({
+        where: {
+          tokenHash: hashToken(token),
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        select: { id: true },
+      });
+      if (issuedSession) {
+        throw new Error('NABD_AUTH_SECRET differs between the session issuing and verifying runtimes');
+      }
+    }
     return null;
   }
 

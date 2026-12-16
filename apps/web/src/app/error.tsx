@@ -28,10 +28,10 @@ export default function RouteError({
         </span>
         <h1 className="mt-4 text-lg font-extrabold text-navy-900">تعذّر تحميل الصفحة مؤقتًا</h1>
         <p className="mt-2 text-[12px] leading-6 text-slate-500">
-          حدث انقطاع قصير أثناء التحقق من الجلسة أو تحميل البيانات. جلستك لم تُحذف، جرّب مرة أخرى.
+          تعذّر التحقق من الجلسة أو تحميل بيانات الصفحة. لم يتم إنهاء جلستك؛ جرّب مرة أخرى، وإذا تكرر الخطأ تواصل مع الدعم.
         </p>
         <p className="mt-1 text-[11px] leading-5 text-slate-400" dir="ltr">
-          We could not load this page. Your session is still active.
+          We could not verify your session or load this page. Your session was not ended; retry, or contact support if this keeps happening.
         </p>
 
         <div className="mt-5 grid gap-2 sm:grid-cols-2">

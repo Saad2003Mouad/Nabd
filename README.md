@@ -133,10 +133,12 @@ Two topologies work with this repository:
 1. **One project with two services (recommended).** Import the repository root and keep the root `vercel.json`. Vercel creates `web` and `api` services, routes `/api/*` to the API service before the catch-all web rewrite, and injects the `NABD_API_URL` binding at runtime.
 2. **Two separate projects.** Import the same repository twice: one project with Root Directory `apps/web`, another with Root Directory `services/api`. Set `NABD_API_URL` in the **web** project to the API origin (for example `https://nabd-api-delta.vercel.app`). The web app includes a same-origin `/api/*` proxy, so cookies and browser calls keep working without CORS.
 
+In either topology, configure `NABD_DATABASE_URL` and the exact same `NABD_AUTH_SECRET` in both the web and API runtimes. The web server reads the shared session table and verifies the API-issued session token during portal navigation. If either value is missing or the auth secrets differ, sign-in may succeed but portal navigation will fail.
+
 Notes:
 
 - The API is API-only: its deployment root returns a small JSON service document with links to `/api/v1/health` and `/api/v1/ai/status`; it has no web UI.
-- When using two projects, the API project needs its own environment variables (database, auth secret, AI) and the web project needs `NABD_API_URL`. Do not set `NABD_API_URL` manually in the single-project services topology; the binding injects it.
+- When using two projects, both projects need the database and matching auth secret; the web also needs `NABD_API_URL`, and the API needs its own AI settings if AI is enabled. Do not set `NABD_API_URL` manually in the single-project services topology; the binding injects it.
 - Place API functions close to the database region. This project's Supabase host is in `ap-northeast-1`, so `hnd1` (Tokyo) minimizes latency. The root `vercel.json` pins both services to `hnd1`; keep that region aligned with the database.
 - AI in production: set `NABD_FEATURE_AI=true`, `NABD_AI_PROVIDER=groq`, `NABD_AI_API_KEY`, and `NABD_AI_MODEL=openai/gpt-oss-120b` on the **API** project. Keep `NABD_AI_PHI_ALLOWED=false` unless the data is fictional or reviewed for external processing.
 - After changing environment variables, redeploy both projects so the running functions load them.
