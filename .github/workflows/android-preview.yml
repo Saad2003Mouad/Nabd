@@ -1,4 +1,4 @@
-name: Build Android preview APK
+name: Build Android preview APK (ARM64)
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   build-android-preview:
-    name: Build and publish installable Android preview
+    name: Build and publish installable Android ARM64 preview
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -54,17 +54,27 @@ jobs:
             exit 1
           fi
 
-      - name: Build debug APK
+      - name: Restore Gradle build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/android/**/*.gradle*') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Build optimized preview APK
         run: |
           cd apps/mobile/android
           chmod +x gradlew
           set -o pipefail
-          if ! ./gradlew --no-daemon assembleDebug 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"; then
+          if ! ./gradlew --no-daemon -PreactNativeArchitectures=arm64-v8a assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"; then
             echo '### Gradle build output' >> "$GITHUB_STEP_SUMMARY"
             tail -n 100 "$RUNNER_TEMP/gradle-build.log" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          cp app/build/outputs/apk/debug/app-debug.apk ../nabd-android-preview.apk
+          cp app/build/outputs/apk/release/app-release.apk ../nabd-android-preview.apk
 
       - name: Publish APK to the rolling GitHub preview release
         env:
@@ -74,7 +84,7 @@ jobs:
         run: |
           tag="nabd-android-preview"
           apk="apps/mobile/nabd-android-preview.apk"
-          notes="Installable Android preview for testing only. This is a debug-signed build, not a store release. Source commit: ${GITHUB_SHA}."
+          notes="Installable ARM64 Android preview for testing only. This preview is signed with the generated debug key and is not a store release. Source commit: ${GITHUB_SHA}."
 
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --clobber

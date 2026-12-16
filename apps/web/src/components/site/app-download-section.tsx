@@ -26,7 +26,7 @@ export function AppDownloadSection({ locale, compact = false }: { locale: Locale
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-[10px] font-bold text-emerald-100">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-            {ar ? 'نسخة أندرويد للتجربة' : 'Android preview'}
+            {ar ? 'نسخة أندرويد 64-بت للتجربة' : 'Android 64-bit preview'}
           </span>
           <h2 className={`mt-4 max-w-2xl font-semibold leading-tight ${compact ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl'}`}>
             {ar ? 'رعايتك الصحية، أقرب إليك.' : 'Your healthcare, closer to you.'}
@@ -56,8 +56,8 @@ export function AppDownloadSection({ locale, compact = false }: { locale: Locale
 
           <p className="mt-3 max-w-xl text-[10px] leading-5 text-blue-100/50">
             {ar
-              ? 'نسخة معاينة موقعة للتطوير والاختبار، تُحدّث تلقائيًا مع إصدارات التطبيق. ليست نسخة متجر Google Play. تطبيق iOS غير متاح للتنزيل بعد.'
-              : 'A debug-signed preview for testing, refreshed with app updates. This is not a Google Play release. The iOS download is not available yet.'}
+              ? 'نسخة معاينة لأجهزة Android بمعمارية ARM64، تُحدّث مع إصدارات التطبيق. موقعة بمفتاح اختبار وليست نسخة متجر Google Play. تطبيق iOS غير متاح للتنزيل بعد.'
+              : 'An ARM64 Android preview, refreshed with app updates. It uses a test signing key and is not a Google Play release. The iOS download is not available yet.'}
           </p>
         </div>
 

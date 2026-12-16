@@ -16,7 +16,7 @@ export default async function DownloadPage() {
       <AppDownloadSection locale={locale} />
       <section className="mx-auto grid max-w-[1100px] gap-6 px-6 py-12 sm:grid-cols-3 sm:py-16">
         {[
-          { n: '01', title: ar ? 'نزّل ملف APK' : 'Download the APK', body: ar ? 'اضغط زر تحميل Android وانتظر اكتمال تنزيل الملف.' : 'Choose Download Android APK and wait for the file to finish downloading.' },
+          { n: '01', title: ar ? 'نزّل ملف APK' : 'Download the APK', body: ar ? 'اضغط زر تحميل Android وانتظر اكتمال تنزيل الملف. هذه النسخة لأجهزة Android 64-بت.' : 'Choose Download Android APK and wait for the file. This preview supports 64-bit Android devices.' },
           { n: '02', title: ar ? 'افتح الملف' : 'Open the file', body: ar ? 'افتح الملف من إشعار التنزيلات أو مدير الملفات على هاتفك.' : 'Open the downloaded file from notifications or your file manager.' },
           { n: '03', title: ar ? 'ثبّت التطبيق' : 'Install the app', body: ar ? 'وافق على تثبيت التطبيقات من هذا المصدر إذا طلب Android ذلك، ثم افتح نبض.' : 'If Android asks, allow installs from this source, then open NABD.' },
         ].map((step) => (

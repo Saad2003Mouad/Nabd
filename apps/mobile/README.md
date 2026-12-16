@@ -30,7 +30,7 @@ Start Expo from this workspace with `npm run start -w @nabd/mobile`. Run `npm ru
 
 ## Create device builds
 
-`eas.json` provides internal preview and production build profiles:
+`eas.json` provides internal preview and production build profiles. The public website's rolling preview APK is a test-signed ARM64 Release build for smaller downloads; it is not a store-signed production binary.
 
 ```sh
 npx eas-cli build --platform android --profile preview
