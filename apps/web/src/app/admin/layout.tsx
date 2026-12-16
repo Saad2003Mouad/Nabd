@@ -16,6 +16,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/users', label: t.admin.users, icon: 'users' },
     { href: '/admin/subscriptions', label: t.admin.subscriptions, icon: 'credit-card' },
     { href: '/admin/ads', label: t.admin.ads, icon: 'megaphone' },
+    { href: '/admin/articles', label: locale === 'ar' ? 'المقالات الصحية' : 'Health articles', icon: 'book-open' },
+    { href: '/admin/notifications', label: locale === 'ar' ? 'إشعارات المنصة' : 'Platform notifications', icon: 'bell-ring' },
     { href: '/admin/support', label: t.admin.support, icon: 'life-buoy' },
     { href: '/admin/audit', label: t.admin.audit, icon: 'scroll-text' },
   ];
@@ -50,14 +52,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         nav={nav}
         secondaryNav={secondaryNav}
       >
-        <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-900">
-          <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-amber-200 text-[8px] font-bold">!</span>
-          <p>
-            {locale === 'ar'
-              ? 'بيئة تجريبية — كل البيانات وهمية من Seed ولا تُستخدم بيانات مرضى حقيقية. الإجراءات هنا حقيقية داخل قاعدة البيانات وتُسجل في سجل التدقيق.'
-              : 'Demo environment — all data is fictional seed data; no real patient data is used. Actions here are real within the database and are written to the audit log.'}
-          </p>
-        </div>
         {children}
       </PortalShell>
       <NabdAssistant locale={locale} surface="admin" signedIn />

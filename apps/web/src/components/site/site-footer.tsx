@@ -17,6 +17,7 @@ export async function SiteFooter() {
         { href: '/organizations', label: t.nav.organizations },
         { href: '/doctors', label: t.nav.doctors },
         { href: '/specialties', label: t.nav.specialties },
+        { href: '/articles', label: locale === 'ar' ? 'مقالات صحية' : 'Health articles' },
         { href: '/patient/book', label: locale === 'ar' ? 'حجز موعد' : 'Book appointment' },
       ],
     },

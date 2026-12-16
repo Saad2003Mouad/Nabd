@@ -19,13 +19,13 @@ This is a code and configuration review, not a clinical validation, penetration 
 | Clinical documentation AI | Partial | Drafting workflow exists and leaves approval with the clinician. | Requires configured AI provider, privacy/DPA review, retention controls, and clinical evaluation; do not send identifiable health data to an unapproved provider. |
 | Quality and safety | Partial | Six organization-scoped process indicators with numerators, denominators, and visible limitations. | Pilot thresholds are not validated or risk-adjusted and must not be marketed as outcome or accreditation scores. |
 | Advertising | Partial | Campaigns, creatives, review states, and impression/click records, with an explicit restriction against health-data targeting. | No evidence of a complete billing/ad-serving operation or formal review of every medical claim and sponsor disclosure. |
-| Health articles | Missing | No article publishing model or public editorial route found in this review. | Needs editorial roles, draft/review/publish lifecycle, source/date/author fields, and clear health-information disclaimers. |
-| Admin notifications to users | Missing as a broadcast capability | User notifications, preferences, and device-token records exist for product events. | No admin campaign composer, audience consent/filtering, queued fan-out, delivery tracking, or configured push/email/SMS senders. Large audiences require background jobs, not one synchronous database insert. |
-| Installable Android app | Preview path | Public `/download` page and GitHub Actions release workflow; current optimized ARM64 build is being generated. | Must verify the new release asset and its size after the build completes. Preview signing is for testing, not Play Store publishing; no iOS install package is provided. |
+| Health articles | Partial | Public Arabic/English article pages plus an owner-only editor, source-required review/publish flow, author/reviewer attribution, and audit events. | Needs a clinical editorial board, source review dates, correction/version history, and editorial operations before it becomes a trusted medical library. |
+| Admin notifications to users | Partial | Owner-only campaigns target all active users, patients, or doctors; in-app delivery honors opt-outs, persists idempotently, and resumes in 250-user batches. | Only in-app delivery is implemented. Email, SMS, and background push need providers; campaign batches currently run while an administrator keeps the page open and can be resumed later. |
+| Installable Android app | Preview path | Public `/download` page, ARM64 release build, and a temporary GitHub Actions artifact. | The rolling GitHub release asset still needs external verification. Preview signing is for testing, not Play Store publishing; no iOS install package is provided. |
 
 ## Readiness estimate
 
-By capability surface, roughly **two-thirds** of the requested areas have some code or a UI workflow. This is a qualitative estimate based on the feature list above, not a measured completion metric. The share that can responsibly be called production-ready is materially lower: clinical content, delivery providers, editorial governance, scale behavior, and external validation are still missing or unverified.
+By capability surface, roughly **70%** of the requested areas have some code or a UI workflow. This is a qualitative estimate based on the feature list above, not a measured completion metric. The share that can responsibly be called production-ready is materially lower: clinical content, delivery providers, editorial governance, scale behavior, and external validation are still missing or unverified.
 
 The application is not yet a clinically validated decision-support product, and the presence of a warning or a quiet result must not be interpreted as comprehensive medication safety.
 
@@ -36,11 +36,8 @@ The application is not yet a clinically validated decision-support product, and 
 - **Push:** Firebase Cloud Messaging for Android plus Apple push credentials for iOS, with server-side token registration and delivery workers.
 - **Email/SMS:** choose providers and configure verified sending domains, sender identities, and country coverage.
 - **AI drafting:** choose a provider and deployment policy only after privacy, retention, and health-data terms are reviewed; keep credentials server-side.
-- **Articles and broadcasts:** require new persistent models and migrations. The proposed data model and workflow should be approved before changing the database schema.
+- **Articles and broadcasts:** the approved data models and additive migration are implemented; the migration was applied to the database configured in `.env.local`.
 
-## Proposed schema change for owner approval
+## Migration and delivery notes
 
-1. **HealthArticle:** unique slug, locale, title, summary, body, category, author, source citations, review state, reviewer, publication time, and version history. Public pages expose published content only.
-2. **NotificationCampaign:** creator, title/body, allowed audience segment, channel selection, consent/suppression rules, status, scheduled time, idempotency key, and delivery counters. A background job would fan out in bounded batches and store per-channel delivery outcomes; health data would not be used to select recipients.
-
-These changes require a reviewed Prisma migration. They are intentionally not included in this review commit until the schema proposal is approved.
+Migration `20261216010000_health_articles_notification_campaigns` adds the article and notification campaign records without removing existing data. The web deployment must use the same database. Campaign fan-out is resumable and idempotent in bounded batches, but it is not yet a detached job worker; unattended campaigns at very large scale need a managed queue/worker.

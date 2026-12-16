@@ -7,7 +7,7 @@ import {
   Menu, X, Bell, Search, LogOut, ChevronDown, Globe, LayoutDashboard, CalendarDays, FileHeart,
   ShieldCheck, MessagesSquare, UserRound, CalendarPlus, Stethoscope, ListOrdered, Users, Clock4,
   UserCog, BriefcaseMedical, Wallet, Building2, ChartNoAxesCombined, Megaphone, BadgeCheck,
-  Settings, CreditCard, LifeBuoy, ScrollText, Shield, Sparkles,
+  Settings, CreditCard, LifeBuoy, ScrollText, Shield, Sparkles, BookOpen, BellRing,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@nabd/ui-web';
@@ -31,6 +31,8 @@ export type PortalIconName =
   | 'building-2'
   | 'chart-no-axes-combined'
   | 'megaphone'
+  | 'book-open'
+  | 'bell-ring'
   | 'badge-check'
   | 'settings'
   | 'credit-card'
@@ -60,6 +62,8 @@ const portalIcons: Record<PortalIconName, LucideIcon> = {
   'building-2': Building2,
   'chart-no-axes-combined': ChartNoAxesCombined,
   megaphone: Megaphone,
+  'book-open': BookOpen,
+  'bell-ring': BellRing,
   'badge-check': BadgeCheck,
   settings: Settings,
   'credit-card': CreditCard,

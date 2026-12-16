@@ -76,24 +76,43 @@ jobs:
           fi
           cp app/build/outputs/apk/release/app-release.apk ../nabd-android-preview.apk
 
-      - name: Publish APK to the rolling GitHub preview release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_SHA: ${{ github.sha }}
-        run: |
-          tag="nabd-android-preview"
-          apk="apps/mobile/nabd-android-preview.apk"
-          notes="Installable ARM64 Android preview for testing only. This preview is signed with the generated debug key and is not a store release. Source commit: ${GITHUB_SHA}."
+      - name: Keep a temporary APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nabd-android-preview-${{ github.sha }}
+          path: apps/mobile/nabd-android-preview.apk
+          if-no-files-found: error
+          retention-days: 30
 
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes "$notes"
-          else
-            gh release create "$tag" "$apk" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "NABD Android Preview" \
-              --notes "$notes" \
-              --prerelease \
-              --target "$GITHUB_SHA"
-          fi
+      - name: Publish and verify APK release asset
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const tag = 'nabd-android-preview';
+            const name = 'nabd-android-preview.apk';
+            const body = `Installable ARM64 Android preview for testing only. This preview is signed with the generated debug key and is not a store release. Source commit: ${context.sha}.`;
+            const { owner, repo } = context.repo;
+            let release;
+            try {
+              ({ data: release } = await github.rest.repos.getReleaseByTag({ owner, repo, tag }));
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              ({ data: release } = await github.rest.repos.createRelease({
+                owner, repo, tag_name: tag, target_commitish: context.sha,
+                name: 'NABD Android Preview', body, prerelease: true,
+              }));
+            }
+            const existing = release.assets.find((asset) => asset.name === name);
+            if (existing) await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: existing.id });
+            const assetPath = 'apps/mobile/nabd-android-preview.apk';
+            await github.rest.repos.uploadReleaseAsset({
+              owner, repo, release_id: release.id, name, data: fs.readFileSync(assetPath),
+              headers: { 'content-type': 'application/vnd.android.package-archive', 'content-length': fs.statSync(assetPath).size },
+            });
+            await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, body });
+            const verified = await github.rest.repos.getReleaseByTag({ owner, repo, tag });
+            const asset = verified.data.assets.find((item) => item.name === name);
+            if (!asset || asset.size < 1_000_000) throw new Error('APK release asset verification failed.');
+            core.setOutput('download_url', asset.browser_download_url);
+            await core.summary.addHeading('Android preview published').addLink('Download APK', asset.browser_download_url).addRaw(` · ${(asset.size / 1024 / 1024).toFixed(1)} MB`).write();
