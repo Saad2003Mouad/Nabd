@@ -107,12 +107,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
 
   return (
     <div className="w-full max-w-[440px]">
-      <div className="relative overflow-hidden rounded-[30px] border border-white/80 bg-white/95 p-6 shadow-[0_30px_90px_-45px_rgba(16,44,69,0.55)] backdrop-blur sm:p-9">
-        <div
-          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-coral-400/70 to-transparent"
-          aria-hidden
-        />
-
+      <div className="relative">
         <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.18em] text-slate-400">
           <span className="grid h-6 w-6 place-items-center rounded-full bg-emerald-50 text-emerald-600">
             <ShieldCheck className="h-3.5 w-3.5" />
@@ -120,7 +115,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
           {ar ? 'دخول آمن ومشفّر' : 'SECURE SIGN-IN'}
         </div>
 
-        <h1 className="mt-5 text-[26px] font-semibold leading-[1.25] tracking-tight text-navy-900 sm:text-[30px]">
+        <h1 className="mt-5 text-[28px] font-semibold leading-[1.25] tracking-tight text-navy-900 sm:text-[34px]">
           {ar ? 'أهلًا بعودتك إلى نبض.' : 'Welcome back to NABD.'}
         </h1>
         <p className="mt-2.5 text-[13px] leading-7 text-slate-500">
@@ -152,7 +147,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
                 spellCheck={false}
                 placeholder="name@example.com"
                 aria-invalid={Boolean(error) || undefined}
-                className="h-[50px] w-full rounded-2xl border border-sand-200 bg-sand-50/60 ps-10 pe-3.5 text-[13px] text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-coral-300 focus:bg-white focus:ring-4 focus:ring-coral-500/10"
+                className="h-[54px] w-full rounded-2xl border border-slate-200 bg-white ps-10 pe-3.5 text-[13px] text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-coral-400 focus:bg-white focus:ring-4 focus:ring-coral-500/10"
               />
             </div>
           </div>
@@ -187,7 +182,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
                 aria-invalid={Boolean(error) || undefined}
                 aria-describedby={error ? 'login-error' : undefined}
                 placeholder={ar ? 'كلمة مرور حسابك' : 'Your account password'}
-                className="h-[50px] w-full rounded-2xl border border-sand-200 bg-sand-50/60 ps-10 pe-12 text-[13px] text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-coral-300 focus:bg-white focus:ring-4 focus:ring-coral-500/10"
+                className="h-[54px] w-full rounded-2xl border border-slate-200 bg-white ps-10 pe-12 text-[13px] text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-coral-400 focus:bg-white focus:ring-4 focus:ring-coral-500/10"
               />
               <button
                 type="button"
@@ -215,7 +210,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
           <button
             type="submit"
             disabled={loading}
-            className="group relative mt-1 inline-flex h-[50px] items-center justify-center gap-2 overflow-hidden rounded-2xl bg-navy-900 px-5 text-[13px] font-bold text-white shadow-[0_16px_35px_-18px_rgba(16,44,69,0.85)] transition hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-55"
+            className="group relative mt-1 inline-flex h-[54px] items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-l from-[#102c45] via-[#123d57] to-[#c52946] px-5 text-[13px] font-bold text-white shadow-[0_16px_35px_-18px_rgba(16,44,69,0.65)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-55"
           >
             <span
               className="absolute inset-0 bg-gradient-to-l from-coral-500/0 via-coral-500/10 to-coral-500/0 opacity-0 transition group-hover:opacity-100"
@@ -233,7 +228,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
           </button>
         </form>
 
-        <div className="mt-5 flex items-center gap-2 rounded-2xl bg-sand-50 px-3.5 py-2.5 text-[9px] leading-5 text-slate-500">
+        <div className="mt-5 flex items-center gap-2 rounded-2xl border border-slate-100 bg-[#f7fafc] px-3.5 py-2.5 text-[9px] leading-5 text-slate-500">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
           {ar
             ? 'تُدار الجلسة برمز HttpOnly، ولا تُحفظ كلمة المرور في المتصفح.'
@@ -241,13 +236,12 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
         </div>
 
         <p className="mt-6 text-center text-[11px] text-slate-500">
-          {ar ? 'ليس لديك حساب مريض؟' : 'Need a patient account?'}{' '}
+          {ar ? 'ليس لديك حساب في نبض؟' : 'New to NABD?'}{' '}
           <Link href="/join" className="font-bold text-coral-600 underline-offset-4 hover:underline">
-            {ar ? 'أنشئ حسابًا جديدًا' : 'Create one'}
+            {ar ? 'إنشاء حساب' : 'Create account'}
           </Link>
         </p>
       </div>
-
       <p className="mt-5 text-center text-[9px] tracking-wide text-slate-400">
         {ar ? 'NABD | منصة الرعاية الصحية المتصلة' : 'NABD | Connected healthcare platform'}
       </p>

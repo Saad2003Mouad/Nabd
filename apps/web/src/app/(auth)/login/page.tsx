@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
   ArrowLeft,
-  Building2,
   CalendarCheck2,
   HeartPulse,
   ShieldCheck,
@@ -56,24 +55,21 @@ export default async function LoginPage({
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#f2efe8]">
+    <div className="relative min-h-screen overflow-hidden bg-[#f2f6fa]">
       <div
-        className="pointer-events-none absolute -start-32 -top-40 h-[34rem] w-[34rem] rounded-full bg-coral-200/35 blur-3xl"
+        className="pointer-events-none absolute -start-32 -top-40 h-[34rem] w-[34rem] rounded-full bg-[#ef3651]/[0.12] blur-3xl"
         aria-hidden
       />
       <div
-        className="pointer-events-none absolute -bottom-56 end-0 h-[38rem] w-[38rem] rounded-full bg-navy-200/40 blur-3xl"
+        className="pointer-events-none absolute -bottom-56 end-0 h-[38rem] w-[38rem] rounded-full bg-[#168ed0]/[0.15] blur-3xl"
         aria-hidden
       />
-      <div className="pointer-events-none absolute inset-0 nabd-dots opacity-40" aria-hidden />
+      <div className="pointer-events-none absolute inset-0 nabd-dots opacity-20" aria-hidden />
 
       <div className="relative mx-auto flex min-h-screen max-w-[1240px] items-center px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-        <div className="grid w-full overflow-hidden rounded-[34px] border border-white/80 bg-white shadow-[0_40px_120px_-50px_rgba(16,44,69,0.55)] lg:grid-cols-[1.02fr_0.98fr]">
-          <section className="relative order-1 flex items-center justify-center bg-white px-5 py-9 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-sand-50/70 to-transparent"
-              aria-hidden
-            />
+        <div className="grid w-full overflow-hidden rounded-[34px] border border-white/90 bg-white shadow-[0_40px_120px_-50px_rgba(16,44,69,0.38)] lg:grid-cols-[1.02fr_0.98fr]">
+          <section className="relative order-1 flex items-center justify-center bg-white px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+            <div className="pointer-events-none absolute inset-x-12 top-0 h-1 rounded-full bg-gradient-to-l from-[#d52242] via-[#1596d4] to-transparent" aria-hidden />
             <div className="relative w-full max-w-[440px]">
               <div className="mb-7 flex items-center justify-between gap-3 lg:hidden">
                 <Logo />
@@ -88,30 +84,30 @@ export default async function LoginPage({
 
               <LoginForm locale={locale} next={next ?? fallback} />
 
-              <p className="mt-6 flex items-center justify-center gap-2 text-[9px] text-slate-400">
+              <p className="mt-7 flex items-center justify-center gap-2 text-[9px] text-slate-400">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
                 {ar
-                  ? 'بيانات الدخول محمية، ولا يمكن الوصول إلى سجل أي مريض دون صلاحية.'
-                  : 'Sign-in is protected, and no patient record is reachable without permission.'}
+                  ? 'لا يصل أي مستخدم إلى بيانات المريض دون صلاحية.'
+                  : 'Patient records remain restricted to authorized users.'}
               </p>
             </div>
           </section>
 
-          <aside className="relative order-2 hidden overflow-hidden bg-[#0b2930] px-6 py-8 text-white sm:px-10 sm:py-10 lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-12">
+          <aside className="relative order-2 hidden overflow-hidden bg-gradient-to-br from-[#102b40] via-[#0b2932] to-[#123d50] px-7 py-8 text-white sm:px-10 sm:py-10 lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-12">
             <div
-              className="pointer-events-none absolute -end-24 -top-20 h-72 w-72 rounded-full bg-coral-500/20 blur-3xl"
+              className="pointer-events-none absolute -end-28 -top-24 h-80 w-80 rounded-full bg-[#e52a48]/25 blur-3xl"
               aria-hidden
             />
             <div
-              className="pointer-events-none absolute -bottom-28 -start-20 h-80 w-80 rounded-full bg-navy-400/25 blur-3xl"
+              className="pointer-events-none absolute -bottom-28 -start-24 h-80 w-80 rounded-full bg-[#168ed0]/25 blur-3xl"
               aria-hidden
             />
             <div
-              className="pointer-events-none absolute end-8 top-8 h-44 w-44 rounded-full border border-white/10"
+              className="pointer-events-none absolute end-10 top-24 h-56 w-56 rounded-full border border-white/[0.08]"
               aria-hidden
             />
             <div
-              className="pointer-events-none absolute end-16 top-16 h-28 w-28 rounded-full border border-white/10"
+              className="pointer-events-none absolute end-20 top-[8.5rem] h-36 w-36 rounded-full border border-white/[0.08]"
               aria-hidden
             />
 
@@ -126,72 +122,65 @@ export default async function LoginPage({
               </Link>
             </div>
 
-            <div className="relative mt-8 max-w-md lg:mt-0">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[9px] font-bold tracking-[0.18em] text-blue-100/70">
-                <HeartPulse className="h-3.5 w-3.5 text-coral-300" />
-                {ar ? 'نبض واحد لكل رحلة صحية' : 'ONE PULSE FOR EVERY CARE JOURNEY'}
+            <div className="relative mt-14 max-w-md lg:mt-8">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[9px] font-bold tracking-[0.12em] text-blue-100/80">
+                <HeartPulse className="h-3.5 w-3.5 text-[#ff6076]" />
+                {ar ? 'رعاية صحية مترابطة' : 'CONNECTED HEALTHCARE'}
               </span>
-              <h2 className="mt-4 text-[28px] font-semibold leading-[1.3] tracking-tight sm:text-[34px] lg:text-[38px]">
-                {ar ? (
-                  <>
-                    مساحتك الصحية،
-                    <br />
-                    <span className="text-coral-300">بكل تفاصيلها.</span>
-                  </>
-                ) : (
-                  <>
-                    Your health space,
-                    <br />
-                    <span className="text-coral-300">in every detail.</span>
-                  </>
-                )}
+              <h2 className="mt-5 max-w-lg text-[32px] font-semibold leading-[1.35] tracking-tight sm:text-[38px]">
+                {ar ? <>موعدك وسجلك الصحي،<br /><span className="text-[#ff7183]">في مكان واحد.</span></> : <>Your care journey,<br /><span className="text-[#ff7183]">in one place.</span></>}
               </h2>
-              <p className="mt-4 max-w-sm text-[12px] leading-7 text-blue-100/65">
+              <p className="mt-4 max-w-md text-[12px] leading-7 text-blue-100/70">
                 {ar
-                  ? 'من حجز الموعد ومتابعة الدواء إلى سجل الطبيب وإدارة المؤسسة — كل شيء يبدأ من دخول واحد مرتبط بدورك.'
-                  : 'From booking and medication follow-up to the clinician record and organization operations — it all starts with one role-aware sign-in.'}
+                  ? 'من اختيار الطبيب وموقع عمله، إلى تأكيد الموعد ومتابعة ملفك — تبدأ رحلتك بخطوات واضحة وآمنة.'
+                  : 'Choose a doctor and location, confirm your appointment, and keep your care details together.'}
               </p>
 
-              <div className="mt-7 grid gap-2.5 sm:grid-cols-3 lg:mt-9 lg:grid-cols-1">
+              <div className="relative mt-8 max-w-md overflow-hidden rounded-[26px] border border-white/[0.12] bg-white/[0.07] p-5 shadow-[0_24px_70px_-42px_rgba(0,0,0,0.8)] backdrop-blur-sm">
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-[#fb536e]/80 to-[#168ed0]/70" aria-hidden />
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[11px] font-bold text-white">{ar ? 'رحلة الحجز في نبض' : 'Booking with NABD'}</p>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-1 text-[8px] font-bold text-emerald-200"><ShieldCheck className="h-3 w-3" />{ar ? 'آمنة وواضحة' : 'Secure & clear'}</span>
+                </div>
+                <div className="mt-4 grid gap-2.5">
                 {[
                   {
                     icon: CalendarCheck2,
-                    title: ar ? 'بوابة المريض' : 'Patient portal',
-                    body: ar ? 'مواعيدك، أدويتك، وسجلك الصحي' : 'Appointments, medications, and records',
+                    title: ar ? 'اختر الطبيب وموقع العمل' : 'Choose a doctor and location',
+                    body: ar ? 'عيادة أو مستشفى أو مركز طبي' : 'Clinic, hospital, or medical centre',
                   },
                   {
                     icon: Stethoscope,
-                    title: ar ? 'مساحة الطبيب' : 'Clinician space',
-                    body: ar ? 'الطابور، الزيارات، والملاحظات السريرية' : 'Queue, encounters, and clinical notes',
+                    title: ar ? 'حدد الخدمة والوقت' : 'Pick a service and time',
+                    body: ar ? 'الأوقات متصلة بجدول الطبيب' : 'Availability follows the doctor’s schedule',
                   },
                   {
-                    icon: Building2,
-                    title: ar ? 'إدارة المؤسسة' : 'Organization',
-                    body: ar ? 'الفروع، الفريق، الخدمات، والتقارير' : 'Branches, team, services, and reports',
+                    icon: ShieldCheck,
+                    title: ar ? 'راجع التفاصيل وأكد' : 'Review details and confirm',
+                    body: ar ? 'يُتحقق من الموعد قبل تثبيته' : 'The slot is checked before confirmation',
                   },
-                ].map((item) => (
+                ].map((item, index) => (
                   <div
                     key={item.title}
-                    className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.055] p-3 backdrop-blur-sm"
+                    className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#071e2b]/35 px-3 py-3"
                   >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-coral-200 ring-1 ring-white/10">
+                    <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#d42a46]/25 to-[#168ed0]/25 text-[#ff8494] ring-1 ring-white/10">
                       <item.icon className="h-4 w-4" />
+                      <span className="absolute -start-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full bg-white text-[8px] font-black text-navy-900">{index + 1}</span>
                     </span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-white">{item.title}</p>
-                      <p className="mt-0.5 truncate text-[9px] text-blue-100/55">{item.body}</p>
-                    </div>
+                    <span className="min-w-0"><span className="block text-[10px] font-bold text-white">{item.title}</span><span className="mt-1 block truncate text-[9px] text-blue-100/55">{item.body}</span></span>
                   </div>
                 ))}
+                </div>
               </div>
             </div>
 
-            <div className="relative mt-8 flex flex-col gap-3 border-t border-white/10 pt-5 text-[9px] text-blue-100/45 lg:mt-0 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative mt-8 flex items-center justify-between gap-3 border-t border-white/10 pt-5 text-[9px] text-blue-100/50 lg:mt-9">
               <span className="flex items-center gap-2">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
-                {ar ? 'جلسة خاصة بكل حساب وصلاحياته' : 'A session scoped to each account and role'}
+                <span className="h-1.5 w-1.5 rounded-full bg-[#f34b66]" />
+                {ar ? 'جلسة خاصة مرتبطة بدورك' : 'A private session for your role'}
               </span>
-              <span className="font-latin tracking-[0.22em] text-blue-100/30">NABD · 2026</span>
+              <span className="font-latin tracking-[0.22em]">NABD · 2026</span>
             </div>
           </aside>
         </div>

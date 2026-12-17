@@ -378,7 +378,7 @@ export function BookingFlow({
             >
               <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-100 to-sand-100">
                 {item.photo ? (
-                  <Image src={item.photo} alt={item.name} fill sizes="80px" className="object-cover" />
+                  <Image src={item.photo} alt={item.name} fill sizes="80px" className="object-cover object-top" />
                 ) : (
                   <span className="grid h-full w-full place-items-center text-blue-500"><Stethoscope className="h-7 w-7" /></span>
                 )}

@@ -214,7 +214,7 @@ export function PublicDoctorCard({
   const portrait = (
     <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-sky-100 via-blue-50 to-rose-50 sm:h-36 sm:w-32">
       {photo ? (
-        <Image src={photo} alt={ar ? `صورة ${name}` : `Portrait of ${name}`} fill sizes="(max-width: 640px) 100vw, 128px" className="object-cover transition duration-500 group-hover:scale-[1.04]" />
+        <Image src={photo} alt={ar ? `صورة ${name}` : `Portrait of ${name}`} fill sizes="(max-width: 640px) 100vw, 128px" className="object-cover object-top transition duration-500 group-hover:scale-[1.04]" />
       ) : (
         <div className="absolute inset-0 grid place-items-center text-3xl font-black text-navy-800/65">{initial}</div>
       )}
@@ -277,7 +277,7 @@ export function PublicDoctorCard({
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[28px] border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-sky-200 hover:shadow-lift">
       <div className="relative h-64 overflow-hidden bg-gradient-to-br from-sky-100 via-blue-50 to-rose-50">
-        {photo ? <Image src={photo} alt={ar ? `صورة ${name}` : `Portrait of ${name}`} fill sizes="(max-width: 768px) 100vw, 25vw" className="object-cover transition duration-500 group-hover:scale-[1.04]" /> : <div className="absolute inset-0 grid place-items-center text-6xl font-black text-navy-800/35">{initial}</div>}
+        {photo ? <Image src={photo} alt={ar ? `صورة ${name}` : `Portrait of ${name}`} fill sizes="(max-width: 768px) 100vw, 25vw" className="object-cover object-top transition duration-500 group-hover:scale-[1.04]" /> : <div className="absolute inset-0 grid place-items-center text-6xl font-black text-navy-800/35">{initial}</div>}
         <span className="absolute end-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/95 px-2.5 py-1.5 text-[9px] font-bold text-navy-900 shadow-sm"><BadgeCheck className="h-3.5 w-3.5 text-sky-600" />{ar ? 'موثق' : 'Verified'}</span>
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#061d30] via-[#061d30]/75 to-transparent px-4 pb-4 pt-16 text-white">
           <p className="text-[9px] font-bold text-sky-200">{doctor.specialties[0] ?? (ar ? 'طبيب' : 'Doctor')}</p>
