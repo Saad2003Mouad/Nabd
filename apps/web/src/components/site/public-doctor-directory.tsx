@@ -7,22 +7,9 @@ import { BadgeCheck, Building2, CalendarClock, Grid2X2, Languages, List, MapPin,
 import { cn } from '@nabd/ui-web';
 import type { BookingDoctor } from '@/lib/booking-types';
 import type { Locale } from '@/lib/i18n';
+import { dayList } from '@/lib/doctor-schedule';
 import { formatMoney } from '@/lib/format';
 import { specialtyMatches } from '@/lib/specialty-match';
-
-const DAY_LABELS: Array<{ ar: string; en: string }> = [
-  { ar: 'الأحد', en: 'Sun' },
-  { ar: 'الاثنين', en: 'Mon' },
-  { ar: 'الثلاثاء', en: 'Tue' },
-  { ar: 'الأربعاء', en: 'Wed' },
-  { ar: 'الخميس', en: 'Thu' },
-  { ar: 'الجمعة', en: 'Fri' },
-  { ar: 'السبت', en: 'Sat' },
-];
-
-export function dayList(days: number[], locale: Locale) {
-  return days.map((day) => DAY_LABELS[day]?.[locale] ?? '').filter(Boolean).join(' · ');
-}
 
 function todayInTimezone(timeZone: string) {
   try {

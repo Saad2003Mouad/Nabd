@@ -20,7 +20,8 @@ import { getLocale } from '@/lib/i18n';
 import { formatMoney } from '@/lib/format';
 import { pageMetadata } from '@/lib/seo';
 import { getBookableDoctorById, listBookableDoctors } from '@/lib/booking';
-import { dayList, PublicDoctorCard } from '@/components/site/public-doctor-directory';
+import { dayList } from '@/lib/doctor-schedule';
+import { PublicDoctorCard } from '@/components/site/public-doctor-directory';
 import { PublicDoctorBooking } from '@/components/site/public-doctor-booking';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
