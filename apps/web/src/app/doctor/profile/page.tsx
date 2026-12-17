@@ -4,6 +4,7 @@ import { formatDate } from '@/lib/format';
 import { getLocale } from '@/lib/i18n';
 import { requireDoctor } from '@/lib/portal';
 import { DoctorProfileForm } from '@/components/portal/doctor-profile-form';
+import { SecureFileManager } from '@/components/portal/secure-file-manager';
 import { InfoRow, PageHeader, Panel, StatusBadge } from '@/components/portal/ui';
 
 export default async function DoctorProfilePage() {
@@ -115,11 +116,27 @@ export default async function DoctorProfilePage() {
                     <p className="text-[10px] font-bold text-navy-900">{document.type.replaceAll('_', ' ')}</p>
                     <p className="text-[8px] text-slate-400">{formatDate(document.createdAt, locale)}{document.notes ? ` · ${document.notes}` : ''}</p>
                   </div>
-                  <StatusBadge status={document.status} locale={locale} />
+                  <div className="flex items-center gap-2">
+                    {document.fileId ? <a href={`/api/v1/files/${document.fileId}`} target="_blank" rel="noopener noreferrer" className="text-[8px] font-bold text-blue-700">{ar ? 'تنزيل' : 'Download'}</a> : null}
+                    <StatusBadge status={document.status} locale={locale} />
+                  </div>
                 </div>
               )) : <p className="py-3 text-center text-[10px] text-slate-400">{ar ? 'لا مستندات مرفوعة' : 'No documents uploaded'}</p>}
             </div>
           </Panel>
+
+          <SecureFileManager
+            locale={locale}
+            endpoint="/api/v1/doctor/verification/documents"
+            title={ar ? 'رفع مستندات التوثيق' : 'Upload verification documents'}
+            typeField="type"
+            typeOptions={[
+              { value: 'MEDICAL_LICENSE', labelAr: 'ترخيص طبي', labelEn: 'Medical licence' },
+              { value: 'IDENTITY', labelAr: 'هوية', labelEn: 'Identity' },
+              { value: 'QUALIFICATION', labelAr: 'مؤهل علمي', labelEn: 'Qualification' },
+              { value: 'OTHER', labelAr: 'مستند آخر', labelEn: 'Other document' },
+            ]}
+          />
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[9px] leading-5 text-slate-500">
             <p className="flex items-center gap-1.5 font-bold text-navy-900"><Stethoscope className="h-3.5 w-3.5 text-blue-500" />{ar ? 'الملف العام' : 'Public profile'}</p>

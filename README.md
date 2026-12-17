@@ -3,7 +3,7 @@
 A global, multi-tenant healthcare platform: one shared backend, a patient/doctor/organization web portal, a marketing website, and a separate mobile app.
 
 > **Status: active product development.**
-> Authentication, RBAC, appointment workflows, patient/doctor/organization/admin portals, consents, referrals, labs, imaging, inventory, medication reminders, manual invoicing, and audit logs use PostgreSQL. Seed records are fictional. Before handling real patient information, complete the production privacy, security, storage, notification, and operational readiness work. Payments, secure file storage, email, SMS, and push delivery are not enabled; telemedicine video is not implemented. External AI is optional and runs only when configured.
+> Authentication, RBAC, appointment workflows, patient/doctor/organization/admin portals, consents, referrals, labs, imaging, inventory, medication reminders, manual invoicing, and audit logs use PostgreSQL. Seed records are fictional. Secure Supabase Storage integration is implemented in the API, but the provider remains disabled until its buckets and runtime secrets are configured. Before handling real patient information, complete production privacy, security, storage-scanning, notification, and operational readiness work. Payments, email, SMS, and push delivery are not enabled; telemedicine video is not implemented. External AI is optional and runs only when configured.
 
 ## Repository layout
 
@@ -41,6 +41,7 @@ scripts/      Database diagnostics and brand processing
   - `GET/POST /api/v1/appointments`, `POST /api/v1/appointments/[id]/cancel`
   - `GET/PATCH /api/v1/me`
   - `GET /api/v1/notifications`, `POST /api/v1/notifications/read-all`
+  - Secure storage routes for patient documents, doctor/organization verification, lab reports, public media, and authorized private downloads; see [storage setup and limitations](docs/supabase-storage.md).
 - **Web** — marketing site (Arabic RTL default + English LTR), legal pages, application forms, login/registration, and database-backed patient, doctor, organization and admin portals, plus a floating bilingual assistant on the public site and every portal.
 - **Clinical workflows** — consent-gated cross-organization chart sharing, medical referrals, lab orders/results, imaging orders/reports, inventory and stock movements, medication reminders and dose logs, printable patient records, and manual invoices/payments.
 - **AI assistant** — role-scoped, read-only answers grounded in live Prisma data for public, patient, doctor, organization and admin surfaces. Uses Groq when `NABD_AI_API_KEY` is configured; otherwise falls back to deterministic grounded answers. Every exchange is written to the audit log. The assistant never books, cancels, signs, pays or changes records.
@@ -58,13 +59,13 @@ Verified against the deployed workspace:
 
 - **Telemedicine video** — booking type exists, but there is no video provider or meeting room.
 - **Online payments** — finance is manual invoices and recorded payments; no gateway, refunds or automatic reconciliation.
-- **Secure file uploads** — verification and clinical documents cannot be uploaded until storage is configured.
+- **Storage operations** — upload/download APIs and consent checks are implemented, but buckets, RLS policies, runtime secrets, schema migration, and old-attachment migration still require operator setup. Malware scanning and large DICOM/resumable uploads are not implemented.
 - **Email, SMS and push delivery** — only in-app notifications are written.
 - **Mobile push delivery** — the app can display live records and log doses, but server push notifications and local medication alarms are not implemented.
 - **Interoperability** — no FHIR/HL7, lab-device or national health-record integration.
 - **Insurance, pharmacy dispensing and inpatient/bed management** — not implemented.
 - **MFA and distributed rate limiting** — not implemented; rate limiting is per process.
-- **Automated tests, CI and observability** — none yet.
+- **Automated tests, CI and observability** — storage validation tests exist; broader workflow coverage, CI enforcement, and observability remain to be built.
 - **Report exports** — reports are on-screen only; no PDF/Excel export.
 - **External AI** — optional. With no key, the assistant stays in grounded mode until `NABD_AI_PHI_ALLOWED=true` is deliberately set for fictional demo data or after a privacy review.
 - No real patient data is included in the seed. All seeded people and organizations are fictional.
@@ -147,11 +148,11 @@ Notes:
 ## Next milestones
 
 1. Build the mobile app screens (patient-first) against the shared API.
-2. Add secure file storage and verification-document uploads.
+2. Configure secure storage in staging, apply the reviewed schema/RLS changes, then run the controlled legacy-attachment migration.
 3. Add a real payment gateway and automated reconciliation.
 4. Add telemedicine video rooms and calendar sync.
 5. Add email/SMS/push delivery and FHIR/HL7 interoperability.
-6. Add automated tests, CI, observability, MFA and distributed rate limiting.
+6. Expand automated tests, CI, observability, MFA and distributed rate limiting.
 7. Complete Arabic/English content review and accessibility audit.
 
 ## License

@@ -1,10 +1,10 @@
 import { prisma } from '@nabd/db';
-import { requireSession } from '@nabd/auth';
 import { fail, handleError, ok } from '@/lib/http';
+import { requireActiveUser } from '@/lib/storage/authorization';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireSession(request);
+    const user = await requireActiveUser(request);
     const { id } = await params;
     const participant = await prisma.conversationParticipant.findUnique({
       where: { conversationId_userId: { conversationId: id, userId: user.id } },
@@ -44,7 +44,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             readAt: true,
             createdAt: true,
             sender: { select: { id: true, name: true } },
-            files: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } },
+            files: {
+              where: { OR: [{ data: { not: null } }, { fileObject: { is: { status: 'READY' } } }] },
+              select: { id: true, fileName: true, mimeType: true, sizeBytes: true },
+            },
           },
         },
       },

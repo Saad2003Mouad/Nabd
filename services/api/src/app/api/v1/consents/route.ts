@@ -1,20 +1,20 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
-import { requireSession } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
+import { requireActiveUser } from '@/lib/storage/authorization';
 
 const createConsentSchema = z.object({
   organizationId: z.string().min(1),
-  sourceOrganizationId: z.string().min(1),
-  scope: z.enum(['ENCOUNTERS', 'PRESCRIPTIONS', 'LABS', 'IMAGING', 'ALLERGIES', 'FULL_RECORD']),
+  sourceOrganizationId: z.string().min(1).optional(),
+  scope: z.enum(['ENCOUNTERS', 'PRESCRIPTIONS', 'LABS', 'IMAGING', 'DOCUMENTS', 'ALLERGIES', 'FULL_RECORD']),
   purpose: z.string().trim().max(300).optional(),
   expiresInDays: z.number().int().min(1).max(365).default(30),
 });
 
 export async function GET(request: Request) {
   try {
-    const user = await requireSession(request);
+    const user = await requireActiveUser(request);
     if (!user.patientProfileId) return fail(403, 'NOT_A_PATIENT', 'هذا الحساب ليس حساب مريض');
     const consents = await prisma.patientConsent.findMany({
       where: { patientProfileId: user.patientProfileId },
@@ -32,25 +32,31 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireSession(request);
+    const user = await requireActiveUser(request);
     if (!user.patientProfileId) return fail(403, 'NOT_A_PATIENT', 'هذا الحساب ليس حساب مريض');
     const input = createConsentSchema.parse(await readJson(request));
 
+    if (!input.sourceOrganizationId && input.scope !== 'DOCUMENTS') {
+      return fail(422, 'SOURCE_ORGANIZATION_REQUIRED', 'حدد المؤسسة التي تريد مشاركة سجلها');
+    }
     if (input.organizationId === input.sourceOrganizationId) return fail(400, 'SAME_ORGANIZATION', 'اختر مؤسسة مستقبلة مختلفة عن مصدر السجل');
 
-    const [organization, sourceFile] = await Promise.all([
-      prisma.organization.findFirst({ where: { id: input.organizationId, status: 'APPROVED' }, select: { id: true } }),
-      prisma.organizationPatient.findFirst({ where: { organizationId: input.sourceOrganizationId, patientProfileId: user.patientProfileId, status: 'ACTIVE' }, select: { id: true } }),
-    ]);
+    const organization = await prisma.organization.findFirst({ where: { id: input.organizationId, status: 'APPROVED' }, select: { id: true } });
     if (!organization) return fail(404, 'ORGANIZATION_NOT_FOUND', 'المؤسسة غير متوفرة');
-    if (!sourceFile) return fail(403, 'SOURCE_FILE_NOT_FOUND', 'لا يوجد ملف نشط لك لدى المؤسسة المانحة');
+    if (input.sourceOrganizationId) {
+      const sourceFile = await prisma.organizationPatient.findFirst({
+        where: { organizationId: input.sourceOrganizationId, patientProfileId: user.patientProfileId, status: 'ACTIVE' },
+        select: { id: true },
+      });
+      if (!sourceFile) return fail(403, 'SOURCE_FILE_NOT_FOUND', 'لا يوجد ملف نشط لك لدى المؤسسة المانحة');
+    }
 
     const now = new Date();
     const existing = await prisma.patientConsent.findFirst({
       where: {
         patientProfileId: user.patientProfileId,
         granteeOrganizationId: input.organizationId,
-        grantorOrganizationId: input.sourceOrganizationId,
+        grantorOrganizationId: input.sourceOrganizationId ?? null,
         scope: input.scope,
         OR: [
           { status: 'PENDING' },
@@ -65,14 +71,14 @@ export async function POST(request: Request) {
       data: {
         patientProfileId: user.patientProfileId,
         granteeOrganizationId: input.organizationId,
-        grantorOrganizationId: input.sourceOrganizationId,
+        grantorOrganizationId: input.sourceOrganizationId ?? null,
         scope: input.scope,
         status: 'ACTIVE',
         purpose: input.purpose,
         grantedAt: now,
         expiresAt: new Date(now.getTime() + input.expiresInDays * 24 * 60 * 60_000),
         createdById: user.id,
-        events: { create: { action: 'granted', actorId: user.id, metadata: { scope: input.scope, sourceOrganizationId: input.sourceOrganizationId, expiresInDays: input.expiresInDays } } },
+        events: { create: { action: 'granted', actorId: user.id, metadata: { scope: input.scope, sourceOrganizationId: input.sourceOrganizationId ?? null, expiresInDays: input.expiresInDays } } },
       },
       include: { granteeOrganization: { select: { name: true } }, grantorOrganization: { select: { name: true } } },
     });
@@ -106,7 +112,7 @@ export async function POST(request: Request) {
       action: 'consent.granted',
       entity: 'PatientConsent',
       entityId: consent.id,
-      metadata: { scope: input.scope, sourceOrganizationId: input.sourceOrganizationId, expiresAt: consent.expiresAt?.toISOString() },
+      metadata: { scope: input.scope, sourceOrganizationId: input.sourceOrganizationId ?? null, expiresAt: consent.expiresAt?.toISOString() },
       ip: clientIp(request),
       userAgent: request.headers.get('user-agent'),
     });

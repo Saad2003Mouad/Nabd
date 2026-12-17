@@ -9,7 +9,6 @@ import {
   FileText,
   Landmark,
   ShieldCheck,
-  Upload,
 } from 'lucide-react';
 import { prisma } from '@nabd/db';
 import { formatDateInZone } from '@nabd/core';
@@ -17,6 +16,7 @@ import { getLocale } from '@/lib/i18n';
 import { can, requireOrg } from '@/lib/portal';
 import { EmptyState, InfoRow, PageHeader, Panel, StatCard } from '@/components/portal/ui';
 import { OrgPublishPanel, type PublishCheck } from '@/components/portal/org-publish-panel';
+import { SecureFileManager } from '@/components/portal/secure-file-manager';
 
 const DOC_LABELS: Record<string, { ar: string; en: string }> = {
   COMMERCIAL_REGISTRATION: { ar: 'السجل التجاري', en: 'Commercial registration' },
@@ -181,12 +181,24 @@ export default async function OrgVerificationPage() {
               <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3 text-emerald-500" />{details.approvedAt ? `${ar ? 'اعتُمدت' : 'Approved'} ${formatDateInZone(details.approvedAt, organization.timezone, locale)}` : ar ? 'لم تُعتمد بعد' : 'Not approved yet'}</span>
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[9px] text-slate-500">
-            <p className="flex items-center gap-1 font-bold text-slate-600"><Upload className="h-3 w-3" />{ar ? 'رفع المستندات' : 'Document upload'}</p>
-            <p className="mt-0.5 max-w-[200px] leading-4">{ar ? 'غير متاح: التخزين الآمن للملفات لم يُهيأ بعد.' : 'Unavailable: secure file storage is not configured yet.'}</p>
-          </div>
         </div>
       </div>
+
+      {can(membership, 'settings:write') ? (
+        <SecureFileManager
+          locale={locale}
+          endpoint="/api/v1/org/verification/documents"
+          organizationId={organization.id}
+          title={ar ? 'مستندات اعتماد المؤسسة' : 'Organization verification documents'}
+          typeField="type"
+          typeOptions={[
+            { value: 'LICENSE', labelAr: 'الترخيص الصحي', labelEn: 'Health licence' },
+            { value: 'REGISTRATION', labelAr: 'السجل التجاري', labelEn: 'Commercial registration' },
+            { value: 'ADDRESS_PROOF', labelAr: 'إثبات العنوان', labelEn: 'Address proof' },
+            { value: 'OTHER', labelAr: 'مستند آخر', labelEn: 'Other document' },
+          ]}
+        />
+      ) : null}
 
       <OrgPublishPanel
         locale={locale}
@@ -212,6 +224,7 @@ export default async function OrgVerificationPage() {
                       <p className="text-[11px] font-bold text-navy-900">{DOC_LABELS[document.type]?.[locale] ?? document.type.replaceAll('_', ' ')}</p>
                       <p className="text-[8px] text-slate-400">{formatDateInZone(document.createdAt, organization.timezone, locale)}{document.notes ? ` · ${document.notes}` : ''}</p>
                     </div>
+                    {document.fileId ? <a href={`/api/v1/files/${document.fileId}`} target="_blank" rel="noopener noreferrer" className="text-[8px] font-bold text-blue-700">{ar ? 'تنزيل' : 'Download'}</a> : null}
                     <StatusPill status={document.status} locale={locale} />
                   </div>
                 ))}

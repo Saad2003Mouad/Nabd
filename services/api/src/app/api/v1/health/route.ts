@@ -1,6 +1,17 @@
 import { prisma } from '@nabd/db';
 import { ok } from '@/lib/http';
 
+function hasStorageConfiguration() {
+  if (process.env.NABD_STORAGE_PROVIDER?.trim().toLowerCase() !== 'supabase' ||
+    !process.env.NABD_SUPABASE_SECRET_KEY?.trim() || !process.env.NABD_SUPABASE_URL?.trim()) return false;
+  try {
+    const url = new URL(process.env.NABD_SUPABASE_URL.trim());
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 export async function GET() {
   let database = 'down';
   try {
@@ -18,7 +29,7 @@ export async function GET() {
     database,
     features: {
       ai: process.env.NABD_FEATURE_AI === 'true',
-      secureStorage: Boolean(process.env.NABD_SUPABASE_SECRET_KEY?.trim()),
+      secureStorage: hasStorageConfiguration(),
       payments: false,
     },
   });

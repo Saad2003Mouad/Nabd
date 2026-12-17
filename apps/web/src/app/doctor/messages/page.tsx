@@ -32,7 +32,10 @@ export default async function DoctorMessagesPage({
         take: 100,
         include: {
           sender: { select: { id: true, name: true } },
-          files: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } },
+          files: {
+            where: { OR: [{ data: { not: null } }, { fileObject: { is: { status: 'READY' } } }] },
+            select: { id: true, fileName: true, mimeType: true, sizeBytes: true },
+          },
         },
       },
     },

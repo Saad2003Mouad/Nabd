@@ -292,6 +292,246 @@ enum SupportPriority {
   URGENT
 }
 
+enum KnowledgeReviewStatus {
+  IMPORTED
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum KnowledgeReviewDecision {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  REQUESTED_CHANGES
+  EXPIRED
+  SUPERSEDED
+}
+
+enum MedicalSourceKind {
+  REGULATORY_DATABASE
+  TERMINOLOGY
+  GUIDELINE
+  RESEARCH_DATASET
+  NATIONAL_FORMULARY
+  LABORATORY_REFERENCE
+  CLINICAL_PUBLICATION
+  OTHER
+}
+
+enum SourceVerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  NEEDS_REVIEW
+  RESTRICTED
+}
+
+enum SourceLicenseStatus {
+  UNKNOWN
+  ALLOWED
+  PROHIBITED
+  CONDITIONAL
+  NEEDS_REVIEW
+}
+
+enum SourceLicenseUse {
+  COMMERCIAL
+  NON_COMMERCIAL
+  INTERNAL_RESEARCH
+  PUBLIC_DOMAIN
+  CUSTOM
+  UNKNOWN
+}
+
+enum SourceVersionStatus {
+  ANNOUNCED
+  AVAILABLE
+  IMPORTED
+  DEPRECATED
+  WITHDRAWN
+}
+
+enum ClinicalImportStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  COMPLETED_WITH_ERRORS
+  FAILED
+  CANCELLED
+  ROLLED_BACK
+}
+
+enum ClinicalImportErrorSeverity {
+  WARNING
+  ERROR
+  FATAL
+}
+
+enum ClinicalStagingStatus {
+  STAGED
+  MAPPED
+  IMPORTED
+  UNMATCHED
+  REJECTED
+}
+
+enum ClinicalEvidenceRelation {
+  SUPPORTS
+  CONTRADICTS
+  NEUTRAL
+  CONTEXT
+}
+
+enum IngredientType {
+  ACTIVE
+  EXCIPIENT
+  BIOLOGIC
+  VACCINE
+  OTHER
+}
+
+enum ProductKind {
+  GENERIC
+  BRANDED_GENERIC
+  BRAND
+  COMBINATION
+  BIOLOGIC
+  VACCINE
+  OTHER
+}
+
+enum DrugRegulatoryStatus {
+  UNKNOWN
+  REGISTERED
+  PENDING
+  SUSPENDED
+  WITHDRAWN
+  REJECTED
+  NOT_REGISTERED
+}
+
+enum LocalAvailabilityStatus {
+  UNKNOWN
+  AVAILABLE
+  LIMITED
+  UNAVAILABLE
+  DISCONTINUED
+}
+
+enum ClinicalInteractionSeverity {
+  UNKNOWN
+  CONTRAINDICATED
+  MAJOR
+  MODERATE
+  MINOR
+}
+
+enum DrugSafetyRuleType {
+  CONTRAINDICATION
+  PRECAUTION
+  DUPLICATE_INGREDIENT
+  ALLERGY_CROSS_REACTIVITY
+  RENAL_RESTRICTION
+  HEPATIC_RESTRICTION
+  PREGNANCY
+  BREASTFEEDING
+  AGE_RESTRICTION
+  OTHER
+}
+
+enum DosePatientGroup {
+  ADULT
+  PEDIATRIC
+  NEONATAL
+  GERIATRIC
+  PREGNANCY
+  BREASTFEEDING
+  ALL
+  OTHER
+}
+
+enum DoseFrequencyUnit {
+  PER_DAY
+  PER_HOUR
+  AS_NEEDED
+  ONCE
+  OTHER
+}
+
+enum DoseAdjustmentOrgan {
+  RENAL
+  HEPATIC
+  DIALYSIS
+  OTHER
+}
+
+enum LaboratoryTestCategory {
+  HEMATOLOGY
+  CHEMISTRY
+  MICROBIOLOGY
+  IMMUNOLOGY
+  COAGULATION
+  URINALYSIS
+  ENDOCRINOLOGY
+  PATHOLOGY
+  OTHER
+}
+
+enum LaboratorySpecimenType {
+  BLOOD
+  SERUM
+  PLASMA
+  URINE
+  STOOL
+  SALIVA
+  CSF
+  TISSUE
+  SWAB
+  OTHER
+}
+
+enum CalculatorCategory {
+  VITAL_SIGNS
+  RISK_SCORE
+  DRUG_DOSING
+  LABORATORY
+  PEDIATRICS
+  CARDIOLOGY
+  RENAL
+  OTHER
+}
+
+enum CalculatorValueType {
+  NUMBER
+  INTEGER
+  BOOLEAN
+  ENUM
+  DATE
+  TEXT
+}
+
+enum GuidelineRecommendationStrength {
+  STRONG_FOR
+  CONDITIONAL_FOR
+  CONDITIONAL_AGAINST
+  STRONG_AGAINST
+  NOT_RATED
+}
+
+enum ClinicalEvidenceType {
+  REGULATORY_LABEL
+  SYSTEMATIC_REVIEW
+  RANDOMIZED_TRIAL
+  OBSERVATIONAL_STUDY
+  GUIDELINE
+  TEXTBOOK
+  EXPERT_CONSENSUS
+  DATASET
+  OTHER
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Identity
 // ─────────────────────────────────────────────────────────────────────────────
@@ -323,6 +563,11 @@ model User {
   notificationCampaigns    NotificationCampaign[]    @relation("NotificationCampaignCreator")
   notificationPreferences  NotificationPreference[]
   pushDevices              PushDevice[]
+  createdClinicalImports   ClinicalImportBatch[]    @relation("ClinicalImportCreator")
+  clinicalKnowledgeReviews ClinicalReviewHistory[]  @relation("ClinicalKnowledgeReviewer")
+  clinicalSourceDocumentsCreated ClinicalSourceDocument[] @relation("ClinicalSourceDocumentCreator")
+  verifiedClinicalSources MedicalSource[] @relation("MedicalSourceVerifier")
+  verifiedClinicalSourceLicenses MedicalSourceLicense[] @relation("MedicalSourceLicenseVerifier")
   conversationParticipants ConversationParticipant[]
   messages                 Message[]
   auditLogs                AuditLog[]                @relation("AuditActor")
@@ -479,6 +724,7 @@ model Organization {
   doctorLeaves          DoctorLeave[]
   inventoryItems        InventoryItem[]
   emergencyAccesses     EmergencyAccess[]
+  laboratoryReferenceRanges LaboratoryReferenceRange[]
 
   @@index([status, type])
   @@index([countryCode, city])
@@ -859,6 +1105,7 @@ model ClinicalCalculation {
   encounterId           String?
   calculatorId          String
   calculatorVersion     String
+  knowledgeVersionId    String?
   title                 String
   category              String
   inputs                Json
@@ -871,10 +1118,12 @@ model ClinicalCalculation {
   organizationPatient OrganizationPatient @relation(fields: [organizationPatientId], references: [id], onDelete: Cascade)
   doctorProfile       DoctorProfile       @relation(fields: [doctorProfileId], references: [id], onDelete: Restrict)
   encounter           ClinicalEncounter?  @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  knowledgeVersion    ClinicalCalculatorVersion? @relation(fields: [knowledgeVersionId], references: [id], onDelete: SetNull)
 
   @@index([patientProfileId, createdAt])
   @@index([organizationPatientId, createdAt])
   @@index([doctorProfileId, createdAt])
+  @@index([knowledgeVersionId])
 }
 
 /// A referral shares its summary and the one signed encounter selected by
@@ -1301,6 +1550,8 @@ model FileObject {
   organization          Organization?          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   uploader              User?                  @relation(fields: [uploaderId], references: [id], onDelete: SetNull)
   verificationDocuments VerificationDocument[]
+  messageAttachment     MessageAttachment?
+  // Source documents are external metadata and URLs; files remain governed by FileObject's existing buckets.
 
   @@index([organizationId, ownerType, ownerId])
   @@index([status])
@@ -1381,20 +1632,21 @@ model Message {
 }
 
 /**
- * Private clinical attachments are stored in the database for the pilot so
- * file sharing works without an unconfigured external bucket. The serving
- * route checks conversation membership and never exposes the bytes publicly.
+ * `data` is retained as an optional compatibility field while the controlled
+ * migration moves existing attachment bytes to private object storage.
  */
 model MessageAttachment {
-  id        String   @id @default(cuid())
-  messageId String
-  fileName  String
-  mimeType  String
-  sizeBytes Int
-  data      Bytes
-  createdAt DateTime @default(now())
+  id            String   @id @default(cuid())
+  messageId     String
+  fileObjectId  String?  @unique
+  fileName      String
+  mimeType      String
+  sizeBytes     Int
+  data          Bytes?
+  createdAt     DateTime @default(now())
 
-  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  message    Message    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  fileObject FileObject? @relation(fields: [fileObjectId], references: [id], onDelete: SetNull)
 
   @@index([messageId])
 }
@@ -1818,4 +2070,1166 @@ model DoctorApplication {
 
   @@index([status, submittedAt])
   @@index([email])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NABD Clinical Knowledge — shared reference data, never patient observations.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model MedicalSource {
+  id                 String                 @id @default(cuid())
+  key                String                 @unique
+  name               String
+  publisher          String?
+  kind               MedicalSourceKind
+  description        String?
+  homepageUrl        String?
+  countryCode        String?
+  verificationStatus SourceVerificationStatus @default(UNVERIFIED)
+  verifiedAt         DateTime?
+  verifiedById       String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  licenses       MedicalSourceLicense[]
+  versions       MedicalSourceVersion[]
+  identifiers    SourceRecordIdentifier[]
+  evidence       ClinicalEvidenceRecord[]
+  sourceDocuments ClinicalSourceDocument[]
+  ingredientSynonyms ActiveIngredientSynonym[]
+  laboratoryTestSynonyms LaboratoryTestSynonym[]
+  localMarketProducts LocalMarketProduct[]
+  localProductPrices LocalProductPrice[]
+  verifiedBy User? @relation("MedicalSourceVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([kind, verificationStatus])
+  @@index([countryCode, kind])
+}
+
+model MedicalSourceLicense {
+  id                     String            @id @default(cuid())
+  sourceId               String
+  identifier             String?
+  name                   String
+  termsUrl               String?
+  useType                SourceLicenseUse  @default(UNKNOWN)
+  commercialUse          SourceLicenseStatus @default(UNKNOWN)
+  redistribution         SourceLicenseStatus @default(UNKNOWN)
+  attributionRequired    Boolean?
+  shareAlike             Boolean?
+  notes                  String?
+  verifiedAt             DateTime?
+  verifiedById           String?
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+
+  source        MedicalSource         @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  versions      MedicalSourceVersion[]
+  sourceDocuments ClinicalSourceDocument[]
+  evidence      ClinicalEvidenceRecord[]
+  verifiedBy    User?          @relation("MedicalSourceLicenseVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@unique([sourceId, identifier])
+  @@index([commercialUse, redistribution])
+}
+
+model MedicalSourceVersion {
+  id            String             @id @default(cuid())
+  sourceId      String
+  licenseId     String?
+  version       String
+  releaseDate   DateTime?
+  publishedAt   DateTime?
+  sourceUrl     String?
+  checksum      String?
+  status        SourceVersionStatus @default(AVAILABLE)
+  notes         String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  source          MedicalSource            @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  license         MedicalSourceLicense?     @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+  identifiers     SourceRecordIdentifier[]
+  evidence        ClinicalEvidenceRecord[]
+  sourceDocuments ClinicalSourceDocument[]
+  importBatches   ClinicalImportBatch[]
+  classifications DrugClassification[]
+  guidelines      ClinicalGuidelineVersion[]
+  localMarketProducts LocalMarketProduct[]
+  doseGuidelines DoseGuideline[]
+  localProductPrices LocalProductPrice[]
+  laboratoryReferenceRanges LaboratoryReferenceRange[]
+  laboratoryUnitConversions LaboratoryUnitConversion[]
+
+  @@unique([sourceId, version])
+  @@index([sourceId, status, releaseDate])
+}
+
+model SourceRecordIdentifier {
+  id              String   @id @default(cuid())
+  sourceId        String
+  sourceVersionId String?
+  entityType      String
+  entityId        String
+  externalId      String
+  isPrimary       Boolean  @default(false)
+  sourceUrl       String?
+  recordChecksum  String?
+  importedAt      DateTime @default(now())
+
+  source        MedicalSource        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+
+  @@unique([sourceId, entityType, externalId])
+  @@index([entityType, entityId])
+  @@index([sourceVersionId, entityType])
+}
+
+model ClinicalEvidenceRecord {
+  id              String               @id @default(cuid())
+  sourceId        String?
+  sourceVersionId String?
+  licenseId       String?
+  externalId      String?
+  type            ClinicalEvidenceType
+  title           String
+  authors         String?
+  publisher       String?
+  doi             String?
+  pmid            String?
+  url             String?
+  publishedAt     DateTime?
+  accessedAt      DateTime?
+  evidenceLevel   String?
+  summary         String?
+  checksum        String?
+  reviewStatus    KnowledgeReviewStatus @default(IMPORTED)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  source        MedicalSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  license       MedicalSourceLicense?  @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+  links         ClinicalEvidenceLink[]
+  drugInteractions DrugInteractionEvidence[]
+  drugSafetyRules DrugSafetyRuleEvidence[]
+  crossReactivities AllergyCrossReactivityEvidence[]
+  doseGuidelines DoseGuidelineEvidence[]
+  laboratoryReferenceRanges LaboratoryReferenceEvidence[]
+  calculatorVersions CalculatorVersionEvidence[]
+  guidelineRecommendations GuidelineRecommendationEvidence[]
+
+  @@unique([sourceId, externalId])
+  @@unique([doi])
+  @@unique([pmid])
+  @@index([type, reviewStatus, publishedAt])
+  @@index([sourceVersionId])
+}
+
+model ClinicalEvidenceLink {
+  id          String                 @id @default(cuid())
+  evidenceId  String
+  entityType  String
+  entityId    String
+  relation    ClinicalEvidenceRelation
+  context     String?
+  createdAt   DateTime               @default(now())
+
+  evidence ClinicalEvidenceRecord @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@unique([evidenceId, entityType, entityId, relation])
+  @@index([entityType, entityId])
+}
+
+model ClinicalReviewHistory {
+  id           String                 @id @default(cuid())
+  entityType   String
+  entityId     String
+  decision     KnowledgeReviewDecision
+  reviewerId   String
+  reviewedAt   DateTime               @default(now())
+  comment      String?
+  previousState Json?
+  nextState    Json?
+
+  reviewer User @relation("ClinicalKnowledgeReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, reviewedAt])
+  @@index([reviewerId, reviewedAt])
+}
+
+model ClinicalSourceDocument {
+  id              String   @id @default(cuid())
+  sourceId        String
+  sourceVersionId String?
+  licenseId       String?
+  externalId      String?
+  title           String
+  documentType    String
+  sourceUrl       String?
+  language        String?
+  countryCode     String?
+  checksum        String?
+  effectiveAt     DateTime?
+  retrievedAt     DateTime?
+  metadata        Json?
+  createdById     String?
+  createdAt       DateTime @default(now())
+
+  source        MedicalSource         @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  license       MedicalSourceLicense?  @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+  createdBy     User?                  @relation("ClinicalSourceDocumentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  records       ClinicalSourceRecord[]
+
+  @@unique([sourceId, externalId])
+  @@index([sourceId, documentType, effectiveAt])
+}
+
+// A source-native record is retained independently from canonical clinical entities.
+// Large section text is stored one section per row to preserve label/page provenance.
+model ClinicalSourceRecord {
+  id              String                 @id @default(cuid())
+  sourceDocumentId String
+  externalId      String
+  recordType      String
+  sourceLocator   String?
+  sourceUrl       String?
+  recordChecksum  String?
+  metadata        Json?
+  reviewStatus    KnowledgeReviewStatus  @default(IMPORTED)
+  importedAt      DateTime               @default(now())
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  sourceDocument ClinicalSourceDocument         @relation(fields: [sourceDocumentId], references: [id], onDelete: Cascade)
+  sections       ClinicalSourceDocumentSection[]
+
+  @@unique([sourceDocumentId, externalId])
+  @@index([recordType, reviewStatus])
+  @@index([sourceLocator])
+}
+
+model ClinicalSourceDocumentSection {
+  id             String   @id @default(cuid())
+  sourceRecordId String
+  sectionCode    String
+  sectionTitle   String?
+  content        String   @db.Text
+  language       String?
+  pageNumber     Int?
+  sourceLocator  String?
+  sectionOrder   Int      @default(0)
+  checksum       String?
+  createdAt      DateTime @default(now())
+
+  sourceRecord ClinicalSourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceRecordId, sectionCode, sourceLocator])
+  @@index([sectionCode, language])
+  @@index([sourceRecordId, sectionOrder])
+}
+
+model ClinicalImportBatch {
+  id              String              @id @default(cuid())
+  sourceVersionId String
+  createdById     String?
+  idempotencyKey  String              @unique
+  importerVersion String
+  inputChecksum   String
+  status          ClinicalImportStatus @default(QUEUED)
+  queuedAt        DateTime            @default(now())
+  startedAt       DateTime?
+  completedAt     DateTime?
+  recordsRead     Int                 @default(0)
+  recordsCreated  Int                 @default(0)
+  recordsUpdated  Int                 @default(0)
+  recordsSkipped  Int                 @default(0)
+  recordsFailed   Int                 @default(0)
+  summary         Json?
+
+  sourceVersion MedicalSourceVersion @relation(fields: [sourceVersionId], references: [id], onDelete: Restrict)
+  createdBy     User?                @relation("ClinicalImportCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  errors        ClinicalImportError[]
+  stagedRecords ClinicalImportStagedRecord[]
+
+  @@index([sourceVersionId, status, queuedAt])
+  @@index([createdById, queuedAt])
+}
+
+// Unresolved or ambiguous records remain inspectable for repeatable/manual mapping.
+// Source payloads are optional because identifiers and provenance may be sufficient.
+model ClinicalImportStagedRecord {
+  id               String                @id @default(cuid())
+  batchId          String
+  entityType       String
+  externalRecordId String
+  sourceLocator    String?
+  recordChecksum   String?
+  normalizedData   Json?
+  status           ClinicalStagingStatus @default(STAGED)
+  errorCode        String?
+  errorMessage     String?
+  attempts         Int                   @default(0)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  batch ClinicalImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, entityType, externalRecordId])
+  @@index([batchId, status, entityType])
+  @@index([entityType, externalRecordId])
+}
+
+model ClinicalImportError {
+  id                     String                    @id @default(cuid())
+  batchId                String
+  severity               ClinicalImportErrorSeverity
+  entityType             String?
+  externalRecordId       String?
+  errorCode              String
+  message                String
+  details                Json?
+  attempts               Int                       @default(1)
+  createdAt              DateTime                  @default(now())
+
+  batch ClinicalImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId, severity, createdAt])
+  @@index([entityType, externalRecordId])
+}
+
+model ActiveIngredient {
+  id               String                 @id @default(cuid())
+  canonicalName    String
+  normalizedName   String                 @unique
+  ingredientType   IngredientType         @default(ACTIVE)
+  description      String?
+  reviewStatus     KnowledgeReviewStatus  @default(IMPORTED)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  synonyms              ActiveIngredientSynonym[]
+  productIngredients    DrugProductIngredient[]
+  interactionsAsFirst   DrugInteraction[] @relation("DrugInteractionFirstIngredient")
+  interactionsAsSecond  DrugInteraction[] @relation("DrugInteractionSecondIngredient")
+  safetyRules           DrugSafetyRule[]
+  crossReactivitiesAsA  AllergyCrossReactivity[] @relation("CrossReactivityFirst")
+  crossReactivitiesAsB  AllergyCrossReactivity[] @relation("CrossReactivitySecond")
+  doseGuidelines        DoseGuideline[]
+
+  @@index([canonicalName])
+  @@index([reviewStatus, ingredientType])
+}
+
+model ActiveIngredientSynonym {
+  id                 String   @id @default(cuid())
+  ingredientId       String
+  name               String
+  normalizedName     String
+  language           String?
+  sourceId           String?
+  createdAt          DateTime @default(now())
+
+  ingredient ActiveIngredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  source     MedicalSource?   @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@unique([ingredientId, normalizedName, language])
+  @@index([normalizedName])
+}
+
+model DrugManufacturer {
+  id            String   @id @default(cuid())
+  name          String
+  normalizedName String  @unique
+  countryCode   String?
+  website       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  products DrugProduct[]
+  brands   DrugBrand[]
+  localMarketProducts LocalMarketProduct[]
+
+  @@index([name])
+}
+
+model DrugBrand {
+  id             String   @id @default(cuid())
+  name           String
+  normalizedName String   @unique
+  manufacturerId String?
+  countryCode    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  manufacturer DrugManufacturer? @relation(fields: [manufacturerId], references: [id], onDelete: SetNull)
+  products     DrugProduct[]
+
+  @@index([name, countryCode])
+}
+
+model DrugDosageForm {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  name           String
+  normalizedName String
+  createdAt      DateTime @default(now())
+
+  products DrugProduct[]
+}
+
+model DrugRoute {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  name           String
+  normalizedName String
+  createdAt      DateTime @default(now())
+
+  products DrugProduct[]
+  doseGuidelines DoseGuideline[]
+}
+
+model DrugProduct {
+  id                String                @id @default(cuid())
+  canonicalName     String
+  normalizedName    String
+  kind              ProductKind           @default(GENERIC)
+  dosageFormId      String?
+  routeId           String?
+  manufacturerId    String?
+  brandId           String?
+  packageDescription String?
+  countryCode       String?
+  reviewStatus      KnowledgeReviewStatus @default(IMPORTED)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  dosageForm      DrugDosageForm?       @relation(fields: [dosageFormId], references: [id], onDelete: SetNull)
+  route           DrugRoute?            @relation(fields: [routeId], references: [id], onDelete: SetNull)
+  manufacturer    DrugManufacturer?     @relation(fields: [manufacturerId], references: [id], onDelete: SetNull)
+  brand           DrugBrand?            @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  ingredients     DrugProductIngredient[]
+  classifications DrugProductClassification[]
+  localMarkets    LocalMarketProduct[]
+  safetyRules     DrugSafetyRule[]
+  doseGuidelines  DoseGuideline[]
+
+  @@index([normalizedName, countryCode])
+  @@index([kind, reviewStatus])
+  @@index([manufacturerId, brandId])
+}
+
+model DrugProductIngredient {
+  id            String   @id @default(cuid())
+  productId     String
+  ingredientId  String
+  strengthValue Decimal? @db.Decimal(14, 6)
+  strengthUnitId String?
+  basisValue    Decimal? @db.Decimal(14, 6)
+  basisUnitId   String?
+  createdAt     DateTime @default(now())
+
+  product      DrugProduct      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ingredient   ActiveIngredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  strengthUnit ClinicalUnit?    @relation("ProductIngredientStrengthUnit", fields: [strengthUnitId], references: [id], onDelete: SetNull)
+  basisUnit    ClinicalUnit?    @relation("ProductIngredientBasisUnit", fields: [basisUnitId], references: [id], onDelete: SetNull)
+
+  @@unique([productId, ingredientId])
+  @@index([ingredientId])
+}
+
+model DrugClassification {
+  id              String   @id @default(cuid())
+  sourceVersionId String?
+  system          String
+  code            String
+  name            String
+  level           Int?
+  parentId        String?
+  validFrom       DateTime?
+  validUntil      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  parent        DrugClassification?   @relation("DrugClassificationTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children      DrugClassification[]  @relation("DrugClassificationTree")
+  products      DrugProductClassification[]
+
+  @@unique([system, code, sourceVersionId])
+  @@index([system, parentId, level])
+}
+
+model DrugProductClassification {
+  id               String   @id @default(cuid())
+  productId        String
+  classificationId String
+  createdAt        DateTime @default(now())
+
+  product        DrugProduct        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  classification DrugClassification @relation(fields: [classificationId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, classificationId])
+  @@index([classificationId])
+}
+
+model LocalMarketProduct {
+  id                    String                 @id @default(cuid())
+  productId             String
+  countryCode           String                 @default("YE")
+  registrationNumber    String?
+  registrationAuthority String?
+  regulatoryStatus      DrugRegulatoryStatus   @default(UNKNOWN)
+  registrationDate      DateTime?
+  registrationExpiresAt DateTime?
+  localBrandName        String?
+  localManufacturerId   String?
+  authorizedAgent       String?
+  countryOfOrigin       String?
+  packageDescription    String?
+  availabilityStatus    LocalAvailabilityStatus @default(UNKNOWN)
+  availabilityVerifiedAt DateTime?
+  sourceId              String?
+  sourceVersionId       String?
+  reviewStatus          KnowledgeReviewStatus  @default(IMPORTED)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+
+  product    DrugProduct          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  source     MedicalSource?       @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  localManufacturer DrugManufacturer? @relation(fields: [localManufacturerId], references: [id], onDelete: SetNull)
+  prices     LocalProductPrice[]
+
+  @@unique([countryCode, registrationAuthority, registrationNumber])
+  @@index([countryCode, regulatoryStatus, availabilityStatus])
+  @@index([productId, countryCode])
+}
+
+model LocalProductPrice {
+  id                  String   @id @default(cuid())
+  localMarketProductId String
+  amount              Decimal  @db.Decimal(14, 4)
+  currencyCode        String
+  packageDescription  String?
+  sourceUrl           String?
+  sourceId            String?
+  sourceVersionId     String?
+  observedAt          DateTime
+  expiresAt           DateTime?
+  reviewStatus        KnowledgeReviewStatus @default(IMPORTED)
+  createdAt           DateTime @default(now())
+
+  localMarketProduct LocalMarketProduct @relation(fields: [localMarketProductId], references: [id], onDelete: Cascade)
+  source             MedicalSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  sourceVersion      MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+
+  @@index([localMarketProductId, observedAt])
+  @@index([currencyCode, observedAt])
+}
+
+model DrugInteraction {
+  id                 String                 @id @default(cuid())
+  ingredientAId      String
+  ingredientBId      String
+  severity           ClinicalInteractionSeverity @default(UNKNOWN)
+  description        String?
+  mechanism          String?
+  clinicalEffects    String?
+  management         String?
+  evidenceSummary    String?
+  reviewStatus       KnowledgeReviewStatus  @default(IMPORTED)
+  reviewedAt         DateTime?
+  lastVerifiedAt     DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  ingredientA ActiveIngredient @relation("DrugInteractionFirstIngredient", fields: [ingredientAId], references: [id], onDelete: Restrict)
+  ingredientB ActiveIngredient @relation("DrugInteractionSecondIngredient", fields: [ingredientBId], references: [id], onDelete: Restrict)
+  evidence    DrugInteractionEvidence[]
+
+  @@unique([ingredientAId, ingredientBId])
+  @@index([severity, reviewStatus])
+  @@index([ingredientAId, reviewStatus])
+  @@index([ingredientBId, reviewStatus])
+}
+
+model DrugInteractionEvidence {
+  id         String                  @id @default(cuid())
+  interactionId String
+  evidenceId String
+  relation   ClinicalEvidenceRelation
+  notes      String?
+  createdAt  DateTime                @default(now())
+
+  interaction DrugInteraction       @relation(fields: [interactionId], references: [id], onDelete: Cascade)
+  evidence    ClinicalEvidenceRecord @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+
+  @@unique([interactionId, evidenceId, relation])
+  @@index([evidenceId, relation])
+}
+
+model DrugSafetyRule {
+  id               String                @id @default(cuid())
+  ingredientId     String?
+  productId        String?
+  ruleType         DrugSafetyRuleType
+  conditionCode    String?
+  conditionSystem  String?
+  title            String
+  description      String
+  recommendation   String?
+  evidenceSummary  String?
+  applicability    Json?
+  reviewStatus     KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt       DateTime?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  ingredient ActiveIngredient? @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  product    DrugProduct?      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  evidence   DrugSafetyRuleEvidence[]
+
+  @@index([ingredientId, ruleType, reviewStatus])
+  @@index([productId, ruleType, reviewStatus])
+  @@index([conditionSystem, conditionCode])
+}
+
+model DrugSafetyRuleEvidence {
+  id          String                  @id @default(cuid())
+  ruleId      String
+  evidenceId  String
+  relation    ClinicalEvidenceRelation
+  notes       String?
+  createdAt   DateTime                @default(now())
+
+  rule     DrugSafetyRule        @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  evidence ClinicalEvidenceRecord @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+
+  @@unique([ruleId, evidenceId, relation])
+  @@index([evidenceId, relation])
+}
+
+model AllergyCrossReactivity {
+  id                 String                 @id @default(cuid())
+  ingredientAId      String
+  ingredientBId      String
+  relationship       String
+  estimatedRisk      String?
+  clinicalNotes      String?
+  reviewStatus       KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt         DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  ingredientA ActiveIngredient @relation("CrossReactivityFirst", fields: [ingredientAId], references: [id], onDelete: Restrict)
+  ingredientB ActiveIngredient @relation("CrossReactivitySecond", fields: [ingredientBId], references: [id], onDelete: Restrict)
+  evidence    AllergyCrossReactivityEvidence[]
+
+  @@unique([ingredientAId, ingredientBId])
+  @@index([reviewStatus])
+}
+
+model AllergyCrossReactivityEvidence {
+  id               String                  @id @default(cuid())
+  crossReactivityId String
+  evidenceId       String
+  relation         ClinicalEvidenceRelation
+  notes            String?
+  createdAt        DateTime                @default(now())
+
+  crossReactivity AllergyCrossReactivity @relation(fields: [crossReactivityId], references: [id], onDelete: Cascade)
+  evidence        ClinicalEvidenceRecord @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+
+  @@unique([crossReactivityId, evidenceId, relation])
+  @@index([evidenceId, relation])
+}
+
+model DoseGuideline {
+  id                  String                 @id @default(cuid())
+  ingredientId        String?
+  productId           String?
+  sourceVersionId     String
+  indicationCode      String?
+  indicationSystem    String?
+  indicationText      String?
+  patientGroup        DosePatientGroup       @default(ALL)
+  routeId             String?
+  minimumAge          Decimal?               @db.Decimal(8, 3)
+  maximumAge          Decimal?               @db.Decimal(8, 3)
+  ageUnit             String?
+  minimumWeightKg     Decimal?               @db.Decimal(8, 3)
+  maximumWeightKg     Decimal?               @db.Decimal(8, 3)
+  doseMinimum         Decimal?               @db.Decimal(14, 6)
+  doseMaximum         Decimal?               @db.Decimal(14, 6)
+  doseUnitId          String?
+  dosePerKg           Boolean                @default(false)
+  frequencyValue      Decimal?               @db.Decimal(8, 3)
+  frequencyUnit       DoseFrequencyUnit?
+  durationMinimumDays Int?
+  durationMaximumDays Int?
+  maximumDailyDose    Decimal?               @db.Decimal(14, 6)
+  maximumDailyUnitId  String?
+  applicability       Json?
+  warnings            String?
+  reviewStatus        KnowledgeReviewStatus  @default(IMPORTED)
+  reviewedAt          DateTime?
+  effectiveAt         DateTime?
+  expiresAt           DateTime?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  ingredient    ActiveIngredient? @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  product       DrugProduct?      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sourceVersion MedicalSourceVersion @relation(fields: [sourceVersionId], references: [id], onDelete: Restrict)
+  route         DrugRoute?         @relation(fields: [routeId], references: [id], onDelete: SetNull)
+  doseUnit      ClinicalUnit?      @relation("DoseGuidelineUnit", fields: [doseUnitId], references: [id], onDelete: SetNull)
+  maximumDailyUnit ClinicalUnit?   @relation("DoseGuidelineMaxUnit", fields: [maximumDailyUnitId], references: [id], onDelete: SetNull)
+  adjustments   DoseAdjustment[]
+  evidence      DoseGuidelineEvidence[]
+
+  @@index([ingredientId, indicationSystem, indicationCode, reviewStatus])
+  @@index([productId, indicationSystem, indicationCode, reviewStatus])
+  @@index([sourceVersionId, reviewStatus])
+}
+
+model DoseAdjustment {
+  id                 String                @id @default(cuid())
+  guidelineId        String
+  organ              DoseAdjustmentOrgan
+  conditionCode      String?
+  conditionSystem    String?
+  description        String
+  adjustment         Json
+  reviewStatus       KnowledgeReviewStatus @default(IMPORTED)
+  createdAt          DateTime              @default(now())
+
+  guideline DoseGuideline @relation(fields: [guidelineId], references: [id], onDelete: Cascade)
+
+  @@index([guidelineId, organ, reviewStatus])
+  @@index([conditionSystem, conditionCode])
+}
+
+model DoseGuidelineEvidence {
+  id          String                  @id @default(cuid())
+  guidelineId String
+  evidenceId  String
+  relation    ClinicalEvidenceRelation
+  notes       String?
+  createdAt   DateTime                @default(now())
+
+  guideline DoseGuideline         @relation(fields: [guidelineId], references: [id], onDelete: Cascade)
+  evidence  ClinicalEvidenceRecord @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+
+  @@unique([guidelineId, evidenceId, relation])
+  @@index([evidenceId, relation])
+}
+
+model ClinicalUnit {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  displayName    String
+  normalizedName String
+  system         String?
+  dimension      String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  productStrengths DrugProductIngredient[] @relation("ProductIngredientStrengthUnit")
+  productBases     DrugProductIngredient[] @relation("ProductIngredientBasisUnit")
+  labTestUnits     LaboratoryTestUnit[]
+  referenceRanges  LaboratoryReferenceRange[]
+  doseGuidelineUnits DoseGuideline[] @relation("DoseGuidelineUnit")
+  doseGuidelineMaximumUnits DoseGuideline[] @relation("DoseGuidelineMaxUnit")
+  conversionsFrom LaboratoryUnitConversion[] @relation("LabConversionFrom")
+  conversionsTo   LaboratoryUnitConversion[] @relation("LabConversionTo")
+  calculatorInputs CalculatorInputDefinition[]
+  calculatorOutputs CalculatorOutputDefinition[]
+
+  @@index([normalizedName, system])
+  @@index([dimension])
+}
+
+model LaboratoryTest {
+  id              String                 @id @default(cuid())
+  code            String                 @unique
+  canonicalName   String
+  normalizedName  String                 @unique
+  category        LaboratoryTestCategory @default(OTHER)
+  loincCode       String?
+  description     String?
+  methodNotes     String?
+  reviewStatus    KnowledgeReviewStatus @default(IMPORTED)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  synonyms        LaboratoryTestSynonym[]
+  specimens       LaboratoryTestSpecimen[]
+  methods         LaboratoryTestMethod[]
+  units           LaboratoryTestUnit[]
+  referenceRanges LaboratoryReferenceRange[]
+  conversions     LaboratoryUnitConversion[]
+
+  @@index([category, reviewStatus])
+  @@index([loincCode])
+}
+
+model LaboratoryTestSynonym {
+  id             String   @id @default(cuid())
+  testId         String
+  name           String
+  normalizedName String
+  language       String?
+  sourceId       String?
+  createdAt      DateTime @default(now())
+
+  test   LaboratoryTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+  source MedicalSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@unique([testId, normalizedName, language])
+  @@index([normalizedName])
+}
+
+model LaboratorySpecimen {
+  id          String                    @id @default(cuid())
+  code        String                    @unique
+  name        String
+  type        LaboratorySpecimenType    @default(OTHER)
+  createdAt   DateTime                  @default(now())
+
+  tests LaboratoryTestSpecimen[]
+  ranges LaboratoryReferenceRange[]
+}
+
+model LaboratoryTestSpecimen {
+  id          String   @id @default(cuid())
+  testId      String
+  specimenId  String
+  isPreferred Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  test     LaboratoryTest     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  specimen LaboratorySpecimen @relation(fields: [specimenId], references: [id], onDelete: Restrict)
+
+  @@unique([testId, specimenId])
+}
+
+model LaboratoryMethod {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  name           String
+  normalizedName String
+  createdAt      DateTime @default(now())
+
+  tests  LaboratoryTestMethod[]
+  ranges LaboratoryReferenceRange[]
+}
+
+model LaboratoryTestMethod {
+  id        String   @id @default(cuid())
+  testId    String
+  methodId  String
+  createdAt DateTime @default(now())
+
+  test   LaboratoryTest   @relation(fields: [testId], references: [id], onDelete: Cascade)
+  method LaboratoryMethod @relation(fields: [methodId], references: [id], onDelete: Restrict)
+
+  @@unique([testId, methodId])
+}
+
+model LaboratoryTestUnit {
+  id         String   @id @default(cuid())
+  testId     String
+  unitId     String
+  isPreferred Boolean @default(false)
+  createdAt  DateTime @default(now())
+
+  test LaboratoryTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+  unit ClinicalUnit   @relation(fields: [unitId], references: [id], onDelete: Restrict)
+
+  @@unique([testId, unitId])
+}
+
+model LaboratoryReferenceRange {
+  id                 String                 @id @default(cuid())
+  testId             String
+  unitId             String
+  sourceVersionId    String?
+  organizationId     String?
+  specimenId         String?
+  methodId           String?
+  sex                Gender?
+  pregnancyTrimester Int?
+  ageMinimum         Decimal?               @db.Decimal(8, 3)
+  ageMaximum         Decimal?               @db.Decimal(8, 3)
+  ageUnit            String?
+  lowerLimit         Decimal?               @db.Decimal(18, 8)
+  upperLimit         Decimal?               @db.Decimal(18, 8)
+  criticalLow        Decimal?               @db.Decimal(18, 8)
+  criticalHigh       Decimal?               @db.Decimal(18, 8)
+  notes              String?
+  effectiveAt        DateTime?
+  expiresAt          DateTime?
+  reviewStatus       KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt         DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  test          LaboratoryTest        @relation(fields: [testId], references: [id], onDelete: Cascade)
+  unit          ClinicalUnit          @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  sourceVersion MedicalSourceVersion?  @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  organization  Organization?          @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  specimen      LaboratorySpecimen?    @relation(fields: [specimenId], references: [id], onDelete: SetNull)
+  method        LaboratoryMethod?      @relation(fields: [methodId], references: [id], onDelete: SetNull)
+  evidence      LaboratoryReferenceEvidence[]
+
+  @@index([testId, reviewStatus, effectiveAt])
+  @@index([organizationId, testId, methodId, specimenId])
+  @@index([sex, pregnancyTrimester, ageMinimum, ageMaximum])
+}
+
+model LaboratoryReferenceEvidence {
+  id               String                  @id @default(cuid())
+  referenceRangeId String
+  evidenceId       String
+  relation         ClinicalEvidenceRelation
+  notes            String?
+  createdAt        DateTime                @default(now())
+
+  referenceRange LaboratoryReferenceRange @relation(fields: [referenceRangeId], references: [id], onDelete: Cascade)
+  evidence       ClinicalEvidenceRecord   @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+
+  @@unique([referenceRangeId, evidenceId, relation])
+  @@index([evidenceId, relation])
+}
+
+model LaboratoryUnitConversion {
+  id              String   @id @default(cuid())
+  testId          String
+  fromUnitId      String
+  toUnitId        String
+  multiplier      Decimal  @db.Decimal(24, 12)
+  offset          Decimal  @default(0) @db.Decimal(24, 12)
+  conditions      Json?
+  sourceVersionId String?
+  reviewStatus    KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt      DateTime?
+  createdAt       DateTime @default(now())
+
+  test          LaboratoryTest        @relation(fields: [testId], references: [id], onDelete: Cascade)
+  fromUnit      ClinicalUnit          @relation("LabConversionFrom", fields: [fromUnitId], references: [id], onDelete: Restrict)
+  toUnit        ClinicalUnit          @relation("LabConversionTo", fields: [toUnitId], references: [id], onDelete: Restrict)
+  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+
+  @@unique([testId, fromUnitId, toUnitId, sourceVersionId])
+  @@index([testId, reviewStatus])
+}
+
+model ClinicalCalculator {
+  id             String             @id @default(cuid())
+  code           String             @unique
+  name           String
+  description    String?
+  category       CalculatorCategory @default(OTHER)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  versions ClinicalCalculatorVersion[]
+
+  @@index([category])
+}
+
+model ClinicalCalculatorVersion {
+  id              String                 @id @default(cuid())
+  calculatorId    String
+  version         String
+  formulaSpec     Json
+  clinicalPurpose String?
+  warnings        String?
+  limitations     String?
+  exclusions      String?
+  effectiveAt     DateTime?
+  expiresAt       DateTime?
+  reviewStatus    KnowledgeReviewStatus  @default(PENDING_REVIEW)
+  reviewedAt      DateTime?
+  publishedAt     DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  calculator ClinicalCalculator     @relation(fields: [calculatorId], references: [id], onDelete: Cascade)
+  inputs     CalculatorInputDefinition[]
+  outputs    CalculatorOutputDefinition[]
+  bands      CalculatorInterpretationBand[]
+  testCases  CalculatorTestCase[]
+  evidence   CalculatorVersionEvidence[]
+  patientCalculations ClinicalCalculation[]
+
+  @@unique([calculatorId, version])
+  @@index([reviewStatus, effectiveAt])
+}
+
+model CalculatorInputDefinition {
+  id              String             @id @default(cuid())
+  versionId       String
+  code            String
+  label           String
+  description     String?
+  valueType       CalculatorValueType @default(NUMBER)
+  unitId          String?
+  isRequired      Boolean            @default(true)
+  defaultValue    Json?
+  minimumValue    Decimal?           @db.Decimal(24, 8)
+  maximumValue    Decimal?           @db.Decimal(24, 8)
+  allowedValues   Json?
+  validationRules Json?
+  displayOrder    Int                @default(0)
+
+  version ClinicalCalculatorVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  unit    ClinicalUnit?             @relation(fields: [unitId], references: [id], onDelete: SetNull)
+
+  @@unique([versionId, code])
+  @@index([versionId, displayOrder])
+}
+
+model CalculatorOutputDefinition {
+  id              String             @id @default(cuid())
+  versionId       String
+  code            String
+  label           String
+  description     String?
+  valueType       CalculatorValueType @default(NUMBER)
+  unitId          String?
+  displayOrder    Int                @default(0)
+  interpretation  String?
+
+  version ClinicalCalculatorVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  unit    ClinicalUnit?             @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  bands   CalculatorInterpretationBand[]
+
+  @@unique([versionId, code])
+  @@index([versionId, displayOrder])
+}
+
+model CalculatorInterpretationBand {
+  id             String   @id @default(cuid())
+  versionId      String
+  outputId       String?
+  code           String
+  lowerInclusive Decimal? @db.Decimal(24, 8)
+  upperExclusive Decimal? @db.Decimal(24, 8)
+  label          String
+  interpretation String?
+  warning        String?
+  displayOrder   Int      @default(0)
+
+  version ClinicalCalculatorVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  output  CalculatorOutputDefinition? @relation(fields: [outputId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, code])
+  @@index([outputId, displayOrder])
+}
+
+model CalculatorTestCase {
+  id             String   @id @default(cuid())
+  versionId      String
+  key            String
+  description    String?
+  inputs         Json
+  expectedOutput Json
+  tolerances     Json?
+  isBoundaryCase Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  version ClinicalCalculatorVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, key])
+  @@index([versionId, isBoundaryCase])
+}
+
+model CalculatorVersionEvidence {
+  id          String                  @id @default(cuid())
+  versionId   String
+  evidenceId  String
+  relation    ClinicalEvidenceRelation
+  notes       String?
+  createdAt   DateTime                @default(now())
+
+  version  ClinicalCalculatorVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  evidence ClinicalEvidenceRecord    @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+
+  @@unique([versionId, evidenceId, relation])
+}
+
+model ClinicalGuideline {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  title          String
+  topicCode      String?
+  topicSystem    String?
+  countryCode    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  versions ClinicalGuidelineVersion[]
+
+  @@index([topicSystem, topicCode, countryCode])
+}
+
+model ClinicalGuidelineVersion {
+  id              String                 @id @default(cuid())
+  guidelineId     String
+  sourceVersionId String?
+  version         String
+  publishedAt     DateTime?
+  effectiveAt     DateTime?
+  expiresAt       DateTime?
+  reviewStatus    KnowledgeReviewStatus  @default(IMPORTED)
+  reviewedAt      DateTime?
+  sourceUrl       String?
+  checksum        String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  guideline    ClinicalGuideline     @relation(fields: [guidelineId], references: [id], onDelete: Cascade)
+  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  recommendations GuidelineRecommendation[]
+
+  @@unique([guidelineId, version])
+  @@index([reviewStatus, effectiveAt])
+}
+
+model GuidelineRecommendation {
+  id                 String                        @id @default(cuid())
+  guidelineVersionId String
+  code               String
+  text               String
+  strength           GuidelineRecommendationStrength @default(NOT_RATED)
+  evidenceGrade      String?
+  population         Json?
+  exceptions         String?
+  reviewStatus       KnowledgeReviewStatus         @default(IMPORTED)
+  displayOrder       Int                           @default(0)
+  createdAt          DateTime                      @default(now())
+  updatedAt          DateTime                      @updatedAt
+
+  guidelineVersion ClinicalGuidelineVersion @relation(fields: [guidelineVersionId], references: [id], onDelete: Cascade)
+  evidence         GuidelineRecommendationEvidence[]
+
+  @@unique([guidelineVersionId, code])
+  @@index([guidelineVersionId, reviewStatus, displayOrder])
+}
+
+model GuidelineRecommendationEvidence {
+  id                 String                  @id @default(cuid())
+  recommendationId   String
+  evidenceId         String
+  relation           ClinicalEvidenceRelation
+  notes              String?
+  createdAt          DateTime                @default(now())
+
+  recommendation GuidelineRecommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+  evidence       ClinicalEvidenceRecord   @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+
+  @@unique([recommendationId, evidenceId, relation])
 }

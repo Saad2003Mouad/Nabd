@@ -1,26 +1,12 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
-import { requireSession } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
-import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
+import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { requireActiveUser } from '@/lib/storage/authorization';
+import { readFormString, readMultipartForm, validateFormFile } from '@/lib/storage/multipart';
+import { assertSupabaseStorageEnabled, discardManagedFile, stageManagedFile } from '@/lib/storage/service';
 
 const messageSchema = z.object({ body: z.string().trim().min(1).max(4000) });
-
-const MAX_FILE_BYTES = 3.5 * 1024 * 1024;
-const ALLOWED_MIME = new Set([
-  'application/pdf',
-  'application/json',
-  'application/xml',
-  'text/plain',
-  'text/csv',
-  'text/markdown',
-  'text/xml',
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-]);
 
 const fileSelect = {
   select: { id: true, fileName: true, mimeType: true, sizeBytes: true },
@@ -28,7 +14,7 @@ const fileSelect = {
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireSession(request);
+    const user = await requireActiveUser(request);
     const { id } = await params;
 
     const participant = await prisma.conversationParticipant.findUnique({
@@ -39,13 +25,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const contentType = request.headers.get('content-type') ?? '';
     let body = '';
-    let file: File | null = null;
+    let file: { fileName: string; mimeType: string; sizeBytes: number; bytes: Uint8Array } | null = null;
 
     if (contentType.includes('multipart/form-data')) {
-      const form = await request.formData();
-      body = String(form.get('body') ?? '').trim();
-      const uploaded = form.get('file');
-      if (uploaded instanceof File && uploaded.size > 0) file = uploaded;
+      const { form, file: uploaded } = await readMultipartForm(request, 3_500_000);
+      body = readFormString(form, 'body').trim();
+      if (uploaded) {
+        const detected = validateFormFile(uploaded, 'message-attachment');
+        file = {
+          fileName: uploaded.fileName,
+          mimeType: detected.mimeType,
+          sizeBytes: uploaded.bytes.byteLength,
+          bytes: uploaded.bytes,
+        };
+      }
     } else {
       const input = messageSchema.parse(await readJson(request));
       body = input.body;
@@ -54,38 +47,64 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!body && !file) return fail(422, 'EMPTY_MESSAGE', 'أدخل نصًا أو أرفق ملفًا');
     if (body.length > 4000) return fail(422, 'MESSAGE_TOO_LONG', 'النص أطول من الحد المسموح');
     if (file) {
-      if (file.size > MAX_FILE_BYTES) {
-        return fail(413, 'FILE_TOO_LARGE', 'حجم الملف يتجاوز 3.5 ميجابايت');
-      }
-      if (!ALLOWED_MIME.has(file.type || 'application/octet-stream')) {
-        return fail(415, 'FILE_TYPE_NOT_ALLOWED', 'نوع الملف غير مدعوم للإرفاق');
-      }
+      rateLimit(`message-attachment:${user.id}`, 30, 60 * 60_000);
+      assertSupabaseStorageEnabled();
     }
 
-    const message = await prisma.message.create({
-      data: {
-        conversationId: id,
-        senderId: user.id,
-        body: body || (file ? file.name : ''),
-        ...(file
-          ? {
-              files: {
-                create: {
-                  fileName: file.name.slice(0, 180),
-                  mimeType: file.type || 'application/octet-stream',
-                  sizeBytes: file.size,
-                  data: Buffer.from(await file.arrayBuffer()),
-                },
-              },
-            }
-          : {}),
-      },
-      include: {
-        sender: { select: { id: true, name: true } },
-        files: fileSelect,
-      },
-    });
-    await prisma.conversation.update({ where: { id }, data: { updatedAt: new Date() } });
+    const staged = file
+      ? await stageManagedFile({
+          bytes: file.bytes,
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          bucket: 'patient-documents',
+          uploaderId: user.id,
+          ownerType: 'MESSAGE_ATTACHMENT',
+          organizationId: participant.conversation.organizationId,
+          isPublic: false,
+        })
+      : null;
+
+    let message;
+    try {
+      message = await prisma.$transaction(async (tx) => {
+        const created = await tx.message.create({
+          data: {
+            conversationId: id,
+            senderId: user.id,
+            body: body || (file ? file.fileName : ''),
+            ...(file && staged
+              ? {
+                  files: {
+                    create: {
+                      fileObjectId: staged.id,
+                      fileName: file.fileName,
+                      mimeType: file.mimeType,
+                      sizeBytes: file.sizeBytes,
+                    },
+                  },
+                }
+              : {}),
+          },
+          include: {
+            sender: { select: { id: true, name: true } },
+            files: fileSelect,
+          },
+        });
+        if (staged) {
+          const attachment = created.files[0];
+          if (!attachment) throw new Error('ATTACHMENT_METADATA_MISSING');
+          await tx.fileObject.update({
+            where: { id: staged.id },
+            data: { status: 'READY', ownerId: attachment.id },
+          });
+        }
+        await tx.conversation.update({ where: { id }, data: { updatedAt: new Date() } });
+        return created;
+      });
+    } catch (error) {
+      if (staged) await discardManagedFile(staged.id);
+      throw error;
+    }
 
     const storedFile = message.files[0];
     if (storedFile) {

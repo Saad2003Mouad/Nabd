@@ -11,6 +11,7 @@ const SCOPE_LABELS: Record<string, { ar: string; en: string }> = {
   PRESCRIPTIONS: { ar: 'الوصفات الطبية', en: 'Prescriptions' },
   LABS: { ar: 'نتائج المختبر', en: 'Lab results' },
   IMAGING: { ar: 'تقارير الأشعة', en: 'Imaging reports' },
+  DOCUMENTS: { ar: 'المستندات الطبية', en: 'Medical documents' },
   ALLERGIES: { ar: 'الحساسية', en: 'Allergies' },
   FULL_RECORD: { ar: 'كل السجل السريري المتاح', en: 'All available clinical records' },
 };
@@ -65,7 +66,7 @@ export default async function PatientConsentPage() {
 
       <Panel title={ar ? 'منح موافقة جديدة' : 'Grant new access'}>
         <GrantConsentForm locale={locale} sourceOrganizations={sourceOrganizations} />
-        <p className="mt-3 text-[9px] leading-5 text-slate-500">{ar ? 'المشاركة الحالية تشمل الزيارات والوصفات والمختبر والأشعة والحساسية والحالات والأدوية المسجلة حسب النطاق. المستندات والمرفقات الطبية غير مشمولة حتى تفعيل تخزين الملفات الآمن.' : 'Current sharing covers available encounters, prescriptions, lab and imaging records, allergies, conditions, and medications according to scope. Medical documents and attachments are excluded until secure file storage is enabled.'}</p>
+        <p className="mt-3 text-[9px] leading-5 text-slate-500">{ar ? 'يمكنك مشاركة سجلات مؤسسة سابقة أو مستنداتك الشخصية مع مؤسسة محددة ولمدة تختارها. يتم التحقق من الموافقة عند كل تنزيل، ويمكنك سحبها في أي وقت.' : 'You can share records from a previous organization or personal documents with one organization for a chosen period. Consent is checked on every download and can be revoked at any time.'}</p>
       </Panel>
 
       <Panel title={ar ? `الموافقات النشطة (${active.length})` : `Active consents (${active.length})`}>
@@ -77,7 +78,7 @@ export default async function PatientConsentPage() {
                   <div>
                     <p className="text-[11px] font-extrabold text-navy-900">{consent.granteeOrganization.name}</p>
                     <p className="mt-0.5 text-[9px] text-slate-400">{ar ? 'النطاق' : 'Scope'}: {SCOPE_LABELS[consent.scope]?.[locale] ?? consent.scope}</p>
-                    {consent.grantorOrganization ? <p className="mt-0.5 text-[9px] text-slate-500">{ar ? 'مصدر السجل' : 'Record source'}: {consent.grantorOrganization.name}</p> : null}
+                    {consent.grantorOrganization ? <p className="mt-0.5 text-[9px] text-slate-500">{ar ? 'مصدر السجل' : 'Record source'}: {consent.grantorOrganization.name}</p> : consent.scope === 'DOCUMENTS' ? <p className="mt-0.5 text-[9px] text-slate-500">{ar ? 'المستندات الشخصية' : 'Personal documents'}</p> : null}
                   </div>
                   <StatusBadge status={consent.status} locale={locale} />
                 </div>

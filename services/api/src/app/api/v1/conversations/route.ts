@@ -1,13 +1,13 @@
-import { prisma } from '@nabd/db';
-import { requireSession } from '@nabd/auth';
+import { prisma, Prisma } from '@nabd/db';
 import { writeAudit } from '@nabd/core';
 import { z } from 'zod';
 import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
 import { requireDoctorPatientPractice } from '@/lib/clinical';
+import { requireActiveUser } from '@/lib/storage/authorization';
 
 export async function GET(request: Request) {
   try {
-    const user = await requireSession(request);
+    const user = await requireActiveUser(request);
     const conversations = await prisma.conversation.findMany({
       where: { participants: { some: { userId: user.id } } },
       orderBy: { updatedAt: 'desc' },
@@ -27,7 +27,10 @@ export async function GET(request: Request) {
           take: 100,
           include: {
             sender: { select: { id: true, name: true } },
-            files: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } },
+            files: {
+              where: { OR: [{ data: { not: null } }, { fileObject: { is: { status: 'READY' } } }] },
+              select: { id: true, fileName: true, mimeType: true, sizeBytes: true },
+            },
           },
         },
       },
@@ -47,7 +50,7 @@ const schema = z.object({
   body: z.string().trim().min(1).max(4000).optional(),
 });
 
-const conversationInclude = {
+const conversationInclude: Prisma.ConversationInclude = {
   organization: { select: { id: true, name: true, slug: true, timezone: true } },
   organizationPatient: {
     select: {
@@ -63,10 +66,13 @@ const conversationInclude = {
     take: 100,
     include: {
       sender: { select: { id: true, name: true } },
-      files: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } },
+      files: {
+              where: { OR: [{ data: { not: null } }, { fileObject: { is: { status: 'READY' } } }] },
+        select: { id: true, fileName: true, mimeType: true, sizeBytes: true },
+      },
     },
   },
-} as const;
+};
 
 /**
  * Creates (or reuses) a one-to-one clinical conversation between the patient
@@ -75,7 +81,7 @@ const conversationInclude = {
  */
 export async function POST(request: Request) {
   try {
-    const user = await requireSession(request);
+    const user = await requireActiveUser(request);
     rateLimit(`conversation:create:${user.id}`, 12, 60_000);
     const input = schema.parse(await readJson(request));
 

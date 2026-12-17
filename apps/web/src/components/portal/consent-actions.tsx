@@ -9,6 +9,7 @@ const SCOPES = [
   { value: 'PRESCRIPTIONS', ar: 'الوصفات الطبية', en: 'Prescriptions' },
   { value: 'LABS', ar: 'نتائج المختبر', en: 'Lab results' },
   { value: 'IMAGING', ar: 'تقارير الأشعة', en: 'Imaging reports' },
+  { value: 'DOCUMENTS', ar: 'المستندات الطبية', en: 'Medical documents' },
   { value: 'ALLERGIES', ar: 'الحساسية', en: 'Allergies' },
   { value: 'FULL_RECORD', ar: 'كل السجل السريري المتاح', en: 'All available clinical records' },
 ];
@@ -22,7 +23,7 @@ export function GrantConsentForm({
 }) {
   const router = useRouter();
   const ar = locale === 'ar';
-  const [sourceOrganizationId, setSourceOrganizationId] = useState(sourceOrganizations[0]?.id ?? '');
+  const [sourceOrganizationId, setSourceOrganizationId] = useState('');
   const [organizationId, setOrganizationId] = useState('');
   const [organizationQuery, setOrganizationQuery] = useState('');
   const [organizationResults, setOrganizationResults] = useState<Array<{ id: string; name: string; city?: string | null }>>([]);
@@ -48,7 +49,7 @@ export function GrantConsentForm({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!organizationId || !sourceOrganizationId) return;
+    if (!organizationId || (scope !== 'DOCUMENTS' && !sourceOrganizationId)) return;
     setLoading(true);
     setError('');
     setDone(false);
@@ -57,7 +58,7 @@ export function GrantConsentForm({
         method: 'POST',
         credentials: 'include',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ organizationId, sourceOrganizationId, scope, purpose: purpose.trim() || undefined, expiresInDays }),
+        body: JSON.stringify({ organizationId, ...(sourceOrganizationId ? { sourceOrganizationId } : {}), scope, purpose: purpose.trim() || undefined, expiresInDays }),
       });
       const body = await response.json().catch(() => null);
       if (!response.ok) throw new Error(body?.error?.message || (ar ? 'تعذر إنشاء الموافقة.' : 'Could not create the consent.'));
@@ -73,15 +74,12 @@ export function GrantConsentForm({
     }
   }
 
-  if (!sourceOrganizations.length) {
-    return <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-[10px] text-slate-500">{ar ? 'يظهر خيار المشاركة بعد أن يصبح لديك ملف نشط لدى مؤسسة.' : 'Sharing is available after you have an active file at an organization.'}</p>;
-  }
-
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <label className="grid gap-1 text-[9px] font-bold text-slate-500">
         {ar ? 'مصدر السجل' : 'Record source'}
         <select value={sourceOrganizationId} onChange={(event) => { setSourceOrganizationId(event.target.value); setOrganizationId(''); setOrganizationQuery(''); }} className="h-10 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-navy-900 outline-none focus:border-blue-400">
+          <option value="">{ar ? 'مستنداتي الشخصية' : 'My personal documents'}</option>
           {sourceOrganizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}
         </select>
       </label>
@@ -107,7 +105,7 @@ export function GrantConsentForm({
         {ar ? 'الغرض (اختياري)' : 'Purpose (optional)'}
         <input value={purpose} onChange={(event) => setPurpose(event.target.value)} maxLength={200} className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-[11px] outline-none focus:border-blue-400" placeholder={ar ? 'مثال: رأي طبي ثانٍ' : 'Example: second opinion'} />
       </label>
-      <button type="submit" disabled={loading || !organizationId || !sourceOrganizationId} className="inline-flex h-10 items-center justify-center gap-1.5 self-end rounded-lg bg-navy-900 px-3 text-[10px] font-bold text-white disabled:opacity-60">
+      <button type="submit" disabled={loading || !organizationId || (scope !== 'DOCUMENTS' && !sourceOrganizationId)} className="inline-flex h-10 items-center justify-center gap-1.5 self-end rounded-lg bg-navy-900 px-3 text-[10px] font-bold text-white disabled:opacity-60">
         {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
         {ar ? 'منح الموافقة' : 'Grant access'}
       </button>

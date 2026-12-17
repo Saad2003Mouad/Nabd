@@ -1,8 +1,9 @@
 import { prisma } from '@nabd/db';
-import { requireSession } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok } from '@/lib/http';
 import { runAiChat } from '@/lib/ai/orchestrator';
+import { assertStoredFileReadAccess, requireActiveUser } from '@/lib/storage/authorization';
+import { readManagedFileBytes } from '@/lib/storage/service';
 
 const TEXT_TYPES = new Set([
   'text/plain',
@@ -20,7 +21,7 @@ const TEXT_TYPES = new Set([
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireSession(request);
+    const user = await requireActiveUser(request);
     if (!user.doctorProfileId) {
       return fail(403, 'DOCTOR_ONLY', 'تحليل المرفقات متاح للطبيب فقط');
     }
@@ -31,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       select: {
         fileName: true,
         mimeType: true,
-        data: true,
+        fileObjectId: true,
         message: {
           select: {
             conversationId: true,
@@ -63,8 +64,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       );
     }
 
+    let bytes: Uint8Array;
+    if (attachment.fileObjectId) {
+      const stored = await prisma.fileObject.findUnique({ where: { id: attachment.fileObjectId } });
+      if (stored?.status === 'READY') {
+        await assertStoredFileReadAccess(user, stored);
+        bytes = await readManagedFileBytes(stored);
+      } else {
+        const legacy = await prisma.messageAttachment.findUnique({ where: { id }, select: { data: true } });
+        if (!legacy?.data) return fail(404, 'NOT_FOUND', 'الملف غير موجود');
+        bytes = new Uint8Array(legacy.data);
+      }
+    } else {
+      const legacy = await prisma.messageAttachment.findUnique({ where: { id }, select: { data: true } });
+      if (!legacy?.data) return fail(404, 'NOT_FOUND', 'الملف غير موجود');
+      bytes = new Uint8Array(legacy.data);
+    }
+
     const text = new TextDecoder('utf-8', { fatal: false })
-      .decode(attachment.data.slice(0, 24_000))
+      .decode(bytes.slice(0, 24_000))
       .trim();
     if (text.length < 20) {
       return fail(422, 'NO_TEXT', 'لا يحتوي الملف على نص كافٍ للتحليل');

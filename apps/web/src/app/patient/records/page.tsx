@@ -15,6 +15,7 @@ import { getLocale } from '@/lib/i18n';
 import { requirePatient } from '@/lib/portal';
 import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from '@/components/portal/ui';
 import { PrintButton } from '@/components/portal/print-button';
+import { SecureFileManager } from '@/components/portal/secure-file-manager';
 
 export default async function PatientRecordsPage() {
   const locale = await getLocale();
@@ -44,6 +45,17 @@ export default async function PatientRecordsPage() {
         <StatCard label={ar ? 'تحاليل' : 'Lab orders'} value={counts.labs} tone="blue" icon={<FlaskConical className="h-4 w-4" />} />
         <StatCard label={ar ? 'أشعة' : 'Imaging'} value={counts.imaging} tone="amber" icon={<ScanLine className="h-4 w-4" />} />
       </div>
+
+      <SecureFileManager
+        locale={locale}
+        endpoint="/api/v1/me/documents"
+        title={ar ? 'مستنداتي وتقارير المختبر' : 'My documents & lab reports'}
+        typeField="kind"
+        typeOptions={[
+          { value: 'DOCUMENT', labelAr: 'مستند صحي', labelEn: 'Health document' },
+          { value: 'LAB_REPORT', labelAr: 'تقرير مختبر', labelEn: 'Lab report' },
+        ]}
+      />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title={ar ? 'الحساسية' : 'Allergies'}>

@@ -2,14 +2,15 @@ import { FlaskConical } from 'lucide-react';
 import { prisma } from '@nabd/db';
 import { formatDateInZone } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
-import { requireOrg } from '@/lib/portal';
+import { can, requireOrg } from '@/lib/portal';
 import { LabResultForm } from '@/components/portal/lab-result-form';
+import { LabOrderReports } from '@/components/portal/lab-order-reports';
 import { EmptyState, PageHeader, Panel, StatusBadge } from '@/components/portal/ui';
 
 export default async function OrganizationLabsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/labs');
+  const { organization, membership } = await requireOrg('/org/labs');
   const orders = await prisma.labOrder.findMany({
     where: { organizationId: organization.id }, orderBy: [{ status: 'asc' }, { orderedAt: 'desc' }], take: 100,
     select: {
@@ -30,6 +31,11 @@ export default async function OrganizationLabsPage() {
       </div>
       {order.results.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{order.results.map((result) => <div key={result.id} className="min-w-0 rounded-xl border border-slate-100 p-3"><p className="break-words text-[10px] font-bold text-navy-900">{result.testName}</p><p className="mt-1 break-words text-sm font-extrabold text-navy-800">{result.value ?? '—'} {result.unit ?? ''}</p><p className="mt-1 text-[9px] text-slate-500">{result.referenceRange ? `${ar ? 'المدى المرجعي' : 'Reference'}: ${result.referenceRange}` : ''}{result.flag ? ` · ${result.flag}` : ''}</p><time className="mt-1 block text-[8px] text-slate-400">{formatDateInZone(result.resultedAt, organization.timezone, locale)}</time></div>)}</div> : null}
       {order.status !== 'COMPLETED' && order.status !== 'CANCELLED' ? <LabResultForm locale={locale} orderId={order.id} /> : null}
+      <LabOrderReports
+        locale={locale}
+        orderId={order.id}
+        canWrite={can(membership, 'labs:write')}
+      />
     </Panel>)}</div> : <EmptyState icon={<FlaskConical className="h-5 w-5" />} title={ar ? 'لا توجد طلبات مختبر' : 'No laboratory orders'} body={ar ? 'تظهر هنا طلبات الفحوص التي ينشئها الأطباء للمؤسسة.' : 'Tests ordered for this organization by its doctors appear here.'} />}
     {orders.length === 100 ? <p className="text-[9px] text-slate-400">{ar ? 'يعرض أحدث 100 طلب.' : 'Showing the latest 100 orders.'}</p> : null}
   </div>;
