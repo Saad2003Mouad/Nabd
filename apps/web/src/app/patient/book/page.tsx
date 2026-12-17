@@ -9,15 +9,20 @@ export default async function BookPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const locale = await getLocale();
-  const { user } = await requirePatient('/patient/book');
-  const [doctors, params] = await Promise.all([listBookableDoctors(), searchParams]);
+  const [locale, params] = await Promise.all([getLocale(), searchParams]);
   const doctor = typeof params.doctor === 'string' ? params.doctor : undefined;
   const organization = typeof params.organization === 'string' ? params.organization : undefined;
   const branch = typeof params.branch === 'string' ? params.branch : undefined;
   const service = typeof params.service === 'string' ? params.service : undefined;
   const date = typeof params.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : undefined;
   const slot = typeof params.slot === 'string' && !Number.isNaN(new Date(params.slot).getTime()) ? params.slot : undefined;
+  const bookingQuery = new URLSearchParams();
+  for (const [key, value] of Object.entries({ doctor, organization, branch, service, date, slot })) {
+    if (value) bookingQuery.set(key, value);
+  }
+  const returnToBooking = `/patient/book${bookingQuery.size ? `?${bookingQuery.toString()}` : ''}`;
+  const { user } = await requirePatient(returnToBooking);
+  const doctors = await listBookableDoctors();
   const ar = locale === 'ar';
 
   return (

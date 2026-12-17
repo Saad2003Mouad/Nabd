@@ -1,5 +1,5 @@
 import { getDictionary, getLocale } from '@/lib/i18n';
-import { requirePatient } from '@/lib/portal';
+import { getPortalUser } from '@/lib/session';
 import { prisma } from '@nabd/db';
 import { PortalShell, type PortalNavItem } from '@/components/portal/portal-shell';
 import { NabdAssistant } from '@/components/assistant/nabd-assistant';
@@ -7,12 +7,23 @@ import { NabdAssistant } from '@/components/assistant/nabd-assistant';
 export default async function PatientLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const t = getDictionary(locale);
-  const { user, patientProfileId } = await requirePatient('/patient');
+  const user = await getPortalUser();
+
+  // Let each page-level guard choose its own return URL. Redirecting here to
+  // the generic /patient home loses deep links such as a selected booking.
+  // Pages under this layout already call requirePatient with their route.
+  if (!user?.patientProfileId) return children;
+  const patientProfileId = user.patientProfileId;
 
   const patientFile = await prisma.organizationPatient.findFirst({
     where: { patientProfileId },
     orderBy: { createdAt: 'asc' },
     select: { fileNumber: true, organization: { select: { name: true } } },
+  }).catch((error) => {
+    // The organization file number is supplementary shell data; it must not
+    // prevent a patient from opening core portal pages such as booking.
+    console.error('[patient-layout] unable to load organization file number', error);
+    return null;
   });
 
   const nav: PortalNavItem[] = [
