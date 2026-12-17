@@ -16,8 +16,7 @@ export async function SiteHeader() {
     { href: '/doctors', label: t.nav.doctors },
     { href: '/specialties', label: t.nav.specialties },
     { href: '/organizations', label: t.nav.organizations },
-    { href: '/for-organizations', label: t.nav.forOrganizations },
-    { href: '/for-doctors', label: t.nav.forDoctors },
+    { href: '/services', label: t.nav.services },
     { href: '/download', label: locale === 'ar' ? 'تطبيق نبض' : 'NABD app' },
     { href: '/about', label: t.nav.about },
   ];

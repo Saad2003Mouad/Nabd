@@ -12,6 +12,7 @@ const schema = z.object({
   durationMinutes: z.number().int().min(5).max(240).default(30),
   price: z.number().min(0).max(10_000_000).default(0),
   departmentId: z.string().min(1).optional(),
+  isBookable: z.boolean().default(true),
 });
 
 export async function POST(request: Request) {
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
         price: input.price,
         currency: organization.currency,
         isActive: true,
+        isBookable: input.isBookable,
       },
     });
 

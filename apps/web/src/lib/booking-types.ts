@@ -21,6 +21,7 @@ export type BookingPractice = {
   branchAddress: string | null;
   branchCity: string | null;
   timeZone: string;
+  availableDays: number[];
   services: BookingService[];
 };
 

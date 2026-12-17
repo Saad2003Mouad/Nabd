@@ -4,6 +4,7 @@ import { requireSession } from '@nabd/auth';
 import { createAppointment } from '@nabd/core';
 import { writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { bookingErrorResponse } from '@/lib/booking-errors';
 
 export async function GET(request: Request) {
   try {
@@ -110,14 +111,8 @@ export async function POST(request: Request) {
 
       return ok(appointment, { status: 201 });
     } catch (error) {
-      const code = error instanceof Error ? error.message : '';
-      if (code === 'SLOT_CONFLICT') return fail(409, code, 'هذا الموعد لم يعد متاحًا. اختر وقتًا آخر.');
-      if (code === 'SLOT_UNAVAILABLE') return fail(409, code, 'الوقت المختار خارج أوقات عمل الطبيب أو لم يعد متاحًا.');
-      if (code === 'SERVICE_NOT_FOUND') return fail(422, code, 'الخدمة غير متوفرة');
-      if (code === 'DOCTOR_NOT_IN_ORGANIZATION') return fail(422, code, 'الطبيب غير مرتبط بهذه المؤسسة');
-      if (code === 'DOCTOR_NOT_IN_BRANCH') return fail(422, code, 'الطبيب لا يعمل في هذا الفرع');
-      if (code === 'PATIENT_NOT_IN_ORGANIZATION') return fail(422, code, 'ملف المريض غير مرتبط بهذه المؤسسة');
-      if (code === 'ORGANIZATION_NOT_FOUND') return fail(404, code, 'المؤسسة غير متوفرة');
+      const mapped = bookingErrorResponse(error);
+      if (mapped) return mapped;
       throw error;
     }
   } catch (error) {

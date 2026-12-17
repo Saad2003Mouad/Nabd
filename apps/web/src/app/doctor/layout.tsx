@@ -35,9 +35,25 @@ export default async function DoctorLayout({ children }: { children: React.React
   ];
 
   const secondaryNav: PortalNavItem[] = [
+    { href: '/doctor/affiliations', label: locale === 'ar' ? 'مواقع العمل' : 'Practice locations', icon: 'building-2' },
     { href: '/doctor/availability', label: t.doctor.availability, icon: 'clock' },
-    { href: '/doctors', label: locale === 'ar' ? 'الملف العام' : 'Public profile', icon: 'stethoscope' },
+    { href: '/doctor/leaves', label: locale === 'ar' ? 'الإجازات' : 'Leave & time off', icon: 'calendar-plus' },
+    {
+      href: doctor.verificationStatus === 'VERIFIED' ? `/doctors/${doctorProfileId}` : '/doctors',
+      label: locale === 'ar' ? 'الملف العام' : 'Public profile',
+      icon: 'stethoscope',
+    },
   ];
+  const ownedOrganization = user.memberships.find(
+    (membership) => membership.organizationId !== 'platform' && membership.permissions.some((grant) => grant === '*' || grant === 'org:write' || grant === 'org:*'),
+  );
+  if (ownedOrganization) {
+    secondaryNav.push({
+      href: '/org',
+      label: locale === 'ar' ? `إدارة ${ownedOrganization.organizationName}` : `Manage ${ownedOrganization.organizationName}`,
+      icon: 'briefcase-medical',
+    });
+  }
 
   const initials = user.name.replace(/^د\.\s*/, '').split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('');
   const practices = doctor.organizations.map((link) => link.organization.name);

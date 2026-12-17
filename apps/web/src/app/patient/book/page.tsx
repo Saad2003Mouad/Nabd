@@ -14,6 +14,10 @@ export default async function BookPage({
   const [doctors, params] = await Promise.all([listBookableDoctors(), searchParams]);
   const doctor = typeof params.doctor === 'string' ? params.doctor : undefined;
   const organization = typeof params.organization === 'string' ? params.organization : undefined;
+  const branch = typeof params.branch === 'string' ? params.branch : undefined;
+  const service = typeof params.service === 'string' ? params.service : undefined;
+  const date = typeof params.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : undefined;
+  const slot = typeof params.slot === 'string' && !Number.isNaN(new Date(params.slot).getTime()) ? params.slot : undefined;
   const ar = locale === 'ar';
 
   return (
@@ -42,6 +46,10 @@ export default async function BookPage({
         patientName={user.name}
         initialDoctor={doctor}
         initialOrganization={organization}
+        initialBranch={branch}
+        initialService={service}
+        initialDate={date}
+        initialSlot={slot}
       />
     </div>
   );

@@ -72,11 +72,11 @@ export default async function AboutPage() {
         }
       >
         <div className="mt-6 flex flex-wrap gap-2">
-          <Link href="/for-organizations" className="group inline-flex h-11 items-center gap-2 rounded-full bg-navy-950 px-5 text-sm font-bold text-white transition hover:bg-blue-700">
+          <Link href="/services#organization" className="group inline-flex h-11 items-center gap-2 rounded-full bg-navy-950 px-5 text-sm font-bold text-white transition hover:bg-blue-700">
             {ar ? 'انضم كمؤسسة' : 'Join as an organization'}
             <Arrow className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
           </Link>
-          <Link href="/for-doctors" className="inline-flex h-11 items-center rounded-full border border-navy-200 bg-white px-5 text-sm font-bold text-navy-900 transition hover:border-blue-300 hover:bg-blue-50">
+          <Link href="/services#doctor" className="inline-flex h-11 items-center rounded-full border border-navy-200 bg-white px-5 text-sm font-bold text-navy-900 transition hover:border-blue-300 hover:bg-blue-50">
             {ar ? 'انضم كطبيب' : 'Join as a doctor'}
           </Link>
         </div>
@@ -149,7 +149,7 @@ export default async function AboutPage() {
                 ar ? 'الذكاء الاصطناعي غير مفعّل في الإنتاج، ويفشل مغلقًا عند عدم التهيئة.' : 'AI is not enabled in production and fails closed when unconfigured.',
                 ar ? 'لا توجد بوابة دفع إلكتروني. الفواتير والمدفوعات تُدار يدويًا.' : 'There is no online payment gateway. Invoices and payments are handled manually.',
                 ar ? 'فحص التفاعلات الدوائية الحالي قواعد أولية محدودة، وليس قاعدة بيانات مرخّصة.' : 'The current drug interaction check is a limited starter rule set, not a licensed database.',
-                ar ? 'ملفات الأطباء والمؤسسات في هذه النسخة توضيحية وليست ادعاءً بشراكات أو اعتمادات واقعية.' : 'Doctor and organization profiles in this build are illustrative, not a claim of real partnerships or credentials.',
+                ar ? 'لا نعرض ملفات أطباء أو مؤسسات وهمية: الصفحات العامة تعرض فقط أطباء موثقي الترخيص مرتبطين بفروع نشطة لمؤسسات معتمدة ومنشورة، دون تقييمات أو أرقام مُختلقة.' : 'We do not show fabricated doctor or organization profiles: public pages list only licence-verified doctors affiliated with active branches of approved, published organizations, with no invented reviews or metrics.',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2.5 rounded-2xl border border-line bg-white p-4 text-[11px] leading-6 text-slate-600">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
@@ -179,7 +179,7 @@ export default async function AboutPage() {
                   </li>
                 ))}
               </ul>
-              <Link href="/for-organizations" className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-navy-950 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700">
+              <Link href="/services#organization" className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-navy-950 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700">
                 {ar ? 'انضم إلى النبض' : 'Join the pulse'}
                 <Arrow className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
               </Link>

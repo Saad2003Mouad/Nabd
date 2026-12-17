@@ -145,18 +145,37 @@ function pickActions(locale: AiLocale, surface: AiSurface): AiAction[] {
 }
 
 export async function buildPublicContext(locale: AiLocale): Promise<RoleContext> {
-  const [doctors, organizations] = await Promise.all([
+  const [doctorResult, organizationResult] = await Promise.allSettled([
     prisma.doctorProfile.findMany({
       where: {
         verificationStatus: 'VERIFIED',
-        organizations: { some: { status: 'ACTIVE', organization: { status: 'APPROVED' } } },
+        availabilities: { some: { isActive: true, isApproved: true } },
+        organizations: {
+          some: {
+            status: 'ACTIVE',
+            branchId: { not: null },
+            branch: { isActive: true },
+            organization: { status: 'APPROVED', isPublished: true },
+            authorizedServices: {
+              some: { isActive: true, service: { isActive: true, isBookable: true } },
+            },
+          },
+        },
       },
       orderBy: [{ yearsOfExperience: 'desc' }, { createdAt: 'asc' }],
       take: 8,
       include: {
         user: { select: { name: true } },
         organizations: {
-          where: { status: 'ACTIVE', organization: { status: 'APPROVED' } },
+          where: {
+            status: 'ACTIVE',
+            branchId: { not: null },
+            branch: { isActive: true },
+            organization: { status: 'APPROVED', isPublished: true },
+            authorizedServices: {
+              some: { isActive: true, service: { isActive: true, isBookable: true } },
+            },
+          },
           include: {
             organization: { select: { name: true, city: true, slug: true } },
             branch: { select: { name: true, city: true } },
@@ -165,16 +184,41 @@ export async function buildPublicContext(locale: AiLocale): Promise<RoleContext>
       },
     }),
     prisma.organization.findMany({
-      where: { status: 'APPROVED' },
+      where: { status: 'APPROVED', isPublished: true },
       orderBy: { approvedAt: 'desc' },
       take: 6,
       include: {
         branches: { where: { isActive: true }, orderBy: { isPrimary: 'desc' }, take: 2 },
-        services: { where: { isActive: true }, take: 6, orderBy: { name: 'asc' } },
-        _count: { select: { doctorOrganizations: true, services: true } },
+        services: { where: { isActive: true, isBookable: true }, take: 6, orderBy: { name: 'asc' } },
+        _count: {
+          select: {
+            doctorOrganizations: {
+              where: {
+                status: 'ACTIVE',
+                branchId: { not: null },
+                branch: { isActive: true },
+                doctorProfile: { verificationStatus: 'VERIFIED' },
+                authorizedServices: {
+                  some: { isActive: true, service: { isActive: true, isBookable: true } },
+                },
+              },
+            },
+            services: { where: { isActive: true, isBookable: true } },
+          },
+        },
       },
     }),
   ]);
+  const doctorsAvailable = doctorResult.status === 'fulfilled';
+  const organizationsAvailable = organizationResult.status === 'fulfilled';
+  const doctors = doctorsAvailable ? doctorResult.value : [];
+  const organizations = organizationsAvailable ? organizationResult.value : [];
+  if (!doctorsAvailable || !organizationsAvailable) {
+    console.error('[ai] public directory data could not be loaded', {
+      doctorsAvailable,
+      organizationsAvailable,
+    });
+  }
 
   const specialtySet = new Set<string>();
   doctors.forEach((doctor) => doctor.specialties.forEach((item) => specialtySet.add(item)));
@@ -195,10 +239,10 @@ export async function buildPublicContext(locale: AiLocale): Promise<RoleContext>
     `SPECIALTIES: ${Array.from(specialtySet).join('، ') || '—'}`,
     ``,
     `VERIFIED DOCTORS:`,
-    ...doctorLines,
+    ...(doctorsAvailable ? (doctorLines.length ? doctorLines : ['- none']) : ['- UNAVAILABLE: directory data could not be loaded; do not infer that no doctors exist.']),
     ``,
     `APPROVED ORGANIZATIONS:`,
-    ...orgLines,
+    ...(organizationsAvailable ? (orgLines.length ? orgLines : ['- none']) : ['- UNAVAILABLE: directory data could not be loaded; do not infer that no organizations exist.']),
     ``,
     `BOOKING: /patient/book — account required to confirm a real appointment.`,
     `PAYMENTS: disabled by default; fees are recorded manually by the organization. Do not claim card payment works.`,
@@ -210,11 +254,23 @@ export async function buildPublicContext(locale: AiLocale): Promise<RoleContext>
     displayName: locale === 'ar' ? 'مساعد نبض' : 'NABD Assistant',
     contextText,
     sources: [
-      { name: 'doctors', ok: true, summary: `${locale === 'ar' ? 'أطباء موثقون' : 'verified doctors'}: ${doctors.length}` },
-      { name: 'organizations', ok: true, summary: `${locale === 'ar' ? 'منشآت معتمدة' : 'approved organizations'}: ${organizations.length}` },
+      {
+        name: 'doctors',
+        ok: doctorsAvailable,
+        summary: doctorsAvailable
+          ? `${locale === 'ar' ? 'أطباء موثقون' : 'verified doctors'}: ${doctors.length}`
+          : (locale === 'ar' ? 'دليل الأطباء غير متاح مؤقتًا' : 'doctor directory temporarily unavailable'),
+      },
+      {
+        name: 'organizations',
+        ok: organizationsAvailable,
+        summary: organizationsAvailable
+          ? `${locale === 'ar' ? 'منشآت معتمدة' : 'approved organizations'}: ${organizations.length}`
+          : (locale === 'ar' ? 'دليل المؤسسات غير متاح مؤقتًا' : 'organization directory temporarily unavailable'),
+      },
     ],
     suggestions: locale === 'ar'
-      ? ['من الطبيب المناسب لصداع متكرر؟', 'ما التخصصات المتاحة في نبض؟', 'كيف أحجز موعدًا؟', 'هل الدفع الإلكتروني متاح؟']
+    ? ['ابحث عن طبيب حسب التخصص والمدينة', 'ما التخصصات المتاحة في نبض؟', 'كيف أحجز موعدًا؟', 'هل الدفع الإلكتروني متاح؟']
       : ['Which doctor should I see for recurring headaches?', 'What specialties are available?', 'How do I book an appointment?', 'Is online payment available?'],
     actions: pickActions(locale, 'public'),
     tools: [
@@ -239,34 +295,53 @@ export async function buildPublicContext(locale: AiLocale): Promise<RoleContext>
       if (name !== 'search_public_doctors') {
         return { name, ok: false, summary: 'Unknown tool' };
       }
+      if (!doctorsAvailable) {
+        return {
+          name,
+          ok: false,
+          summary: locale === 'ar' ? 'دليل الأطباء غير متاح مؤقتًا' : 'Doctor directory temporarily unavailable',
+        };
+      }
       const query = typeof args.query === 'string' ? args.query.trim() : '';
       const specialty = typeof args.specialty === 'string' ? args.specialty.trim() : '';
       const city = typeof args.city === 'string' ? args.city.trim() : '';
-      const matches = doctors.filter((doctor) => {
-        const org = doctor.organizations[0];
-        const haystack = [
+      const matches = doctors.flatMap((doctor) => {
+        const queryMatchesDoctor = [
           doctor.user.name,
           ...doctor.specialties,
-          org?.organization.name ?? '',
-          org?.organization.city ?? '',
-          org?.branch?.name ?? '',
         ].join(' ').toLowerCase();
-        if (query && !haystack.includes(query.toLowerCase())) return false;
-        if (specialty && !doctor.specialties.some((item) => item.includes(specialty))) return false;
-        if (city && !(org?.organization.city ?? '').includes(city)) return false;
-        return true;
+        const queryText = query.toLocaleLowerCase();
+        const specialtyText = specialty.toLocaleLowerCase();
+        const cityText = city.toLocaleLowerCase();
+        const queryLocations = doctor.organizations.filter((link) =>
+          [link.organization.name, link.organization.city ?? '', link.branch?.name ?? '', link.branch?.city ?? '']
+            .join(' ')
+            .toLocaleLowerCase()
+            .includes(queryText),
+        );
+        const queryMatches = !query || queryMatchesDoctor.includes(queryText) || queryLocations.length > 0;
+        const specialtyMatches = !specialty || doctor.specialties.some((item) => item.toLocaleLowerCase().includes(specialtyText));
+        const locations = doctor.organizations.filter((link) => {
+          const matchesCity = !city || [link.organization.city, link.branch?.city].some((value) => value?.toLocaleLowerCase().includes(cityText));
+          const matchesQuery = !query || queryMatchesDoctor.includes(queryText) || queryLocations.includes(link);
+          return matchesCity && matchesQuery;
+        });
+        if (!queryMatches || !specialtyMatches || (city && !locations.length)) return [];
+        return [{ doctor, locations }];
       });
       return {
         name,
         ok: true,
         summary: `${matches.length} ${locale === 'ar' ? 'نتيجة' : 'matches'}`,
-        data: matches.slice(0, 5).map((doctor) => ({
+        data: matches.slice(0, 5).map(({ doctor, locations }) => ({
           name: doctor.user.name,
           specialties: doctor.specialties,
           experience: doctor.yearsOfExperience,
-          organization: doctor.organizations[0]?.organization.name ?? null,
-          branch: doctor.organizations[0]?.branch?.name ?? null,
-          city: doctor.organizations[0]?.organization.city ?? null,
+          locations: locations.map((link) => ({
+            organization: link.organization.name,
+            branch: link.branch?.name ?? null,
+            city: link.branch?.city ?? link.organization.city ?? null,
+          })),
           profile: `/doctors/${doctor.id}`,
         })),
       };
@@ -385,10 +460,94 @@ export async function buildPatientContext(user: AuthenticatedUser, locale: AiLoc
       { name: 'consents', ok: true, summary: `${locale === 'ar' ? 'موافقات نشطة' : 'active consents'}: ${profile.consents.length}` },
     ],
     suggestions: locale === 'ar'
-      ? ['لخّص مواعيدي القادمة', 'ما أحدث سجلاتي الطبية؟', 'ما حالة موافقاتي على الخصوصية؟', 'أريد حجز موعد جديد']
-      : ['Summarize my upcoming appointments', 'What are my latest medical records?', 'What is my consent status?', 'I want to book a new appointment'],
+      ? ['لخّص مواعيدي القادمة', 'ما أحدث سجلاتي الطبية؟', 'ابحث عن طبيب حسب التخصص', 'أريد حجز موعد جديد']
+      : ['Summarize my upcoming appointments', 'What are my latest medical records?', 'Find a doctor by specialty', 'I want to book a new appointment'],
     actions: pickActions(locale, 'patient'),
-    tools: [],
+    tools: [
+      {
+        type: 'function',
+        function: {
+          name: 'search_verified_doctors',
+          description: 'Search public profiles of verified doctors with an active affiliation to a published, approved organization. Use when the patient asks to find a doctor by name, specialty, or city. Never invent availability or fees.',
+          parameters: {
+            type: 'object',
+            properties: {
+              query: { type: 'string', description: 'Doctor name or exact specialty phrase' },
+              specialty: { type: 'string', description: 'Exact medical specialty as written on doctor profiles' },
+              city: { type: 'string', description: 'Practice city' },
+            },
+            additionalProperties: false,
+          },
+        },
+      },
+    ],
+    executeTool: async (name, args) => {
+      if (name !== 'search_verified_doctors') {
+        return { name, ok: false, summary: locale === 'ar' ? 'الأداة غير متاحة لهذا الدور' : 'Tool unavailable for this role' };
+      }
+
+      const query = typeof args.query === 'string' ? args.query.trim() : '';
+      const specialty = typeof args.specialty === 'string' ? args.specialty.trim() : '';
+      const city = typeof args.city === 'string' ? args.city.trim() : '';
+      if (!query && !specialty && !city) {
+        return { name, ok: false, summary: locale === 'ar' ? 'حدد اسم طبيب أو تخصصًا أو مدينة' : 'Provide a doctor name, specialty, or city' };
+      }
+
+      const affiliationFilter = {
+        status: 'ACTIVE' as const,
+        organization: {
+          status: 'APPROVED' as const,
+          isPublished: true,
+          ...(city ? { city: { contains: city, mode: 'insensitive' as const } } : {}),
+        },
+      };
+      const doctors = await prisma.doctorProfile.findMany({
+        where: {
+          verificationStatus: 'VERIFIED',
+          organizations: { some: affiliationFilter },
+          ...(specialty ? { specialties: { has: specialty } } : {}),
+          ...(query
+            ? {
+                OR: [
+                  { user: { name: { contains: query, mode: 'insensitive' } } },
+                  { specialties: { has: query } },
+                ],
+              }
+            : {}),
+        },
+        orderBy: [{ yearsOfExperience: 'desc' }, { createdAt: 'asc' }],
+        take: 8,
+        include: {
+          user: { select: { name: true } },
+          organizations: {
+            where: affiliationFilter,
+            take: 3,
+            include: {
+              organization: { select: { name: true, city: true } },
+              branch: { select: { name: true, city: true } },
+            },
+          },
+        },
+      });
+
+      const matches = doctors.map((doctor) => ({
+        name: doctor.user.name,
+        specialties: doctor.specialties,
+        locations: doctor.organizations.map((affiliation) => ({
+          organization: affiliation.organization.name,
+          branch: affiliation.branch?.name ?? null,
+          city: affiliation.branch?.city ?? affiliation.organization.city,
+        })),
+        profile: `/doctors/${doctor.id}`,
+      }));
+
+      return {
+        name,
+        ok: true,
+        summary: `${matches.length} ${locale === 'ar' ? 'أطباء مطابقين' : 'matching doctors'}`,
+        data: matches,
+      };
+    },
     patientProfileId: profile.id,
   };
 }

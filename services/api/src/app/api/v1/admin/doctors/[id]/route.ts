@@ -1,7 +1,7 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
 import { requirePlatformAdmin } from '@nabd/auth';
-import { writeAudit } from '@nabd/core';
+import { promoteEligibleAffiliations, writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 
 const schema = z.object({
@@ -43,6 +43,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           notes: input.note,
         },
       });
+      if (input.action === 'APPROVE') {
+        await promoteEligibleAffiliations(tx, { doctorProfileId: doctor.id });
+      }
     });
 
     await prisma.notification.create({

@@ -21,11 +21,13 @@ import {
   Users,
 } from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
-import { demoDoctors, demoOrganizations, demoSpecialties } from '@/lib/demo-data';
-import { localizeOrganization } from '@/lib/demo-i18n';
+import { demoSpecialties } from '@/lib/demo-data';
 import { getStaticHealthArticles } from '@/lib/health-articles';
-import { DoctorCard } from '@/components/site/doctor-card';
-import { DoctorPhoto } from '@/components/site/doctor-photo';
+import { listBookableDoctors } from '@/lib/booking';
+import { listPublishedOrganizations } from '@/lib/organizations';
+import { countDoctorsForSpecialty } from '@/lib/specialty-match';
+import { PublicDoctorCard } from '@/components/site/public-doctor-directory';
+import { organizationTypeLabel } from '@/components/site/public-organization-card';
 import { PatientHero } from '@/components/site/patient-hero';
 import { ScrollStatement } from '@/components/site/scroll-statement';
 import { Tilt } from '@/components/site/tilt';
@@ -74,9 +76,24 @@ export default async function HomePage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
   const Arrow = ar ? ArrowLeft : ArrowRight;
-  const featuredDoctors = ['doc_sara', 'doc_noor', 'doc_ahmed', 'doc_mariam']
-    .map((id) => demoDoctors.find((doctor) => doctor.id === id))
-    .filter((doctor): doctor is (typeof demoDoctors)[number] => Boolean(doctor));
+  let bookableDoctors: Awaited<ReturnType<typeof listBookableDoctors>> = [];
+  let publishedOrganizations: Awaited<ReturnType<typeof listPublishedOrganizations>> = [];
+  try {
+    [bookableDoctors, publishedOrganizations] = await Promise.all([
+      listBookableDoctors(),
+      listPublishedOrganizations({}),
+    ]);
+  } catch (error) {
+    // Keep the public experience available during a temporary directory/database outage.
+    // Never substitute sample providers for live listings.
+    console.error('[site] public directory is temporarily unavailable', error);
+  }
+  const featuredDoctors = bookableDoctors.slice(0, 4);
+  const featuredOrganizations = publishedOrganizations.slice(0, 4);
+  const specialties = demoSpecialties.map((specialty) => ({
+    ...specialty,
+    count: countDoctorsForSpecialty(bookableDoctors, [specialty.name, specialty.nameEn]),
+  }));
   const healthArticles = getStaticHealthArticles(locale);
   const capabilities = [
     {
@@ -425,7 +442,7 @@ export default async function HomePage() {
         </Reveal>
 
         <div className="mt-10 grid grid-cols-2 gap-3 [perspective:1200px] sm:grid-cols-3 lg:grid-cols-4">
-          {demoSpecialties.map((specialty, index) => {
+          {specialties.map((specialty, index) => {
             const { icon: Icon, tone } = specialtyVisual(specialty.key, specialty.nameEn);
             const red = tone === 'red';
             return (
@@ -468,7 +485,13 @@ export default async function HomePage() {
                           red ? 'text-red-500/80' : 'text-slate-400'
                         }`}
                       >
-                        {specialty.count} {ar ? 'طبيبًا' : 'doctors'}
+                        {specialty.count === 0
+                          ? ar
+                            ? 'لا يوجد طبيب متاح حاليًا'
+                            : 'No bookable doctors yet'
+                          : ar
+                            ? `${specialty.count} ${specialty.count === 1 ? 'طبيب متاح' : 'أطباء متاحون'} للحجز`
+                            : `${specialty.count} bookable ${specialty.count === 1 ? 'doctor' : 'doctors'}`}
                       </span>
                     </span>
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white/60 text-slate-400 transition duration-300 group-hover:border-red-400/50 group-hover:bg-red-500 group-hover:text-white">
@@ -586,19 +609,33 @@ export default async function HomePage() {
             </div>
           </Reveal>
 
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {featuredDoctors.map((doctor, index) => (
-              <Reveal key={doctor.id} delay={index * 60}>
-                <Tilt className="h-full" intensity={4} glare={false}>
-                  <DoctorCard doctor={doctor} locale={locale} />
-                </Tilt>
-              </Reveal>
-            ))}
-          </div>
+          {featuredDoctors.length > 0 ? (
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {featuredDoctors.map((doctor, index) => (
+                <Reveal key={doctor.id} delay={index * 60}>
+                  <Tilt className="h-full" intensity={4} glare={false}>
+                    <PublicDoctorCard doctor={doctor} locale={locale} />
+                  </Tilt>
+                </Reveal>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-10 rounded-[24px] border border-dashed border-slate-200 bg-white/80 px-6 py-12 text-center">
+              <Stethoscope className="mx-auto h-8 w-8 text-slate-300" />
+              <p className="mt-3 text-sm font-bold text-navy-900">
+                {ar ? 'لا يوجد أطباء متاحون للحجز بعد' : 'No bookable doctors yet'}
+              </p>
+              <p className="mx-auto mt-1 max-w-lg text-[11px] leading-6 text-slate-500">
+                {ar
+                  ? 'يظهر الطبيب هنا بعد توثيق ترخيصه وارتباطه بفرع نشط لمؤسسة معتمدة ومنشورة مع خدمات مصرح بها وجدول معتمد.'
+                  : 'A doctor appears here once their licence is verified and they are actively affiliated with a branch of an approved, published organization with authorized services and an approved schedule.'}
+              </p>
+            </div>
+          )}
           <p className="mt-5 text-center text-[10px] text-slate-400">
             {ar
-              ? 'ملفات الأطباء والمؤسسات في هذه النسخة توضيحية، وليست إعلانًا عن شراكات أو اعتمادات واقعية.'
-              : 'Doctor and organization profiles in this build are illustrative, not a claim of real-world partnerships or credentials.'}
+              ? 'تُعرض فقط ملفات أطباء حقيقية موثقة الترخيص، مرتبطة بفروع نشطة لمؤسسات معتمدة ومنشورة، ولديها خدمات مصرح بها وجدول معتمد.'
+              : 'Only real, licence-verified doctor profiles actively affiliated with branches of approved, published organizations with authorized services and an approved schedule are shown.'}
           </p>
         </div>
       </section>
@@ -692,38 +729,57 @@ export default async function HomePage() {
               </Link>
             </Reveal>
 
-            <div className="grid gap-2.5">
-              {demoOrganizations.slice(0, 4).map((organization, index) => {
-                const Icon = organizationIcons[organization.type] ?? Building2;
-                const orgView = localizeOrganization(organization, locale);
-                return (
-                  <Reveal key={organization.id} delay={index * 50}>
-                    <Link
-                      href={`/organizations/${organization.slug}`}
-                      className="group flex items-center gap-3.5 rounded-[20px] border border-white/80 bg-white/65 p-3.5 backdrop-blur transition-all duration-200 hover:border-blue-200 hover:bg-white hover:shadow-card"
-                    >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 ring-1 ring-line transition group-hover:bg-navy-950 group-hover:text-white">
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <p className="truncate text-[13px] font-bold text-navy-900">{orgView.name}</p>
-                          {organization.verified && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />}
+            {featuredOrganizations.length > 0 ? (
+              <div className="grid gap-2.5">
+                {featuredOrganizations.map((organization, index) => {
+                  const Icon = organizationIcons[organization.type as keyof typeof organizationIcons] ?? Building2;
+                  return (
+                    <Reveal key={organization.id} delay={index * 50}>
+                      <Link
+                        href={`/organizations/${organization.slug}`}
+                        className="group flex items-center gap-3.5 rounded-[20px] border border-white/80 bg-white/65 p-3.5 backdrop-blur transition-all duration-200 hover:border-blue-200 hover:bg-white hover:shadow-card"
+                      >
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 ring-1 ring-line transition group-hover:bg-navy-950 group-hover:text-white">
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-[13px] font-bold text-navy-900">{organization.name}</p>
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                          </div>
+                          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500">
+                            <span>
+                              {organizationTypeLabel(organization.type, locale)}
+                              {organization.city ? ` · ${organization.city}` : ''}
+                            </span>
+                            <span className="inline-flex items-center gap-1 font-semibold text-blue-600">
+                              <Stethoscope className="h-2.5 w-2.5" />
+                              {organization.doctorCount} {ar ? 'أطباء' : organization.doctorCount === 1 ? 'doctor' : 'doctors'}
+                            </span>
+                          </p>
                         </div>
-                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500">
-                          <span>{orgView.typeLabel} · {orgView.city} · {orgView.area}</span>
-                          <span className="inline-flex items-center gap-1 font-semibold text-blue-600">
-                            <Stethoscope className="h-2.5 w-2.5" />
-                            {organization.doctors} {ar ? 'أطباء' : 'doctors'}
-                          </span>
-                        </p>
-                      </div>
-                      <Arrow className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:-translate-x-0.5 group-hover:text-navy-900 rtl:group-hover:translate-x-0.5" />
-                    </Link>
-                  </Reveal>
-                );
-              })}
-            </div>
+                        <Arrow className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:-translate-x-0.5 group-hover:text-navy-900 rtl:group-hover:translate-x-0.5" />
+                      </Link>
+                    </Reveal>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center rounded-[24px] border border-dashed border-slate-200 bg-white/70 px-6 py-10 text-center">
+                <Building2 className="h-8 w-8 text-slate-300" />
+                <p className="mt-3 text-sm font-bold text-navy-900">
+                  {ar ? 'لا توجد مؤسسات منشورة بعد' : 'No published organizations yet'}
+                </p>
+                <p className="mt-1 max-w-xs text-[11px] leading-6 text-slate-500">
+                  {ar
+                    ? 'تظهر المؤسسة بعد اعتمادها من نبض ونشر صفحتها من لوحة المؤسسة.'
+                    : 'An organization appears after NABD approval and publishing from its console.'}
+                </p>
+                <Link href="/join?path=organization" className="mt-4 inline-flex h-9 items-center rounded-full bg-navy-950 px-4 text-[10px] font-bold text-white">
+                  {ar ? 'سجّل مؤسستك' : 'Register your organization'}
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -833,7 +889,7 @@ export default async function HomePage() {
                     ? 'أدر الفروع والأطباء والمواعيد والفواتير من لوحة واحدة — بعزل بيانات صارم وأدوار دقيقة.'
                     : 'Run branches, doctors, appointments, and invoices from one console — with strict isolation and precise roles.'}
                 </p>
-                <Link href="/for-organizations" className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-navy-950 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700">
+                <Link href="/join?path=organization" className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-navy-950 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700">
                   {ar ? 'اطلب انضمام مؤسستك' : 'Apply your organization'}
                   <Arrow className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
                 </Link>
@@ -845,12 +901,9 @@ export default async function HomePage() {
             <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[28px] border border-line/80 bg-white/80 p-7 shadow-card backdrop-blur sm:p-9">
               <div className="pointer-events-none absolute -end-12 -top-12 h-48 w-48 rounded-full bg-red-100/50 blur-[60px] animate-float-slow" aria-hidden />
               <div className="relative">
-                <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-                    <Stethoscope className="h-5 w-5" />
-                  </span>
-                  <DoctorPhoto doctor={demoDoctors[4]} locale={locale} className="h-12 w-12 rounded-2xl ring-2 ring-white" sizes="48px" />
-                </div>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                  <Stethoscope className="h-5 w-5" />
+                </span>
                 <h2 className="title-gradient mt-5 text-2xl font-semibold">{ar ? 'للأطباء' : 'For doctors'}</h2>
                 <p className="mt-2 max-w-md text-[13px] leading-7 text-slate-500">
                   {ar
@@ -859,7 +912,7 @@ export default async function HomePage() {
                 </p>
               </div>
               <div className="relative mt-6 flex flex-wrap gap-2">
-                <Link href="/for-doctors" className="group inline-flex h-11 items-center gap-2 rounded-full bg-navy-950 px-5 text-sm font-bold text-white transition hover:bg-blue-700">
+                <Link href="/join?path=doctor" className="group inline-flex h-11 items-center gap-2 rounded-full bg-navy-950 px-5 text-sm font-bold text-white transition hover:bg-blue-700">
                   {ar ? 'انضم كطبيب' : 'Join as a doctor'}
                   <Arrow className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
                 </Link>

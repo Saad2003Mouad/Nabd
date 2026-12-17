@@ -17,7 +17,10 @@ export default async function OrgLayout({ children }: { children: React.ReactNod
     { href: '/org/imaging', label: locale === 'ar' ? 'الأشعة والتقارير' : 'Imaging & reports', icon: 'briefcase-medical' },
     { href: '/org/inventory', label: locale === 'ar' ? 'المخزون الطبي' : 'Medical inventory', icon: 'briefcase-medical' },
     { href: '/org/staff', label: t.organization.staff, icon: 'user-cog' },
+    { href: '/org/departments', label: locale === 'ar' ? 'الأقسام' : 'Departments', icon: 'layers' },
     { href: '/org/services', label: t.organization.services, icon: 'briefcase-medical' },
+    { href: '/org/affiliations', label: locale === 'ar' ? 'الأطباء والارتباطات' : 'Doctors & affiliations', icon: 'stethoscope' },
+    { href: '/org/availability', label: locale === 'ar' ? 'جداول الأطباء' : 'Doctor schedules', icon: 'clock' },
     { href: '/org/finance', label: t.organization.finance, icon: 'wallet' },
     { href: '/org/branches', label: t.organization.branches, icon: 'building-2' },
     { href: '/org/reports', label: t.organization.reports, icon: 'chart-no-axes-combined' },
@@ -33,6 +36,13 @@ export default async function OrgLayout({ children }: { children: React.ReactNod
     { href: '/org/settings', label: t.organization.settings, icon: 'settings' },
     { href: '/doctors', label: locale === 'ar' ? 'الدليل العام' : 'Public directory', icon: 'stethoscope' },
   ];
+  if (user.doctorProfileId) {
+    secondaryNav.unshift({
+      href: '/doctor',
+      label: locale === 'ar' ? 'بوابة الطبيب (ملفي المهني)' : 'Doctor portal (my profile)',
+      icon: 'user-round',
+    });
+  }
 
   const initials = user.name.replace(/^د\.\s*/, '').split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('');
 

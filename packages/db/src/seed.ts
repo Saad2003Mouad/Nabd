@@ -203,13 +203,15 @@ async function seedDemo() {
 
   const organization = await prisma.organization.upsert({
     where: { slug: 'nabd-medical-center' },
-    update: { status: 'APPROVED' },
+    update: { status: 'APPROVED', isPublished: true, publishedAt: new Date('2026-08-14') },
     create: {
       slug: 'nabd-medical-center',
       name: 'مركز نبض الطبي',
       legalName: 'NABD Medical Center LLC',
       type: 'MEDICAL_CENTER',
       status: 'APPROVED',
+      isPublished: true,
+      publishedAt: new Date('2026-08-14'),
       countryCode: 'YE',
       city: 'صنعاء',
       timezone: 'Asia/Aden',
@@ -380,18 +382,48 @@ async function seedDemo() {
     }
   }
 
-  await prisma.doctorOrganization.upsert({
-    where: { doctorProfileId_organizationId: { doctorProfileId: doctorProfile.id, organizationId: organization.id } },
-    update: { status: 'ACTIVE', branchId: branch.id },
-    create: {
-      doctorProfileId: doctorProfile.id,
-      organizationId: organization.id,
-      branchId: branch.id,
-      status: 'ACTIVE',
-      employmentType: 'FULL_TIME',
-      consultationFee: 8000,
-    },
+  const existingAffiliation = await prisma.doctorOrganization.findFirst({
+    where: { doctorProfileId: doctorProfile.id, organizationId: organization.id, branchId: branch.id },
   });
+  const affiliation = existingAffiliation
+    ? await prisma.doctorOrganization.update({
+        where: { id: existingAffiliation.id },
+        data: {
+          status: 'ACTIVE',
+          doctorConsentedAt: existingAffiliation.doctorConsentedAt ?? new Date(),
+          organizationApprovedAt: existingAffiliation.organizationApprovedAt ?? new Date(),
+        },
+      })
+    : await prisma.doctorOrganization.create({
+        data: {
+          doctorProfileId: doctorProfile.id,
+          organizationId: organization.id,
+          branchId: branch.id,
+          status: 'ACTIVE',
+          employmentType: 'FULL_TIME',
+          consultationFee: 8000,
+          doctorConsentedAt: new Date(),
+          organizationApprovedAt: new Date(),
+          respondedAt: new Date(),
+        },
+      });
+
+  for (const service of serviceRows) {
+    await prisma.doctorOrganizationService.upsert({
+      where: {
+        doctorOrganizationId_serviceId: {
+          doctorOrganizationId: affiliation.id,
+          serviceId: service.id,
+        },
+      },
+      update: { isActive: true },
+      create: {
+        doctorOrganizationId: affiliation.id,
+        serviceId: service.id,
+        isActive: true,
+      },
+    });
+  }
 
   for (const day of [0, 1, 2, 3, 4, 6]) {
     const existing = await prisma.doctorAvailability.findFirst({
@@ -409,7 +441,14 @@ async function seedDemo() {
           slotDurationMinutes: 30,
           appointmentType: 'IN_PERSON',
           isActive: true,
+          isApproved: true,
+          approvedAt: new Date(),
         },
+      });
+    } else if (!existing.isApproved) {
+      await prisma.doctorAvailability.update({
+        where: { id: existing.id },
+        data: { isApproved: true, approvedAt: new Date() },
       });
     }
   }
@@ -526,13 +565,15 @@ async function seedDemo() {
   // Each location has its own branches, services, and availability windows.
   const raha = await prisma.organization.upsert({
     where: { slug: 'raha-hospital' },
-    update: { status: 'APPROVED' },
+    update: { status: 'APPROVED', isPublished: true, publishedAt: new Date('2026-07-02') },
     create: {
       slug: 'raha-hospital',
       name: 'مستشفى الرحمة',
       legalName: 'Raha Hospital LLC',
       type: 'HOSPITAL',
       status: 'APPROVED',
+      isPublished: true,
+      publishedAt: new Date('2026-07-02'),
       countryCode: 'YE',
       city: 'صنعاء',
       timezone: 'Asia/Aden',
@@ -602,12 +643,14 @@ async function seedDemo() {
 
   const clinic = await prisma.organization.upsert({
     where: { slug: 'alabsi-family-clinic' },
-    update: { status: 'APPROVED' },
+    update: { status: 'APPROVED', isPublished: true, publishedAt: new Date('2026-09-01') },
     create: {
       slug: 'alabsi-family-clinic',
       name: 'عيادة العبسي لطب الأسرة',
       type: 'CLINIC',
       status: 'APPROVED',
+      isPublished: true,
+      publishedAt: new Date('2026-09-01'),
       countryCode: 'YE',
       city: 'صنعاء',
       timezone: 'Asia/Aden',
@@ -676,28 +719,52 @@ async function seedDemo() {
   }
 
   const practices = [
-    { organization: organization, branch: branch, fee: 8000, employmentType: 'FULL_TIME' },
-    { organization: raha, branch: rahaBranch, fee: 10000, employmentType: 'PART_TIME' },
-    { organization: clinic, branch: clinicBranch, fee: 7000, employmentType: 'OWNER' },
+    { organization: organization, branch: branch, fee: 8000, employmentType: 'FULL_TIME', services: serviceRows },
+    { organization: raha, branch: rahaBranch, fee: 10000, employmentType: 'PART_TIME', services: rahaServices },
+    { organization: clinic, branch: clinicBranch, fee: 7000, employmentType: 'OWNER', services: clinicServices },
   ];
   for (const practice of practices) {
-    await prisma.doctorOrganization.upsert({
+    const existingLink = await prisma.doctorOrganization.findFirst({
       where: {
-        doctorProfileId_organizationId: {
-          doctorProfileId: doctorProfile.id,
-          organizationId: practice.organization.id,
-        },
-      },
-      update: { status: 'ACTIVE', branchId: practice.branch.id },
-      create: {
         doctorProfileId: doctorProfile.id,
         organizationId: practice.organization.id,
         branchId: practice.branch.id,
-        status: 'ACTIVE',
-        employmentType: practice.employmentType,
-        consultationFee: practice.fee,
       },
     });
+    const link = existingLink
+      ? await prisma.doctorOrganization.update({
+          where: { id: existingLink.id },
+          data: {
+            status: 'ACTIVE',
+            doctorConsentedAt: existingLink.doctorConsentedAt ?? new Date(),
+            organizationApprovedAt: existingLink.organizationApprovedAt ?? new Date(),
+          },
+        })
+      : await prisma.doctorOrganization.create({
+          data: {
+            doctorProfileId: doctorProfile.id,
+            organizationId: practice.organization.id,
+            branchId: practice.branch.id,
+            status: 'ACTIVE',
+            employmentType: practice.employmentType,
+            consultationFee: practice.fee,
+            doctorConsentedAt: new Date(),
+            organizationApprovedAt: new Date(),
+            respondedAt: new Date(),
+          },
+        });
+    for (const service of practice.services) {
+      await prisma.doctorOrganizationService.upsert({
+        where: {
+          doctorOrganizationId_serviceId: {
+            doctorOrganizationId: link.id,
+            serviceId: service.id,
+          },
+        },
+        update: { isActive: true },
+        create: { doctorOrganizationId: link.id, serviceId: service.id, isActive: true },
+      });
+    }
   }
 
   const availabilitySeeds = [
@@ -726,7 +793,14 @@ async function seedDemo() {
             slotDurationMinutes: 30,
             appointmentType: 'IN_PERSON',
             isActive: true,
+            isApproved: true,
+            approvedAt: new Date(),
           },
+        });
+      } else if (!existing.isApproved) {
+        await prisma.doctorAvailability.update({
+          where: { id: existing.id },
+          data: { isApproved: true, approvedAt: new Date() },
         });
       }
     }

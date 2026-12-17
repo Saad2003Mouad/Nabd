@@ -18,7 +18,12 @@ import {
   type RoleContext,
 } from './context';
 import { runGroqAgent } from './groq';
-import { buildGroundedAnswer, buildSystemPrompt, sanitizeAnswer } from './prompts';
+import {
+  buildGroundedAnswer,
+  buildSystemPrompt,
+  sanitizeAnswer,
+  shouldUseGroundedAnswer,
+} from './prompts';
 
 export type AiChatTurn = {
   role: 'user' | 'assistant';
@@ -114,8 +119,9 @@ export async function runAiChat(input: {
   let model: string | null = null;
   let toolsUsed: Array<{ name: string; ok: boolean; summary: string }> = [];
   let fallbackReason: string | null = null;
+  const useGroundedAnswer = shouldUseGroundedAnswer(surface, input.message);
 
-  if (externalAiAllowed(surface, input.patientDataConsent ?? false)) {
+  if (!useGroundedAnswer && externalAiAllowed(surface, input.patientDataConsent ?? false)) {
     const run = await runGroqAgent({
       systemPrompt: buildSystemPrompt(context),
       history: input.history ?? [],
@@ -130,12 +136,28 @@ export async function runAiChat(input: {
       usedExternal = true;
       model = run.model;
       toolsUsed = run.toolsUsed.map((item) => ({ name: item.name, ok: item.ok, summary: item.summary }));
+
+      // Never let free-form model text override the result of a live doctor
+      // directory lookup. This keeps names and locations tied to verified data.
+      if (surface === 'public') {
+        const doctorSearch = run.toolsUsed.find((item) => item.name === 'search_public_doctors');
+        if (doctorSearch) {
+          answer = formatPublicDoctorSearch(doctorSearch, locale);
+        } else if (asksForPublicDoctor(input.message)) {
+          answer = sanitizeAnswer(buildGroundedAnswer(context, input.message), locale, surface);
+          usedExternal = false;
+          model = null;
+          fallbackReason = 'doctor-directory-not-used';
+        }
+      }
     } else {
       fallbackReason = run.error;
       console.warn('[ai] falling back to grounded mode', { surface, error: run.error });
     }
   } else {
-    fallbackReason = config.featureEnabled ? 'phi-disallowed-or-no-key' : 'feature-disabled';
+    fallbackReason = useGroundedAnswer
+      ? 'grounded-intent'
+      : config.featureEnabled ? 'phi-disallowed-or-no-key' : 'feature-disabled';
   }
 
   if (!answer) {
@@ -179,6 +201,59 @@ export async function runAiChat(input: {
   }
 
   return result;
+}
+
+function asksForPublicDoctor(message: string) {
+  return /طبيب|طبيبة|دكتور|دكتورة|أطباء|الاطباء|الأطباء|doctor|physician|specialt(y|ies|ies)/i.test(message);
+}
+
+function formatPublicDoctorSearch(
+  result: { ok: boolean; data?: unknown },
+  locale: AiLocale,
+) {
+  const ar = locale === 'ar';
+  if (!result.ok) {
+    return ar
+      ? 'تعذر تحميل دليل الأطباء الآن، لذلك لا أستطيع تأكيد أسماء أو توفر الأطباء. جرّب الدليل بعد قليل.'
+      : 'The doctor directory is unavailable, so I cannot confirm doctor names or availability. Please try again shortly.';
+  }
+
+  if (!Array.isArray(result.data)) {
+    return ar
+      ? 'لم أتمكن من التحقق من نتائج البحث الآن. افتح دليل الأطباء لتصفية النتائج مباشرة.'
+      : 'I could not verify the search results. Open the doctor directory to filter results directly.';
+  }
+
+  const doctors = result.data.filter((item): item is Record<string, unknown> =>
+    Boolean(item && typeof item === 'object' && !Array.isArray(item)),
+  );
+  if (!doctors.length) {
+    return ar
+      ? 'لا توجد نتائج مطابقة لمعايير البحث الحالية. جرّب مدينة أو تخصصًا آخر، أو استخدم [دليل الأطباء](/doctors) لتعديل المرشحات.'
+      : 'No doctors match those search criteria right now. Try another city or specialty, or use the [doctor directory](/doctors) to adjust your filters.';
+  }
+
+  const rows = doctors.slice(0, 5).map((doctor) => {
+    const name = typeof doctor.name === 'string' ? doctor.name : (ar ? 'طبيب موثق' : 'Verified doctor');
+    const specialties = Array.isArray(doctor.specialties)
+      ? doctor.specialties.filter((value): value is string => typeof value === 'string').join(ar ? '، ' : ', ')
+      : '';
+    const places = Array.isArray(doctor.locations)
+      ? doctor.locations
+          .filter((value): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value)))
+          .map((location) => [location.organization, location.branch, location.city]
+            .filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))
+            .join(' · '))
+          .filter(Boolean)
+      : [];
+    const profile = typeof doctor.profile === 'string' && /^\/doctors\/[a-zA-Z0-9_-]+$/.test(doctor.profile)
+      ? doctor.profile
+      : null;
+    const label = profile ? `[${name}](${profile})` : `**${name}**`;
+    return [`- ${label}${specialties ? ` — ${specialties}` : ''}`, ...places.map((place) => `  - ${place}`)].join('\n');
+  });
+
+  return `${ar ? 'هذه النتائج المطابقة في دليل الأطباء الموثق:' : 'Matching doctors in the verified directory:'}\n\n${rows.join('\n')}\n\n${ar ? 'تحقق من موقع العيادة والموعد المتاح في صفحة الطبيب قبل الحجز.' : 'Confirm the practice location and available time on the doctor’s page before booking.'}`;
 }
 
 export function aiStatus() {

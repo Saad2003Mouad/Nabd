@@ -10,6 +10,7 @@ const schema = z.object({
   specialties: z.array(z.string().trim().min(2).max(80)).min(1).max(8).optional(),
   languages: z.array(z.string().trim().min(2).max(10)).min(1).max(6).optional(),
   licenseNumber: z.string().trim().min(2).max(120).optional(),
+  travelBufferMinutes: z.number().int().min(0).max(180).optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -26,8 +27,19 @@ export async function PATCH(request: Request) {
         ...(input.specialties ? { specialties: input.specialties } : {}),
         ...(input.languages ? { languages: input.languages } : {}),
         ...(input.licenseNumber ? { licenseNumber: input.licenseNumber } : {}),
+        ...(input.travelBufferMinutes !== undefined
+          ? { travelBufferMinutes: input.travelBufferMinutes }
+          : {}),
       },
-      select: { id: true, bio: true, yearsOfExperience: true, specialties: true, languages: true, licenseNumber: true },
+      select: {
+        id: true,
+        bio: true,
+        yearsOfExperience: true,
+        specialties: true,
+        languages: true,
+        licenseNumber: true,
+        travelBufferMinutes: true,
+      },
     });
 
     await writeAudit({

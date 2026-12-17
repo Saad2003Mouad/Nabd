@@ -1,7 +1,7 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
 import { requirePlatformAdmin } from '@nabd/auth';
-import { writeAudit } from '@nabd/core';
+import { promoteEligibleAffiliations, writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 
 const schema = z.object({
@@ -48,14 +48,20 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           data: { status: 'REJECTED', reviewedById: admin.id, reviewedAt: new Date(), notes: input.note },
         });
       }
-      return tx.organization.update({
+      const updatedOrganization = await tx.organization.update({
         where: { id: organization.id },
         data: {
           status,
           verificationNote: input.note ?? null,
-          ...(input.action === 'APPROVE' || input.action === 'REACTIVATE' ? { approvedAt: new Date() } : {}),
+          ...(input.action === 'APPROVE' || input.action === 'REACTIVATE'
+            ? { approvedAt: new Date() }
+            : {}),
         },
       });
+      if (input.action === 'APPROVE' || input.action === 'REACTIVATE') {
+        await promoteEligibleAffiliations(tx, { organizationId: organization.id });
+      }
+      return updatedOrganization;
     });
 
     const members = await prisma.membership.findMany({

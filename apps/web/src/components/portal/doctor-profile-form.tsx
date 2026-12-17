@@ -15,6 +15,7 @@ export function DoctorProfileForm({
     specialties: string[];
     languages: string[];
     licenseNumber: string;
+    travelBufferMinutes: number;
   };
 }) {
   const router = useRouter();
@@ -25,6 +26,7 @@ export function DoctorProfileForm({
     specialties: initial.specialties.join(', '),
     languages: initial.languages.join(', '),
     licenseNumber: initial.licenseNumber,
+    travelBufferMinutes: String(initial.travelBufferMinutes),
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -56,6 +58,7 @@ export function DoctorProfileForm({
           specialties,
           languages,
           licenseNumber: values.licenseNumber.trim() || undefined,
+          travelBufferMinutes: Math.max(0, Math.min(180, Number(values.travelBufferMinutes) || 0)),
         }),
       });
       const body = await response.json().catch(() => null);
@@ -96,6 +99,15 @@ export function DoctorProfileForm({
       <label className="grid gap-1 text-[9px] font-bold text-slate-500">
         {ar ? 'اللغات (مفصولة بفاصلة)' : 'Languages (comma separated)'}
         <input dir="ltr" value={values.languages} onChange={(event) => set('languages', event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-[11px] font-normal text-navy-900 outline-none focus:border-blue-400 focus:bg-white" />
+      </label>
+      <label className="grid gap-1 text-[9px] font-bold text-slate-500">
+        {ar ? 'فاصل الانتقال بين المواقع (دقيقة)' : 'Travel buffer between locations (minutes)'}
+        <input type="number" min={0} max={180} value={values.travelBufferMinutes} onChange={(event) => set('travelBufferMinutes', event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-[11px] font-normal text-navy-900 outline-none focus:border-blue-400 focus:bg-white" />
+        <span className="text-[8px] font-normal leading-4 text-slate-400">
+          {ar
+            ? 'يُطبَّق بين المواعيد في مواقع مختلفة لمنع الحجز المتعارض مع الانتقال.'
+            : 'Applied between appointments at different locations to prevent travel conflicts.'}
+        </span>
       </label>
       {error ? <p className="sm:col-span-2 text-[10px] text-rose-600">{error}</p> : null}
       {saved ? <p className="sm:col-span-2 text-[10px] text-emerald-600">{ar ? 'تم حفظ الملف. سيظهر للعامة بعد التوثيق.' : 'Profile saved. It appears publicly after verification.'}</p> : null}

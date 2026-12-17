@@ -48,6 +48,7 @@ export default async function DoctorProfilePage() {
                 specialties: doctor.specialties,
                 languages: doctor.languages,
                 licenseNumber: doctor.licenseNumber ?? '',
+                travelBufferMinutes: doctor.travelBufferMinutes,
               }}
             />
           </Panel>
@@ -62,6 +63,16 @@ export default async function DoctorProfilePage() {
               <InfoRow label={ar ? 'رقم الترخيص' : 'Licence'} value={<span dir="ltr">{doctor.licenseNumber ?? '—'}</span>} />
               <InfoRow label={ar ? 'بلد الترخيص' : 'Licence country'} value={doctor.licenseCountry} />
               <InfoRow label={ar ? 'انتهاء الترخيص' : 'Licence expiry'} value={doctor.licenseExpiry ? formatDate(doctor.licenseExpiry, locale) : '—'} />
+              <InfoRow label={ar ? 'فاصل الانتقال بين المواقع' : 'Travel buffer between locations'} value={`${doctor.travelBufferMinutes} ${ar ? 'دقيقة' : 'min'}`} />
+              {doctor.organizations.some((link) => link.travelBufferMinutes !== null) ? (
+                <InfoRow
+                  label={ar ? 'فاصل خاص ببعض المواقع' : 'Location-specific buffer'}
+                  value={doctor.organizations
+                    .filter((link) => link.travelBufferMinutes !== null)
+                    .map((link) => `${link.organization.name}: ${link.travelBufferMinutes} ${ar ? 'د' : 'min'}`)
+                    .join(' · ')}
+                />
+              ) : null}
             </div>
             {credentials.length ? (
               <div className="mt-3 flex flex-wrap gap-2">

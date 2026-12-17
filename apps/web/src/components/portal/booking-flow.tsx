@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -34,6 +34,10 @@ type Props = {
   patientName: string;
   initialDoctor?: string;
   initialOrganization?: string;
+  initialBranch?: string;
+  initialService?: string;
+  initialDate?: string;
+  initialSlot?: string;
 };
 
 type CreatedAppointment = {
@@ -110,20 +114,39 @@ function money(value: number, currency: string, locale: Locale) {
   }).format(value);
 }
 
-export function BookingFlow({ locale, doctors, patientName, initialDoctor, initialOrganization }: Props) {
+export function BookingFlow({
+  locale,
+  doctors,
+  patientName,
+  initialDoctor,
+  initialOrganization,
+  initialBranch,
+  initialService,
+  initialDate,
+  initialSlot,
+}: Props) {
   const ar = locale === 'ar';
   const firstDoctor = doctors.find((doctor) => doctor.id === initialDoctor) ?? doctors[0];
   const initialPractice =
-    firstDoctor.practices.find((practice) => practice.organizationSlug === initialOrganization) ??
-    firstDoctor.practices[0];
+    (initialBranch
+      ? firstDoctor?.practices.find((practice) => practice.branchId === initialBranch)
+      : undefined) ??
+    firstDoctor?.practices.find((practice) => practice.organizationSlug === initialOrganization) ??
+    firstDoctor?.practices[0];
+  const initialServiceId =
+    (initialService && initialPractice?.services.find((item) => item.id === initialService)?.id) ||
+    initialPractice?.services[0]?.id ||
+    '';
+  const startsWithSelection = Boolean(initialPractice && initialServiceId);
 
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(startsWithSelection ? (initialSlot ? 3 : 2) : 0);
   const [doctorId, setDoctorId] = useState(firstDoctor?.id ?? '');
   const [practiceKey, setPracticeKey] = useState(initialPractice?.key ?? '');
-  const [serviceId, setServiceId] = useState(initialPractice?.services[0]?.id ?? '');
-  const [dateKey, setDateKey] = useState('');
-  const [slot, setSlot] = useState<string | null>(null);
+  const [serviceId, setServiceId] = useState(initialServiceId);
+  const [dateKey, setDateKey] = useState(initialDate ?? '');
+  const [slot, setSlot] = useState<string | null>(initialSlot ?? null);
   const [slots, setSlots] = useState<BookingSlotsResponse | null>(null);
+  const [slotsRefresh, setSlotsRefresh] = useState(0);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -168,16 +191,19 @@ export function BookingFlow({ locale, doctors, patientName, initialDoctor, initi
     setError('');
     const params = new URLSearchParams({
       organizationId: practice.organizationId,
+      branchId: practice.branchId,
       doctorProfileId: doctor.id,
       serviceId: service.id,
       date: dateKey,
     });
-    if (practice.branchId) params.set('branchId', practice.branchId);
     fetch(`/api/v1/public/appointments/slots?${params}`, { signal: controller.signal, cache: 'no-store' })
       .then(async (response) => {
         const body = await response.json().catch(() => null);
         if (!response.ok) throw new Error(body?.error?.message || (ar ? 'تعذر تحميل الأوقات.' : 'Could not load times.'));
         setSlots(body.data);
+        if (slot && !body.data.slots.some((item: { startAt: string }) => item.startAt === slot)) {
+          setSlot(null);
+        }
       })
       .catch((caught) => {
         if (caught instanceof DOMException && caught.name === 'AbortError') return;
@@ -185,9 +211,14 @@ export function BookingFlow({ locale, doctors, patientName, initialDoctor, initi
       })
       .finally(() => setLoadingSlots(false));
     return () => controller.abort();
-  }, [step, practice, service, dateKey, doctor, ar]);
+  }, [step, practice, service, dateKey, doctor, ar, slotsRefresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const practiceEffectReady = useRef(false);
   useEffect(() => {
+    if (!practiceEffectReady.current) {
+      practiceEffectReady.current = true;
+      return;
+    }
     if (!practice) return;
     setServiceId(practice.services[0]?.id ?? '');
     setDateKey(dateKeyInZone(new Date(), practice.timeZone));
@@ -229,7 +260,16 @@ export function BookingFlow({ locale, doctors, patientName, initialDoctor, initi
         }),
       });
       const body = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(body?.error?.message || (ar ? 'تعذر تأكيد الحجز.' : 'Could not confirm the booking.'));
+      if (!response.ok) {
+        const code = body?.error?.code;
+        if (code === 'SLOT_CONFLICT' || code === 'SLOT_UNAVAILABLE') {
+          setSlot(null);
+          setSlots(null);
+          setSlotsRefresh((value) => value + 1);
+          setStep(2);
+        }
+        throw new Error(body?.error?.message || (ar ? 'تعذر تأكيد الحجز.' : 'Could not confirm the booking.'));
+      }
       setCreated(body.data);
       setStep(4);
     } catch (caught) {
@@ -388,6 +428,15 @@ export function BookingFlow({ locale, doctors, patientName, initialDoctor, initi
                 <p className="mt-3 text-sm font-extrabold text-navy-900">{item.organizationName}</p>
                 <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-slate-600"><MapPin className="h-3.5 w-3.5 text-slate-400" />{item.branchName} · {item.branchCity || item.organizationCity || ''}</p>
                 {item.branchAddress ? <p className="mt-1 text-[10px] leading-5 text-slate-400">{item.branchAddress}</p> : null}
+                {item.availableDays.length ? (
+                  <p className="mt-1.5 text-[9px] text-slate-400">
+                    {ar ? 'أيام العمل: ' : 'Days: '}
+                    {item.availableDays
+                      .map((day) => ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'][day] ?? '')
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                ) : null}
                 <p className="mt-2 text-[10px] text-slate-500">{item.services.length} {ar ? 'خدمات متاحة' : 'available services'}</p>
                 <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-blue-600">{ar ? 'اختيار هذا الموقع' : 'Choose this location'} <Arrow className="h-3.5 w-3.5" /></span>
               </button>

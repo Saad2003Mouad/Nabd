@@ -1,14 +1,15 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
 import { requireSession } from '@nabd/auth';
-import { writeAudit } from '@nabd/core';
+import { findOverlappingAvailability, writeAudit } from '@nabd/core';
+import { bookingErrorResponse } from '@/lib/booking-errors';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'صيغة الوقت يجب أن تكون HH:MM');
 
 const schema = z.object({
   organizationId: z.string().min(1),
-  branchId: z.string().min(1).optional(),
+  branchId: z.string().min(1),
   dayOfWeek: z.number().int().min(0).max(6),
   startTime: time,
   endTime: time,
@@ -24,34 +25,34 @@ export async function POST(request: Request) {
     if (input.startTime >= input.endTime) return fail(422, 'INVALID_WINDOW', 'وقت البداية يجب أن يسبق وقت النهاية');
 
     const practice = await prisma.doctorOrganization.findFirst({
-      where: { doctorProfileId: user.doctorProfileId, organizationId: input.organizationId, status: 'ACTIVE' },
-      select: { id: true, branchId: true },
-    });
-    if (!practice) return fail(403, 'NOT_LINKED', 'الطبيب غير مرتبط بهذه المؤسسة');
-    if (input.branchId) {
-      const branch = await prisma.organizationBranch.findFirst({
-        where: { id: input.branchId, organizationId: input.organizationId, isActive: true },
-        select: { id: true },
-      });
-      if (!branch) return fail(422, 'BRANCH_NOT_FOUND', 'الفرع غير متوفر');
-      if (practice.branchId && practice.branchId !== input.branchId) {
-        return fail(422, 'BRANCH_NOT_ALLOWED', 'هذا الفرع غير مرتبط بعقد الطبيب');
-      }
-    }
-
-    const overlap = await prisma.doctorAvailability.findFirst({
       where: {
         doctorProfileId: user.doctorProfileId,
         organizationId: input.organizationId,
-        branchId: input.branchId ?? null,
-        dayOfWeek: input.dayOfWeek,
-        isActive: true,
-        startTime: { lt: input.endTime },
-        endTime: { gt: input.startTime },
+        branchId: input.branchId,
+        status: 'ACTIVE',
+        branch: { isActive: true },
+        organization: { status: 'APPROVED' },
       },
-      select: { id: true },
+      select: { id: true, branchId: true },
     });
-    if (overlap) return fail(409, 'OVERLAP', 'يوجد وقت عمل متداخل في نفس اليوم');
+    if (!practice) return fail(403, 'DOCTOR_NOT_IN_BRANCH', 'الطبيب غير مرتبط بهذا الفرع بشكل مفعّل');
+
+    // Global calendar: a doctor may not hold overlapping working windows in
+    // two locations (or even two services) on the same weekday.
+    const overlap = await findOverlappingAvailability({
+      doctorProfileId: user.doctorProfileId,
+      dayOfWeek: input.dayOfWeek,
+      startTime: input.startTime,
+      endTime: input.endTime,
+    });
+    if (overlap) {
+      const label = [overlap.organization?.name, overlap.branch?.name].filter(Boolean).join(' · ');
+      return fail(
+        409,
+        'SCHEDULE_OVERLAP',
+        `يوجد تداخل في أوقات العمل مع جدول آخر للطبيب${label ? ` (${label})` : ''} في نفس اليوم`,
+      );
+    }
 
     const availability = await prisma.doctorAvailability.create({
       data: {
@@ -63,6 +64,8 @@ export async function POST(request: Request) {
         endTime: input.endTime,
         slotDurationMinutes: input.slotDurationMinutes,
         appointmentType: input.appointmentType,
+        isActive: true,
+        isApproved: false,
       },
     });
 
@@ -72,13 +75,19 @@ export async function POST(request: Request) {
       action: 'availability.created',
       entity: 'DoctorAvailability',
       entityId: availability.id,
-      metadata: { dayOfWeek: input.dayOfWeek, startTime: input.startTime, endTime: input.endTime },
+      metadata: {
+        dayOfWeek: input.dayOfWeek,
+        startTime: input.startTime,
+        endTime: input.endTime,
+        branchId: input.branchId,
+        pendingApproval: true,
+      },
       ip: clientIp(request),
       userAgent: request.headers.get('user-agent'),
     });
 
     return ok(availability, { status: 201 });
   } catch (error) {
-    return handleError(error);
+    return bookingErrorResponse(error) ?? handleError(error);
   }
 }

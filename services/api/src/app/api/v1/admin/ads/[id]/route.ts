@@ -1,4 +1,4 @@
-import { prisma } from '@nabd/db';
+import { prisma, type Prisma } from '@nabd/db';
 import { z } from 'zod';
 import { requirePlatformAdmin } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
@@ -31,7 +31,7 @@ function targetingWithCity(targeting: unknown, city: string | null | undefined) 
       : {};
   if (city === null || city.trim() === '') delete base.city;
   else base.city = city.trim();
-  return base;
+  return base as Prisma.InputJsonValue;
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {

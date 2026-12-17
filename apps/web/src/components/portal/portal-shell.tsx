@@ -8,6 +8,7 @@ import {
   ShieldCheck, MessagesSquare, UserRound, CalendarPlus, Stethoscope, ListOrdered, Users, Clock4,
   UserCog, BriefcaseMedical, Wallet, Building2, ChartNoAxesCombined, Megaphone, BadgeCheck,
   Settings, CreditCard, LifeBuoy, ScrollText, Shield, Sparkles, BookOpen, BellRing,
+  Layers,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@nabd/ui-web';
@@ -40,7 +41,8 @@ export type PortalIconName =
   | 'scroll-text'
   | 'shield'
   | 'sparkles'
-  | 'bell';
+  | 'bell'
+  | 'layers';
 
 export type PortalNavItem = { href: string; label: string; icon: PortalIconName };
 
@@ -72,6 +74,7 @@ const portalIcons: Record<PortalIconName, LucideIcon> = {
   shield: Shield,
   sparkles: Sparkles,
   bell: Bell,
+  layers: Layers,
 };
 
 export function PortalShell({

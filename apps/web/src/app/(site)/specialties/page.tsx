@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
 import { demoSpecialties } from '@/lib/demo-data';
+import { listBookableDoctors } from '@/lib/booking';
+import { countDoctorsForSpecialty } from '@/lib/specialty-match';
 import { pageMetadata } from '@/lib/seo';
 import { PageHero } from '@/components/site/page-hero';
 import { specialtyVisual } from '@/components/site/specialty-visuals';
@@ -24,12 +26,18 @@ export default async function SpecialtiesPage() {
   const ar = locale === 'ar';
   const Arrow = ar ? ArrowLeft : ArrowRight;
 
-  const specialties = demoSpecialties.concat([
-    { name: 'طب العيون', nameEn: 'Ophthalmology', count: 0, key: 'eye' },
-    { name: 'العظام', nameEn: 'Orthopedics', count: 0, key: 'bone' },
-    { name: 'الأنف والأذن', nameEn: 'ENT', count: 0, key: 'ent' },
-    { name: 'الأسنان', nameEn: 'Dentistry', count: 0, key: 'dental' },
-  ]);
+  const bookableDoctors = await listBookableDoctors();
+  const specialties = demoSpecialties
+    .concat([
+      { name: 'طب العيون', nameEn: 'Ophthalmology', count: 0, key: 'eye' },
+      { name: 'العظام', nameEn: 'Orthopedics', count: 0, key: 'bone' },
+      { name: 'الأنف والأذن', nameEn: 'ENT', count: 0, key: 'ent' },
+      { name: 'الأسنان', nameEn: 'Dentistry', count: 0, key: 'dental' },
+    ])
+    .map((specialty) => ({
+      ...specialty,
+      count: countDoctorsForSpecialty(bookableDoctors, [specialty.name, specialty.nameEn]),
+    }));
 
   return (
     <>
@@ -51,8 +59,8 @@ export default async function SpecialtiesPage() {
         }
         description={
           ar
-            ? 'اختر التخصص للوصول إلى الأطباء والخدمات وأقرب المواعيد. الملفات المعروضة في هذه النسخة توضيحية، وتُبنى على بيانات المؤسسات عند التشغيل.'
-            : 'Choose a specialty to reach doctors, services, and the next available appointments. Profiles in this build are illustrative and are built from organization data in production.'
+            ? 'اختر التخصص لعرض الأطباء الموثقين المتاحين للحجز حسب تخصصاتهم المسجلة فعليًا. الأعداد أدناه تعكس الأطباء القابلين للحجز الآن فقط.'
+            : 'Choose a specialty to see licence-verified, bookable doctors by the specialties recorded on their profiles. The counts below reflect only doctors bookable right now.'
         }
       />
 
@@ -99,7 +107,13 @@ export default async function SpecialtiesPage() {
                       {ar ? specialty.name : specialty.nameEn}
                     </span>
                     <span className={`mt-0.5 block text-[10px] transition group-hover:text-blue-200/80 ${red ? 'text-red-500/80' : 'text-slate-400'}`}>
-                      {ar ? 'استشارات حضورية وعن بُعد' : 'In-person and video visits'}
+                      {specialty.count === 0
+                        ? ar
+                          ? 'لا يوجد طبيب متاح حاليًا'
+                          : 'No bookable doctors yet'
+                        : ar
+                          ? `${specialty.count} ${specialty.count === 1 ? 'طبيب متاح' : 'أطباء متاحون'} للحجز`
+                          : `${specialty.count} bookable ${specialty.count === 1 ? 'doctor' : 'doctors'}`}
                     </span>
                   </span>
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white/60 text-slate-400 transition duration-300 group-hover:border-red-400/50 group-hover:bg-red-500 group-hover:text-white">

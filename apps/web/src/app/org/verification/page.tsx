@@ -14,8 +14,9 @@ import {
 import { prisma } from '@nabd/db';
 import { formatDateInZone } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
-import { requireOrg } from '@/lib/portal';
+import { can, requireOrg } from '@/lib/portal';
 import { EmptyState, InfoRow, PageHeader, Panel, StatCard } from '@/components/portal/ui';
+import { OrgPublishPanel, type PublishCheck } from '@/components/portal/org-publish-panel';
 
 const DOC_LABELS: Record<string, { ar: string; en: string }> = {
   COMMERCIAL_REGISTRATION: { ar: 'السجل التجاري', en: 'Commercial registration' },
@@ -29,13 +30,14 @@ const DOC_LABELS: Record<string, { ar: string; en: string }> = {
 export default async function OrgVerificationPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/verification');
+  const { organization, membership } = await requireOrg('/org/verification');
 
-  const [details, documents, audit] = await Promise.all([
+  const [details, documents, audit, publishReadiness, approvedAvailability] = await Promise.all([
     prisma.organization.findUniqueOrThrow({
       where: { id: organization.id },
       select: {
         name: true,
+        slug: true,
         legalName: true,
         type: true,
         city: true,
@@ -44,6 +46,8 @@ export default async function OrgVerificationPage() {
         approvedAt: true,
         createdAt: true,
         email: true,
+        isPublished: true,
+        publishedAt: true,
       },
     }),
     prisma.verificationDocument.findMany({
@@ -64,11 +68,76 @@ export default async function OrgVerificationPage() {
       take: 20,
       include: { actor: { select: { name: true } } },
     }),
+    prisma.organization.findUniqueOrThrow({
+      where: { id: organization.id },
+      select: {
+        branches: { where: { isActive: true }, select: { id: true } },
+        services: { where: { isActive: true, isBookable: true }, select: { id: true } },
+        doctorOrganizations: {
+          where: {
+            status: 'ACTIVE',
+            authorizedServices: { some: { isActive: true, service: { isActive: true, isBookable: true } } },
+          },
+          select: { id: true },
+        },
+      },
+    }),
+    prisma.doctorAvailability.count({
+      where: { organizationId: organization.id, isActive: true, isApproved: true },
+    }),
   ]);
 
   const verified = documents.filter((document) => document.status === 'VERIFIED').length;
   const pending = documents.filter((document) => document.status === 'PENDING').length;
   const approved = details.status === 'APPROVED';
+
+  const publishChecks: PublishCheck[] = [
+    {
+      key: 'approved',
+      labelAr: 'اعتماد المؤسسة من منصة نبض',
+      labelEn: 'Organization approved by NABD',
+      done: approved,
+      hintAr: 'بانتظار مراجعة فريق المنصة.',
+      hintEn: 'Awaiting platform review.',
+      href: '/org/verification',
+    },
+    {
+      key: 'branch',
+      labelAr: 'فرع نشط واحد على الأقل',
+      labelEn: 'At least one active branch',
+      done: publishReadiness.branches.length > 0,
+      hintAr: 'أضف أو فعّل فرعًا من إدارة الفروع.',
+      hintEn: 'Add or activate a branch from Branches.',
+      href: '/org/branches',
+    },
+    {
+      key: 'service',
+      labelAr: 'خدمة نشطة قابلة للحجز',
+      labelEn: 'Active bookable service',
+      done: publishReadiness.services.length > 0,
+      hintAr: 'أنشئ خدمة وفعّلها واجعلها قابلة للحجز.',
+      hintEn: 'Create a service, activate it, and mark it bookable.',
+      href: '/org/services',
+    },
+    {
+      key: 'doctor',
+      labelAr: 'طبيب مرتبط نشطًا بخدمة مصرح بها',
+      labelEn: 'Actively affiliated doctor with an authorized service',
+      done: publishReadiness.doctorOrganizations.length > 0,
+      hintAr: 'ادعُ طبيبًا أو وافق على طلب، ثم حدد خدماته المصرح بها.',
+      hintEn: 'Invite or approve a doctor, then assign authorized services.',
+      href: '/org/affiliations',
+    },
+    {
+      key: 'schedule',
+      labelAr: 'جدول عمل معتمد من المؤسسة',
+      labelEn: 'Organization-approved schedule window',
+      done: approvedAvailability > 0,
+      hintAr: 'اعتمد وقت عمل واحدًا على الأقل للطبيب في فرعه.',
+      hintEn: 'Approve at least one availability window for a doctor at their branch.',
+      href: '/org/availability',
+    },
+  ];
 
   const checklist = [
     { ar: 'السجل التجاري ساري', en: 'Valid commercial registration', done: details.legalName !== null },
@@ -118,6 +187,16 @@ export default async function OrgVerificationPage() {
           </div>
         </div>
       </div>
+
+      <OrgPublishPanel
+        locale={locale}
+        slug={details.slug}
+        isPublished={details.isPublished}
+        publishedAt={details.publishedAt ? details.publishedAt.toISOString() : null}
+        organizationApproved={approved}
+        checks={publishChecks}
+        canWrite={can(membership, 'org:write')}
+      />
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
         <div className="space-y-4">

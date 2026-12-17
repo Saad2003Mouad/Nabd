@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { prisma } from '@nabd/db';
-import { demoDoctors, demoOrganizations } from '@/lib/demo-data';
+import { listBookableDoctors } from '@/lib/booking';
+import { listPublishedOrganizations } from '@/lib/organizations';
 import { SITE_URL } from '@/lib/site';
 
 export const revalidate = 3600;
@@ -10,9 +11,8 @@ const staticRoutes: Array<{ path: string; priority: number; changeFrequency: Met
   { path: '/doctors', priority: 0.9, changeFrequency: 'daily' },
   { path: '/specialties', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/organizations', priority: 0.8, changeFrequency: 'weekly' },
+  { path: '/services', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/articles', priority: 0.8, changeFrequency: 'daily' },
-  { path: '/for-organizations', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/for-doctors', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/download', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/about', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/pricing', priority: 0.5, changeFrequency: 'monthly' },
@@ -37,6 +37,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     articles = [];
   }
 
+  let doctors: Array<{ id: string }> = [];
+  let organizations: Array<{ slug: string }> = [];
+  try {
+    [doctors, organizations] = await Promise.all([
+      listBookableDoctors(),
+      listPublishedOrganizations({}),
+    ]);
+  } catch {
+    doctors = [];
+    organizations = [];
+  }
+
   return [
     ...staticRoutes.map((route) => ({
       url: `${SITE_URL}${route.path}`,
@@ -44,13 +56,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: route.changeFrequency,
       priority: route.priority,
     })),
-    ...demoDoctors.map((doctor) => ({
+    ...doctors.map((doctor) => ({
       url: `${SITE_URL}/doctors/${doctor.id}`,
       lastModified: now,
       changeFrequency: 'weekly' as const,
       priority: 0.6,
     })),
-    ...demoOrganizations.map((organization) => ({
+    ...organizations.map((organization) => ({
       url: `${SITE_URL}/organizations/${organization.slug}`,
       lastModified: now,
       changeFrequency: 'weekly' as const,

@@ -10,6 +10,7 @@ const schema = z.object({
   durationMinutes: z.number().int().min(5).max(240).optional(),
   price: z.number().min(0).max(10_000_000).optional(),
   isActive: z.boolean().optional(),
+  isBookable: z.boolean().optional(),
 });
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -32,6 +33,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         ...(input.durationMinutes !== undefined ? { durationMinutes: input.durationMinutes } : {}),
         ...(input.price !== undefined ? { price: input.price } : {}),
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+        ...(input.isBookable !== undefined ? { isBookable: input.isBookable } : {}),
       },
     });
 
