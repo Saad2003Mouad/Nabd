@@ -342,7 +342,9 @@ export async function getAvailableSlots(input: {
 async function lockDoctorCalendar(tx: DbClient, doctorProfileId: string) {
   // Transaction-scoped advisory lock: serializes all bookings/reschedules for
   // one doctor across every organization and API instance.
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${doctorProfileId}))`;
+  // PostgreSQL returns `void` from pg_advisory_xact_lock; queryRaw tries to
+  // deserialize that value and fails before the appointment can be created.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${doctorProfileId}))`;
 }
 
 function isSerializationError(error: unknown) {
