@@ -97,6 +97,10 @@ async function callCompletion(input: {
     body.tools = input.tools;
     body.tool_choice = 'auto';
   }
+  if (/^openai\/gpt-oss/i.test(input.model)) {
+    // Keep hidden reasoning from exhausting the answer token budget.
+    body.reasoning_effort = 'low';
+  }
   if (input.json) {
     body.response_format = { type: 'json_object' };
   }

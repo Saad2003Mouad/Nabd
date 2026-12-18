@@ -22,7 +22,6 @@ import {
   buildGroundedAnswer,
   buildSystemPrompt,
   sanitizeAnswer,
-  shouldUseGroundedAnswer,
 } from './prompts';
 
 export type AiChatTurn = {
@@ -119,16 +118,16 @@ export async function runAiChat(input: {
   let model: string | null = null;
   let toolsUsed: Array<{ name: string; ok: boolean; summary: string }> = [];
   let fallbackReason: string | null = null;
-  const useGroundedAnswer = shouldUseGroundedAnswer(surface, input.message);
+  const supportsExternalAi = externalAiAllowed(surface, input.patientDataConsent ?? false);
 
-  if (!useGroundedAnswer && externalAiAllowed(surface, input.patientDataConsent ?? false)) {
+  if (supportsExternalAi) {
     const run = await runGroqAgent({
       systemPrompt: buildSystemPrompt(context),
       history: input.history ?? [],
       userMessage: input.message,
       tools: context.tools,
       executeTool: context.executeTool,
-      maxTokens: surface === 'public' ? 600 : 900,
+      maxTokens: 900,
     });
 
     if (run.ok) {
@@ -137,17 +136,11 @@ export async function runAiChat(input: {
       model = run.model;
       toolsUsed = run.toolsUsed.map((item) => ({ name: item.name, ok: item.ok, summary: item.summary }));
 
-      // Never let free-form model text override the result of a live doctor
-      // directory lookup. This keeps names and locations tied to verified data.
+      // Keep public doctor directory results tied to verified data.
       if (surface === 'public') {
         const doctorSearch = run.toolsUsed.find((item) => item.name === 'search_public_doctors');
         if (doctorSearch) {
           answer = formatPublicDoctorSearch(doctorSearch, locale);
-        } else if (asksForPublicDoctor(input.message)) {
-          answer = sanitizeAnswer(buildGroundedAnswer(context, input.message), locale, surface);
-          usedExternal = false;
-          model = null;
-          fallbackReason = 'doctor-directory-not-used';
         }
       }
     } else {
@@ -155,9 +148,7 @@ export async function runAiChat(input: {
       console.warn('[ai] falling back to grounded mode', { surface, error: run.error });
     }
   } else {
-    fallbackReason = useGroundedAnswer
-      ? 'grounded-intent'
-      : config.featureEnabled ? 'phi-disallowed-or-no-key' : 'feature-disabled';
+    fallbackReason = config.featureEnabled ? 'phi-disallowed-or-no-key' : 'feature-disabled';
   }
 
   if (!answer) {
@@ -201,10 +192,6 @@ export async function runAiChat(input: {
   }
 
   return result;
-}
-
-function asksForPublicDoctor(message: string) {
-  return /طبيب|طبيبة|دكتور|دكتورة|أطباء|الاطباء|الأطباء|doctor|physician|specialt(y|ies|ies)/i.test(message);
 }
 
 function formatPublicDoctorSearch(

@@ -172,38 +172,6 @@ function isGreetingOnly(text: string) {
   ].includes(normalized);
 }
 
-export function shouldUseGroundedAnswer(surface: RoleContext['surface'], message: string) {
-  const text = message.trim();
-  if (isGreetingOnly(text)) return true;
-
-  if (surface === 'public') {
-    const asksAboutNabd = any(text, ['نبض', 'nabd']) && any(text, [
-      'منصة', 'تطبيق', 'مميزات', 'ميزة', 'خدمات', 'تقدم', 'ما هو', 'ماهي', 'what is', 'features', 'offer',
-    ]);
-    return asksAboutNabd || any(text, [
-      'ما خدمات نبض', 'ما هي خدمات نبض', 'خدمات نبض', 'خدماتكم', 'ماذا تقدم نبض',
-      'ما التخصصات', 'التخصصات المتاحة', 'المؤسسات', 'المستشفيات', 'المراكز', 'العيادات',
-      'كيف أحجز', 'كيف احجز', 'طريقة الحجز', 'موعد', 'دفع', 'سعر', 'تكلفة',
-      'what services', 'what does nabd offer', 'nabd services', 'specialties', 'organizations',
-      'hospitals', 'clinics', 'how do i book', 'appointment', 'payment', 'price',
-    ]);
-  }
-
-  if (surface === 'patient') {
-    return any(text, ['مواعيدي', 'موعدي', 'مواعيد', 'السجل الصحي', 'سجلاتي', 'موافقاتي', 'موافقة', 'حجز موعد', 'upcoming appointments', 'my records', 'my consent', 'book appointment']);
-  }
-  if (surface === 'doctor') {
-    return any(text, ['الطابور', 'جدول اليوم', 'مواعيد اليوم', 'المهام المعلقة', 'queue', 'today schedule', 'pending work']);
-  }
-  if (surface === 'org') {
-    return any(text, ['مواعيد اليوم', 'الخدمات', 'المستحقات', 'الفواتير', 'appointments today', 'services', 'outstanding balance', 'invoices']);
-  }
-  if (surface === 'admin') {
-    return any(text, ['طلبات التوثيق', 'حالة المنصة', 'إحصاءات', 'الاشتراكات', 'verification queue', 'platform status', 'statistics', 'subscriptions']);
-  }
-  return false;
-}
-
 function listOrFallback(items: string[], empty: string) {
   return items.length ? items.join('\n') : empty;
 }

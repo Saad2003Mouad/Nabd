@@ -12,8 +12,16 @@ export type AiConfig = {
   configured: boolean;
 };
 
+function readEnv(name: string) {
+  return (process.env[name] ?? '').trim().replace(/^['"]|['"]$/g, '');
+}
+
+function readFlag(name: string) {
+  return readEnv(name).toLowerCase() === 'true';
+}
+
 function readKeys() {
-  const raw = process.env.NABD_AI_API_KEY ?? '';
+  const raw = readEnv('NABD_AI_API_KEY');
   return raw
     .split(/[,\s]+/)
     .map((key) => key.trim().replace(/^['"]|['"]$/g, ''))
@@ -23,10 +31,10 @@ function readKeys() {
 export function getAiConfig(): AiConfig {
   const keys = readKeys();
   return {
-    featureEnabled: process.env.NABD_FEATURE_AI === 'true',
-    phiAllowed: process.env.NABD_AI_PHI_ALLOWED === 'true',
-    provider: (process.env.NABD_AI_PROVIDER || 'groq').trim().toLowerCase(),
-    model: (process.env.NABD_AI_MODEL || 'openai/gpt-oss-120b').trim(),
+    featureEnabled: readFlag('NABD_FEATURE_AI'),
+    phiAllowed: readFlag('NABD_AI_PHI_ALLOWED'),
+    provider: (readEnv('NABD_AI_PROVIDER') || 'groq').toLowerCase(),
+    model: readEnv('NABD_AI_MODEL') || 'openai/gpt-oss-120b',
     keys,
     configured: keys.length > 0,
   };
