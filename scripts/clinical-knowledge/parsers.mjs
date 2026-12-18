@@ -132,14 +132,15 @@ export async function* parseCsv(stream) {
 export async function parseJsonArrayField(stream, fieldName, onRecord) {
   const decoder = new StringDecoder('utf8');
   const fieldMarker = `"${fieldName}"`;
+  const structuralPattern = /["{}]/g;
   let prelude = '';
   let foundArray = false;
   let inArray = false;
   let arrayEnded = false;
-  let record = '';
   let objectDepth = 0;
   let inString = false;
-  let escaped = false;
+  let stringBackslashParity = 0;
+  let recordParts = [];
   let records = 0;
   let malformed = 0;
 
@@ -161,12 +162,19 @@ export async function parseJsonArrayField(stream, fieldName, onRecord) {
       text = prelude.slice(arrayStart + 1);
       prelude = '';
     }
+    if (!inArray || arrayEnded || !text.length) return;
 
-    if (!inArray || arrayEnded) return;
-    for (let i = 0; i < text.length; i += 1) {
-      const char = text[i];
+    let i = 0;
+    let segmentStart = objectDepth > 0 ? 0 : -1;
+    while (i < text.length) {
       if (objectDepth === 0) {
-        if (/\s|,/.test(char)) continue;
+        while (i < text.length) {
+          const code = text.charCodeAt(i);
+          if (code === 32 || code === 9 || code === 10 || code === 13 || code === 44) i += 1;
+          else break;
+        }
+        if (i >= text.length) break;
+        const char = text[i];
         if (char === ']') {
           arrayEnded = true;
           inArray = false;
@@ -176,34 +184,84 @@ export async function parseJsonArrayField(stream, fieldName, onRecord) {
           malformed += 1;
           throw new Error(`Expected an object in JSON ${fieldName} array, got ${JSON.stringify(char)}`);
         }
-        record = '{';
         objectDepth = 1;
         inString = false;
-        escaped = false;
-        continue;
+        stringBackslashParity = 0;
+        segmentStart = i;
+        i += 1;
       }
 
-      record += char;
-      if (inString) {
-        if (escaped) escaped = false;
-        else if (char === '\\') escaped = true;
-        else if (char === '"') inString = false;
-        continue;
-      }
-      if (char === '"') inString = true;
-      else if (char === '{') objectDepth += 1;
-      else if (char === '}') {
-        objectDepth -= 1;
-        if (objectDepth === 0) {
-          try {
-            await onRecord(JSON.parse(record), records + 1);
-            records += 1;
-          } catch (error) {
-            malformed += 1;
-            throw error;
+      let closed = false;
+      let endPos = text.length;
+      while (i < text.length) {
+        if (inString) {
+          const quote = text.indexOf('"', i);
+          if (quote < 0) {
+            let run = 0;
+            let cursor = text.length - 1;
+            while (cursor >= i && text.charCodeAt(cursor) === 92) {
+              run += 1;
+              cursor -= 1;
+            }
+            if (run === text.length - i) stringBackslashParity = (stringBackslashParity + (run % 2)) % 2;
+            else stringBackslashParity = run % 2;
+            i = text.length;
+            break;
           }
-          record = '';
+          let run = 0;
+          let cursor = quote - 1;
+          while (cursor >= i && text.charCodeAt(cursor) === 92) {
+            run += 1;
+            cursor -= 1;
+          }
+          const totalParity = cursor < i ? (run + stringBackslashParity) % 2 : run % 2;
+          stringBackslashParity = 0;
+          i = quote + 1;
+          if (totalParity === 0) inString = false;
+        } else {
+          structuralPattern.lastIndex = i;
+          const match = structuralPattern.exec(text);
+          if (!match) {
+            i = text.length;
+            break;
+          }
+          const pos = match.index;
+          const char = match[0];
+          i = pos + 1;
+          if (char === '"') {
+            inString = true;
+            stringBackslashParity = 0;
+          } else if (char === '{') {
+            objectDepth += 1;
+          } else {
+            objectDepth -= 1;
+            if (objectDepth === 0) {
+              closed = true;
+              endPos = i;
+              break;
+            }
+          }
         }
+      }
+
+      if (!closed) {
+        if (objectDepth > 0) {
+          recordParts.push(text.slice(segmentStart));
+          segmentStart = -1;
+        }
+        break;
+      }
+
+      recordParts.push(text.slice(segmentStart, endPos));
+      const record = recordParts.join('');
+      recordParts = [];
+      segmentStart = -1;
+      try {
+        await onRecord(JSON.parse(record), records + 1);
+        records += 1;
+      } catch (error) {
+        malformed += 1;
+        throw error;
       }
     }
   };
@@ -250,7 +308,7 @@ export function parseXlsxWorksheet(xml, sharedStrings = []) {
       else if (raw !== undefined) value = xmlDecode(raw);
       row[column] = value;
     }
-    rows.push(row.map((value) => value ?? ''));
+    rows.push(Array.from(row, (value) => value ?? ''));
   }
   return rows;
 }
