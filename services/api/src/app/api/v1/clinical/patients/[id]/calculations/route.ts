@@ -37,6 +37,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
 
     const result = computeCalculator(input.calculatorId, input.inputs);
+    // Link the stored calculation to the exact registry version when the
+    // versioned calculator catalog has been seeded. Absence of a registry row
+    // must not break existing calculator use, so the link stays nullable.
+    const registryVersion = await prisma.clinicalCalculatorVersion.findFirst({
+      where: { calculator: { code: result.calculatorId }, version: result.version },
+      select: { id: true, reviewStatus: true },
+    });
     const saved = await prisma.clinicalCalculation.create({
       data: {
         patientProfileId: id,
@@ -46,6 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         encounterId: input.encounterId,
         calculatorId: result.calculatorId,
         calculatorVersion: result.version,
+        knowledgeVersionId: registryVersion?.id ?? null,
         title: result.title.ar,
         category: result.category,
         inputs: jsonValue(result.inputs),
@@ -56,6 +64,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         id: true,
         calculatorId: true,
         calculatorVersion: true,
+        knowledgeVersionId: true,
         title: true,
         category: true,
         inputs: true,
@@ -76,6 +85,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       metadata: {
         calculatorId: result.calculatorId,
         calculatorVersion: result.version,
+        knowledgeVersionId: registryVersion?.id ?? null,
+        knowledgeReviewStatus: registryVersion?.reviewStatus ?? null,
         category: result.category,
         severity: result.output.severity,
         encounterId: input.encounterId ?? null,

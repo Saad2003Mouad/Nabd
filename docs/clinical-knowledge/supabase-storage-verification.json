@@ -1,0 +1,287 @@
+{
+  "generatedAt": "2026-12-20T21:44:42.453Z",
+  "probe": {
+    "bucket": "patient-documents",
+    "sizeBytes": 70,
+    "containsPatientData": false
+  },
+  "provider": "disabled",
+  "baseHost": "mgctfwlqotuwyhmjvzvs.supabase.co",
+  "liveApiConfigured": false,
+  "checks": [
+    {
+      "name": "configuration.provider",
+      "ok": false,
+      "detail": {
+        "provider": "disabled"
+      }
+    },
+    {
+      "name": "configuration.serverCredentials",
+      "ok": false,
+      "detail": {
+        "hasUrl": true,
+        "hasSecretKey": false,
+        "publishableKeyPresent": true
+      }
+    },
+    {
+      "name": "configuration.urlShape",
+      "ok": true,
+      "detail": {
+        "protocol": "https:",
+        "host": "mgctfwlqotuwyhmjvzvs.supabase.co"
+      }
+    },
+    {
+      "name": "buckets.catalogInventory",
+      "ok": true,
+      "detail": {
+        "count": 5
+      }
+    },
+    {
+      "name": "buckets.patient-documents",
+      "ok": true,
+      "detail": {
+        "exists": true,
+        "public": false,
+        "expectedPublic": false,
+        "fileSizeLimit": 10485760,
+        "expectedMaxBytes": 10485760,
+        "allowedMimeTypes": [
+          "application/pdf"
+        ]
+      }
+    },
+    {
+      "name": "buckets.lab-reports",
+      "ok": true,
+      "detail": {
+        "exists": true,
+        "public": false,
+        "expectedPublic": false,
+        "fileSizeLimit": 15728640,
+        "expectedMaxBytes": 15728640,
+        "allowedMimeTypes": [
+          "application/pdf"
+        ]
+      }
+    },
+    {
+      "name": "buckets.doctor-verification",
+      "ok": true,
+      "detail": {
+        "exists": true,
+        "public": false,
+        "expectedPublic": false,
+        "fileSizeLimit": 10485760,
+        "expectedMaxBytes": 10485760,
+        "allowedMimeTypes": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ]
+      }
+    },
+    {
+      "name": "buckets.organization-documents",
+      "ok": true,
+      "detail": {
+        "exists": true,
+        "public": false,
+        "expectedPublic": false,
+        "fileSizeLimit": 10485760,
+        "expectedMaxBytes": 10485760,
+        "allowedMimeTypes": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ]
+      }
+    },
+    {
+      "name": "buckets.public-media",
+      "ok": true,
+      "detail": {
+        "exists": true,
+        "public": true,
+        "expectedPublic": true,
+        "fileSizeLimit": 5242880,
+        "expectedMaxBytes": 5242880,
+        "allowedMimeTypes": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      }
+    },
+    {
+      "name": "buckets.public-media.rasterOnly",
+      "ok": true,
+      "detail": {
+        "allowedMimeTypes": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      }
+    },
+    {
+      "name": "rls.objectsEnabled",
+      "ok": true,
+      "detail": {
+        "enabled": true,
+        "forceRowSecurity": false
+      }
+    },
+    {
+      "name": "rls.noBroadAnonPolicies",
+      "ok": true,
+      "detail": {
+        "policyCount": 0,
+        "policies": []
+      }
+    },
+    {
+      "name": "fileObject.modelWriteRolledBack",
+      "ok": true,
+      "detail": {
+        "rolledBack": true,
+        "countBefore": 0,
+        "countAfter": 0
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "name": "buckets.apiList",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "object.upload",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "object.headInfo",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "object.download",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "object.signedUrlDownload",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "access.privateBucketPublicUrlDenied",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "access.publishableKeyDownloadDenied",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "access.publishableKeySignDenied",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "access.publishableKeyUploadDenied",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "access.allowlistRejectsUnknownBucket",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "access.keyRejectsTraversal",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    },
+    {
+      "name": "object.delete",
+      "reason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+    }
+  ],
+  "buckets": [
+    {
+      "name": "doctor-verification",
+      "public": false,
+      "fileSizeLimit": 10485760,
+      "allowedMimeTypes": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+      ]
+    },
+    {
+      "name": "lab-reports",
+      "public": false,
+      "fileSizeLimit": 15728640,
+      "allowedMimeTypes": [
+        "application/pdf"
+      ]
+    },
+    {
+      "name": "organization-documents",
+      "public": false,
+      "fileSizeLimit": 10485760,
+      "allowedMimeTypes": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+      ]
+    },
+    {
+      "name": "patient-documents",
+      "public": false,
+      "fileSizeLimit": 10485760,
+      "allowedMimeTypes": [
+        "application/pdf"
+      ]
+    },
+    {
+      "name": "public-media",
+      "public": true,
+      "fileSizeLimit": 5242880,
+      "allowedMimeTypes": [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ]
+    }
+  ],
+  "rls": {
+    "objectsRlsEnabled": true,
+    "forceRowSecurity": false,
+    "policyCount": 0,
+    "policies": []
+  },
+  "liveVerificationBlockedReason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active.",
+  "ok": false,
+  "liveRoundTripVerified": false,
+  "summary": {
+    "total": 13,
+    "passed": 11,
+    "failed": 2,
+    "skipped": 12,
+    "failedChecks": [
+      "configuration.provider",
+      "configuration.serverCredentials"
+    ],
+    "skippedChecks": [
+      "buckets.apiList",
+      "object.upload",
+      "object.headInfo",
+      "object.download",
+      "object.signedUrlDownload",
+      "access.privateBucketPublicUrlDenied",
+      "access.publishableKeyDownloadDenied",
+      "access.publishableKeySignDenied",
+      "access.publishableKeyUploadDenied",
+      "access.allowlistRejectsUnknownBucket",
+      "access.keyRejectsTraversal",
+      "object.delete"
+    ]
+  }
+}

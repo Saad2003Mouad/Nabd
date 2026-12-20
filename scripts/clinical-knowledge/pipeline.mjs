@@ -130,44 +130,99 @@ export async function ensureClinicalUnits(prisma) {
   return new Map(units.map((unit) => [unit.code, unit.id]));
 }
 
-export function parseStrength(raw) {
-  const text = String(raw ?? '')
+export function parseNumericToken(value) {
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  const lastComma = text.lastIndexOf(',');
+  const lastDot = text.lastIndexOf('.');
+  let normalized;
+  if (lastComma >= 0 && lastDot >= 0) {
+    // Whichever separator appears last is the decimal separator.
+    if (lastComma > lastDot) {
+      normalized = text.replaceAll('.', '').replace(',', '.');
+    } else {
+      normalized = text.replaceAll(',', '');
+    }
+  } else if (lastComma >= 0) {
+    const commaCount = (text.match(/,/g) ?? []).length;
+    const digitsAfter = text.length - lastComma - 1;
+    if (commaCount > 1) {
+      normalized = text.replaceAll(',', '');
+    } else if (digitsAfter === 3 && /^[1-9]\d{0,2},[0-9]{3}$/.test(text)) {
+      // 1,000 is a thousands separator; 1,5 / 0,5 / 12,50 are decimal commas.
+      normalized = text.replace(',', '');
+    } else if (digitsAfter >= 1 && digitsAfter <= 2 && /^\d+,\d{1,2}$/.test(text)) {
+      normalized = text.replace(',', '.');
+    } else {
+      return null;
+    }
+  } else if (lastDot >= 0) {
+    const dotCount = (text.match(/\./g) ?? []).length;
+    normalized = dotCount > 1 ? text.replaceAll('.', '') : text;
+  } else {
+    normalized = text;
+  }
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(normalized)) return null;
+  const number = Number(normalized);
+  return Number.isFinite(number) ? number : null;
+}
+
+export function classifyStrength(text, parsed) {
+  const lower = String(text ?? '').toLowerCase();
+  if (/total|package|bottle|vial|container|carton/.test(lower) && !/per\s+(?:dose|actuation|unit|ml|l)\b/.test(lower)) {
+    return 'TOTAL_PRODUCT_QUANTITY';
+  }
+  if (/\bper\s+dose\b|\beach\s+(?:dose|actuation|unit)\b|\/\s*dose\b|\/\s*actuation\b/.test(lower)) return 'DOSE';
+  if (parsed?.basisUnitCode) return 'CONCENTRATION';
+  return parsed?.strengthValue !== null && parsed?.strengthValue !== undefined ? 'STRENGTH' : 'UNKNOWN';
+}
+
+export function parseStrengthResult(raw) {
+  const rawText = String(raw ?? '');
+  const text = rawText
     .normalize('NFKC')
     .replace(/[\u00a0\u2007\u202f]/g, ' ')
     .replace(/µ/g, 'u')
     .trim();
-  if (!text) return null;
-  const match = text.match(/^([0-9][0-9,.]*)\s*([A-Za-z%]+)(?:\s*\/\s*([0-9][0-9,.]*)?\s*([A-Za-z%]+)?)?$/);
-  if (!match) return null;
-  const toNumber = (value) => {
-    if (!value) return null;
-    const compact = value.replace(/,/g, '');
-    const number = Number(compact);
-    return Number.isFinite(number) ? number : null;
-  };
-  const strengthValue = toNumber(match[1]);
+  if (!text) return { ok: false, raw: rawText, reason: 'EMPTY' };
+  const match = text.match(/^([0-9][0-9,.]*)\s*([A-Za-z%]+)(?:\s*\/\s*([0-9][0-9,.]*)?\s*([A-Za-z%]+)?)?(?:\s+(.*))?$/);
+  if (!match) return { ok: false, raw: rawText, reason: 'UNRECOGNIZED_FORMAT' };
+  const strengthValue = parseNumericToken(match[1]);
+  if (strengthValue === null) return { ok: false, raw: rawText, reason: 'INVALID_NUMBER' };
   const unitKey = String(match[2] ?? '').toLowerCase();
   const strengthUnitCode = UNIT_ALIASES.get(unitKey);
-  if (strengthValue === null || !strengthUnitCode) return null;
+  if (!strengthUnitCode) return { ok: false, raw: rawText, reason: 'UNKNOWN_UNIT' };
   let basisValue = null;
   let basisUnitCode = null;
   if (match[3] || match[4]) {
-    const denominator = toNumber(match[3]);
+    const denominator = parseNumericToken(match[3]);
     const denominatorUnit = match[4] ? UNIT_ALIASES.get(String(match[4]).toLowerCase()) : null;
-    if (match[4] && !denominatorUnit) return null;
+    if (match[3] && denominator === null) return { ok: false, raw: rawText, reason: 'INVALID_BASIS_NUMBER' };
+    if (match[4] && !denominatorUnit) return { ok: false, raw: rawText, reason: 'UNKNOWN_BASIS_UNIT' };
     if (denominator !== null && denominator !== 1) basisValue = denominator;
     if (denominatorUnit) {
       basisUnitCode = denominatorUnit;
       if (basisValue === null) basisValue = 1;
     }
   }
-  return {
-    raw: text,
+  const suffix = String(match[5] ?? '').trim();
+  const parsed = {
+    raw: rawText.trim(),
+    normalizedText: text,
     strengthValue,
     strengthUnitCode,
     basisValue,
     basisUnitCode,
+    strengthKind: 'UNKNOWN',
+    suffix: suffix || null,
   };
+  parsed.strengthKind = classifyStrength(text, parsed);
+  return { ok: true, raw: rawText, parsed };
+}
+
+export function parseStrength(raw) {
+  const result = parseStrengthResult(raw);
+  return result.ok ? result.parsed : null;
 }
 
 const ROUTE_ALIASES = new Map([
@@ -215,20 +270,47 @@ const ROUTE_LABELS = new Map([
   ['COMPOUNDING', 'Compounding'],
 ]);
 
+function matchRoutePiece(piece) {
+  if (ROUTE_ALIASES.has(piece)) return ROUTE_ALIASES.get(piece);
+  for (const [alias, code] of ROUTE_ALIASES) {
+    if (piece.includes(alias)) return code;
+  }
+  return null;
+}
+
 export function normalizeRoute(raw) {
   const text = String(raw ?? '').trim().toUpperCase();
   if (!text) return null;
   const pieces = text.split(/[|,/;]+/).map((part) => part.trim()).filter(Boolean);
   for (const piece of pieces) {
-    if (ROUTE_ALIASES.has(piece)) return ROUTE_ALIASES.get(piece);
-    for (const [alias, code] of ROUTE_ALIASES) {
-      if (piece.includes(alias)) return code;
-    }
+    const code = matchRoutePiece(piece);
+    if (code) return code;
   }
   for (const [alias, code] of ROUTE_ALIASES) {
     if (text.includes(alias)) return code;
   }
   return null;
+}
+
+// Returns every explicitly stated route in source order without inventing
+// routes for unknown values. Existing normalizeRoute() keeps its first-match
+// contract for backward compatibility.
+export function normalizeRoutes(raw) {
+  const inputs = Array.isArray(raw) ? raw : [raw];
+  const routes = [];
+  const seen = new Set();
+  for (const input of inputs) {
+    const text = String(input ?? '').trim().toUpperCase();
+    if (!text) continue;
+    const pieces = text.split(/[|,/;]+/).map((part) => part.trim()).filter(Boolean);
+    for (const piece of pieces) {
+      const code = matchRoutePiece(piece);
+      if (!code || seen.has(code)) continue;
+      seen.add(code);
+      routes.push({ code, raw: piece });
+    }
+  }
+  return routes;
 }
 
 export function routeDisplayName(code) {
@@ -300,8 +382,7 @@ export async function ensureSourceMetadata(prisma, definition, inputChecksum) {
       releaseDate: definition.releaseDate ?? null,
       sourceUrl: definition.sourceUrl ?? null,
       checksum: inputChecksum,
-      status: 'IMPORTED',
-      notes: `Imported by ${IMPORTER_VERSION}; clinical content remains unapproved.`,
+      notes: `Latest import prepared by ${IMPORTER_VERSION}; clinical content remains unapproved and batch status is tracked separately.`,
     },
     create: {
       id: deterministicId('ver', `${definition.key}:${definition.version}`),
@@ -334,19 +415,40 @@ function mergeSummary(base, patch) {
   return next;
 }
 
+function versionStatusForBatch(status) {
+  return status === 'COMPLETED' || status === 'COMPLETED_WITH_ERRORS' ? 'IMPORTED' : 'AVAILABLE';
+}
+
+async function syncVersionImportState(prisma, sourceVersionId, data) {
+  if (!sourceVersionId) return;
+  try {
+    await prisma.medicalSourceVersion.update({
+      where: { id: sourceVersionId },
+      data,
+    });
+  } catch {
+    // Version mirroring is best-effort for mocked test clients without the model.
+  }
+}
+
 export async function getOrCreateBatch(prisma, { sourceKey, sourceVersionId, inputChecksum, options = {}, resume = false, retry = false }) {
   const idempotencyKey = `${sourceKey}:${inputChecksum}:${IMPORTER_VERSION}`;
   const existing = await prisma.clinicalImportBatch.findUnique({ where: { idempotencyKey } });
   if (existing) {
-    if (existing.status === 'COMPLETED' || existing.status === 'COMPLETED_WITH_ERRORS') {
+    if (existing.status === 'COMPLETED' && !retry) {
       return { batch: existing, existing: true, completed: true };
     }
     if (!resume && !retry) {
-      throw new Error(`An incomplete import batch already exists (${existing.id}, status ${existing.status}). Re-run with --resume or --retry.`);
+      const hint = existing.status === 'COMPLETED_WITH_ERRORS'
+        ? 'completed with errors; fix the recorded errors and re-run with --retry to reprocess (or --resume to continue from checkpoints)'
+        : `incomplete import batch already exists (${existing.id}, status ${existing.status}); re-run with --resume or --retry`;
+      throw new Error(`An ${hint}.`);
     }
+    const attempt = new Date().toISOString();
     let summary = mergeSummary(existing.summary, {
-      resumedAt: new Date().toISOString(),
+      ...(resume && !retry ? { resumedAt: attempt } : { retriedAt: attempt }),
       options,
+      retryCount: Number(existing.summary?.retryCount ?? 0) + (retry ? 1 : 0),
     });
     if (summary.failure) {
       summary = mergeSummary(summary, {
@@ -354,9 +456,28 @@ export async function getOrCreateBatch(prisma, { sourceKey, sourceVersionId, inp
         failure: null,
       });
     }
+    if (retry) {
+      // Retry after fixes must reprocess from the beginning; resume preserves checkpoints.
+      summary.checkpoints = {};
+      summary.donePartitions = {};
+      summary.partitions = {};
+    }
     const batch = await prisma.clinicalImportBatch.update({
       where: { id: existing.id },
-      data: { status: 'RUNNING', startedAt: existing.startedAt ?? new Date(), completedAt: null, summary },
+      data: {
+        status: 'RUNNING',
+        startedAt: existing.startedAt ?? new Date(),
+        completedAt: null,
+        summary,
+        ...(retry
+          ? { recordsRead: 0, recordsCreated: 0, recordsUpdated: 0, recordsSkipped: 0, recordsFailed: 0 }
+          : {}),
+      },
+    });
+    await syncVersionImportState(prisma, existing.sourceVersionId, {
+      lastImportBatchId: existing.id,
+      lastImportStatus: 'RUNNING',
+      lastImportFinishedAt: null,
     });
     return { batch, existing: true, completed: false };
   }
@@ -369,11 +490,13 @@ export async function getOrCreateBatch(prisma, { sourceKey, sourceVersionId, inp
     parsed: {},
     stats: {},
     notes: [],
+    retryCount: 0,
     startedAt: new Date().toISOString(),
   };
+  const batchId = deterministicId('batch', idempotencyKey);
   const batch = await prisma.clinicalImportBatch.create({
     data: {
-      id: deterministicId('batch', idempotencyKey),
+      id: batchId,
       sourceVersionId,
       idempotencyKey,
       importerVersion: IMPORTER_VERSION,
@@ -382,6 +505,11 @@ export async function getOrCreateBatch(prisma, { sourceKey, sourceVersionId, inp
       startedAt: new Date(),
       summary,
     },
+  });
+  await syncVersionImportState(prisma, sourceVersionId, {
+    lastImportBatchId: batchId,
+    lastImportStatus: 'RUNNING',
+    lastImportFinishedAt: null,
   });
   return { batch, existing: false, completed: false };
 }
@@ -497,32 +625,59 @@ export async function recordImportError(tx, batchId, { severity = 'ERROR', entit
 }
 
 export async function finishBatch(prisma, batch, { status = 'COMPLETED', summaryPatch = {}, recordsFailed = 0 } = {}) {
-  const current = await prisma.clinicalImportBatch.findUnique({ where: { id: batch.id }, select: { summary: true } });
-  const summary = mergeSummary(current?.summary, { ...summaryPatch, finishedAt: new Date().toISOString() });
-  return prisma.clinicalImportBatch.update({
+  const current = await prisma.clinicalImportBatch.findUnique({
+    where: { id: batch.id },
+    select: { summary: true, sourceVersionId: true },
+  });
+  const finishedAt = new Date();
+  const summary = mergeSummary(current?.summary, {
+    ...summaryPatch,
+    finishedAt: finishedAt.toISOString(),
+    latestStatus: status,
+  });
+  const updated = await prisma.clinicalImportBatch.update({
     where: { id: batch.id },
     data: {
       status,
-      completedAt: new Date(),
+      completedAt: finishedAt,
       recordsFailed: recordsFailed ? { increment: recordsFailed } : undefined,
       summary,
     },
   });
+  await syncVersionImportState(prisma, current?.sourceVersionId ?? batch.sourceVersionId, {
+    lastImportBatchId: batch.id,
+    lastImportStatus: status,
+    lastImportFinishedAt: finishedAt,
+    status: versionStatusForBatch(status),
+  });
+  return updated;
 }
 
 export async function failBatch(prisma, batch, error) {
-  const current = await prisma.clinicalImportBatch.findUnique({ where: { id: batch.id }, select: { summary: true } });
+  const current = await prisma.clinicalImportBatch.findUnique({
+    where: { id: batch.id },
+    select: { summary: true, sourceVersionId: true },
+  });
+  const failedAt = new Date();
   const summary = mergeSummary(current?.summary, {
     failure: {
       message: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack?.slice(0, 4000) : null,
-      failedAt: new Date().toISOString(),
+      failedAt: failedAt.toISOString(),
     },
+    latestStatus: 'FAILED',
   });
-  return prisma.clinicalImportBatch.update({
+  const updated = await prisma.clinicalImportBatch.update({
     where: { id: batch.id },
-    data: { status: 'FAILED', completedAt: new Date(), summary },
+    data: { status: 'FAILED', completedAt: failedAt, summary },
   });
+  await syncVersionImportState(prisma, current?.sourceVersionId ?? batch.sourceVersionId, {
+    lastImportBatchId: batch.id,
+    lastImportStatus: 'FAILED',
+    lastImportFinishedAt: failedAt,
+    status: versionStatusForBatch('FAILED'),
+  });
+  return updated;
 }
 
 export async function fileStatSafe(file) {

@@ -441,6 +441,17 @@ enum DrugSafetyRuleType {
   OTHER
 }
 
+// Additive provenance enum: not every strength string represents a plain active
+// ingredient strength; concentrations, per-dose amounts and total product
+// quantities are recorded distinctly while preserving the raw source text.
+enum DrugStrengthKind {
+  STRENGTH
+  CONCENTRATION
+  DOSE
+  TOTAL_PRODUCT_QUANTITY
+  UNKNOWN
+}
+
 enum DosePatientGroup {
   ADULT
   PEDIATRIC
@@ -2120,6 +2131,8 @@ model MedicalSourceLicense {
   notes                  String?
   verifiedAt             DateTime?
   verifiedById           String?
+  operationalUseAllowed  Boolean           @default(false)
+  restrictionReason      String?
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
 
@@ -2131,6 +2144,7 @@ model MedicalSourceLicense {
 
   @@unique([sourceId, identifier])
   @@index([commercialUse, redistribution])
+  @@index([operationalUseAllowed])
 }
 
 model MedicalSourceVersion {
@@ -2144,6 +2158,9 @@ model MedicalSourceVersion {
   checksum      String?
   status        SourceVersionStatus @default(AVAILABLE)
   notes         String?
+  lastImportBatchId String?
+  lastImportStatus  ClinicalImportStatus?
+  lastImportFinishedAt DateTime?
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 
@@ -2204,6 +2221,7 @@ model ClinicalEvidenceRecord {
   summary         String?
   checksum        String?
   reviewStatus    KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt      DateTime?
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
@@ -2249,13 +2267,17 @@ model ClinicalReviewHistory {
   reviewerId   String
   reviewedAt   DateTime               @default(now())
   comment      String?
+  reason       String?
   previousState Json?
   nextState    Json?
+  previousHash String?
+  entryHash    String?
 
   reviewer User @relation("ClinicalKnowledgeReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
 
   @@index([entityType, entityId, reviewedAt])
   @@index([reviewerId, reviewedAt])
+  @@index([entityType, entityId, entryHash])
 }
 
 model ClinicalSourceDocument {
@@ -2297,6 +2319,11 @@ model ClinicalSourceRecord {
   sourceUrl       String?
   recordChecksum  String?
   metadata        Json?
+  processingStatus String?
+  ocrNeeded       Boolean                @default(false)
+  extractionReason String?
+  priority        Int                    @default(100)
+  processedAt     DateTime?
   reviewStatus    KnowledgeReviewStatus  @default(IMPORTED)
   importedAt      DateTime               @default(now())
   createdAt       DateTime               @default(now())
@@ -2308,6 +2335,7 @@ model ClinicalSourceRecord {
   @@unique([sourceDocumentId, externalId])
   @@index([recordType, reviewStatus])
   @@index([sourceLocator])
+  @@index([processingStatus, priority])
 }
 
 model ClinicalSourceDocumentSection {
@@ -2318,9 +2346,13 @@ model ClinicalSourceDocumentSection {
   content        String   @db.Text
   language       String?
   pageNumber     Int?
+  paragraphIndex Int?
   sourceLocator  String?
   sectionOrder   Int      @default(0)
   checksum       String?
+  rtl            Boolean  @default(false)
+  isRawFallback  Boolean  @default(false)
+  extractionReason String?
   createdAt      DateTime @default(now())
 
   sourceRecord ClinicalSourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
@@ -2352,9 +2384,37 @@ model ClinicalImportBatch {
   createdBy     User?                @relation("ClinicalImportCreator", fields: [createdById], references: [id], onDelete: SetNull)
   errors        ClinicalImportError[]
   stagedRecords ClinicalImportStagedRecord[]
+  crosswalkCandidates ClinicalCrosswalkCandidate[]
 
   @@index([sourceVersionId, status, queuedAt])
   @@index([createdById, queuedAt])
+}
+
+// Cross-source, many-to-many identifier/product/ingredient candidates are kept
+// separately from canonical rows. Nothing here auto-links or auto-approves; a
+// qualified reviewer resolves ambiguous candidates by hand.
+model ClinicalCrosswalkCandidate {
+  id                  String   @id @default(cuid())
+  batchId             String?
+  entityType          String
+  entityId            String?
+  sourceSystem        String
+  sourceNativeId      String
+  targetSystem        String?
+  targetId            String?
+  matchClassification String
+  confidence          Decimal? @db.Decimal(5, 4)
+  reason              String?
+  candidates          Json?
+  evidenceSource      String?
+  createdAt           DateTime @default(now())
+
+  batch ClinicalImportBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([sourceSystem, sourceNativeId])
+  @@index([matchClassification])
+  @@index([batchId])
 }
 
 // Unresolved or ambiguous records remain inspectable for repeatable/manual mapping.
@@ -2368,6 +2428,12 @@ model ClinicalImportStagedRecord {
   recordChecksum   String?
   normalizedData   Json?
   status           ClinicalStagingStatus @default(STAGED)
+  matchClassification String?
+  matchConfidence  Decimal?              @db.Decimal(5, 4)
+  candidateIds     Json?
+  reason           String?
+  sourceNativeId   String?
+  evidenceSource   String?
   errorCode        String?
   errorMessage     String?
   attempts         Int                   @default(0)
@@ -2406,6 +2472,7 @@ model ActiveIngredient {
   ingredientType   IngredientType         @default(ACTIVE)
   description      String?
   reviewStatus     KnowledgeReviewStatus  @default(IMPORTED)
+  reviewedAt       DateTime?
   createdAt        DateTime               @default(now())
   updatedAt        DateTime               @updatedAt
 
@@ -2455,18 +2522,21 @@ model DrugManufacturer {
 }
 
 model DrugBrand {
-  id             String   @id @default(cuid())
+  id             String                @id @default(cuid())
   name           String
-  normalizedName String   @unique
+  normalizedName String                @unique
   manufacturerId String?
   countryCode    String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  reviewStatus   KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt     DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
 
   manufacturer DrugManufacturer? @relation(fields: [manufacturerId], references: [id], onDelete: SetNull)
   products     DrugProduct[]
 
   @@index([name, countryCode])
+  @@index([reviewStatus, normalizedName])
 }
 
 model DrugDosageForm {
@@ -2488,6 +2558,7 @@ model DrugRoute {
 
   products DrugProduct[]
   doseGuidelines DoseGuideline[]
+  productRoutes DrugProductRoute[]
 }
 
 model DrugProduct {
@@ -2502,6 +2573,7 @@ model DrugProduct {
   packageDescription String?
   countryCode       String?
   reviewStatus      KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt        DateTime?
   createdAt         DateTime              @default(now())
   updatedAt         DateTime              @updatedAt
 
@@ -2510,6 +2582,7 @@ model DrugProduct {
   manufacturer    DrugManufacturer?     @relation(fields: [manufacturerId], references: [id], onDelete: SetNull)
   brand           DrugBrand?            @relation(fields: [brandId], references: [id], onDelete: SetNull)
   ingredients     DrugProductIngredient[]
+  routes          DrugProductRoute[]
   classifications DrugProductClassification[]
   localMarkets    LocalMarketProduct[]
   safetyRules     DrugSafetyRule[]
@@ -2520,6 +2593,24 @@ model DrugProduct {
   @@index([manufacturerId, brandId])
 }
 
+// Multi-route products keep every explicitly mapped route; routeId remains the
+// primary route for backward compatibility. Raw route text is preserved.
+model DrugProductRoute {
+  id        String   @id @default(cuid())
+  productId String
+  routeId   String
+  rawRoute  String?
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  product DrugProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  route   DrugRoute   @relation(fields: [routeId], references: [id], onDelete: Restrict)
+
+  @@unique([productId, routeId])
+  @@index([routeId])
+  @@index([productId, isPrimary])
+}
+
 model DrugProductIngredient {
   id            String   @id @default(cuid())
   productId     String
@@ -2528,6 +2619,9 @@ model DrugProductIngredient {
   strengthUnitId String?
   basisValue    Decimal? @db.Decimal(14, 6)
   basisUnitId   String?
+  strengthRaw   String?
+  strengthKind  DrugStrengthKind @default(UNKNOWN)
+  strengthParseReason String?
   createdAt     DateTime @default(now())
 
   product      DrugProduct      @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -3208,7 +3302,12 @@ model GuidelineRecommendation {
   evidenceGrade      String?
   population         Json?
   exceptions         String?
+  sourceRecordId     String?
+  sourceLocator      String?
+  sourcePageNumber   Int?
+  extractionMethod   String?
   reviewStatus       KnowledgeReviewStatus         @default(IMPORTED)
+  reviewedAt         DateTime?
   displayOrder       Int                           @default(0)
   createdAt          DateTime                      @default(now())
   updatedAt          DateTime                      @updatedAt
@@ -3218,6 +3317,7 @@ model GuidelineRecommendation {
 
   @@unique([guidelineVersionId, code])
   @@index([guidelineVersionId, reviewStatus, displayOrder])
+  @@index([sourceRecordId])
 }
 
 model GuidelineRecommendationEvidence {

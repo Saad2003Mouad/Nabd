@@ -1,6 +1,7 @@
 import { prisma } from '@nabd/db';
 import { requireSession } from '@nabd/auth';
 import { buildClinicalIntelligence } from '@nabd/core';
+import { loadApprovedMedicationKnowledge } from '@nabd/core';
 import { fail, handleError, ok } from '@/lib/http';
 import { requireDoctorPatientAccess } from '@/lib/clinical';
 
@@ -13,6 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (!organizationId) return fail(400, 'MISSING_ORGANIZATION', 'organizationId مطلوب');
 
     const { practice, chart } = await requireDoctorPatientAccess(user, id, organizationId);
+    const knowledge = await loadApprovedMedicationKnowledge(prisma);
     const intelligence = buildClinicalIntelligence({
       patient: {
         id: practice.patientProfile.id,
@@ -29,6 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         labs: chart.labs,
         encounters: chart.encounters,
       },
+      knowledge,
     });
 
     const calculations = await prisma.clinicalCalculation.findMany({

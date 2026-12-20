@@ -9,6 +9,7 @@ import { importDdinter } from './import-ddinter.mjs';
 import { importWhoAtc } from './import-who-atc.mjs';
 import { importPdfSource } from './import-pdfs.mjs';
 import { generateReports } from './report.mjs';
+import { clinicalPrismaOptions } from './db-connection.mjs';
 import {
   PDF_DEFINITIONS,
   SOURCE_DEFINITIONS,
@@ -198,7 +199,7 @@ export async function runCli(argv = process.argv.slice(2), { logger = console.lo
     return { help: true };
   }
   if (options.command === 'report') {
-    const prisma = injectedPrisma ?? new PrismaClient({ log: ['warn', 'error'] });
+    const prisma = injectedPrisma ?? new PrismaClient(clinicalPrismaOptions());
     const ownsPrisma = !injectedPrisma;
     try {
       const result = await generateReports(prisma, { logger });
@@ -210,7 +211,7 @@ export async function runCli(argv = process.argv.slice(2), { logger = console.lo
   if (options.command !== 'import') throw new Error(`Unknown command "${options.command}"\n${USAGE}`);
 
   if (options.reportOnly) {
-    const prisma = injectedPrisma ?? new PrismaClient({ log: ['warn', 'error'] });
+    const prisma = injectedPrisma ?? new PrismaClient(clinicalPrismaOptions());
     const ownsPrisma = !injectedPrisma;
     try {
       const result = await generateReports(prisma, { logger });
@@ -230,7 +231,7 @@ export async function runCli(argv = process.argv.slice(2), { logger = console.lo
     return plan;
   }
 
-  const prisma = injectedPrisma ?? new PrismaClient({ log: ['warn', 'error'] });
+  const prisma = injectedPrisma ?? new PrismaClient(clinicalPrismaOptions());
   const ownsPrisma = !injectedPrisma;
   const results = [];
   try {

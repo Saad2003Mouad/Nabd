@@ -6,15 +6,23 @@ NABD keeps authentication, authorization, consent, and file metadata in the exis
 
 Create these buckets in the existing Supabase project before enabling the provider. The API has a fixed allowlist and does not accept bucket names from clients.
 
-| Bucket | Visibility | API size cap | Allowed content |
+| Bucket | Visibility | Storage limit (verified live) | Verified MIME allowlist |
 | --- | --- | ---: | --- |
-| `patient-documents` | Private | 10 MiB storage policy; 3,500,000 bytes API default | PDF, JPEG, PNG, WebP, plain text, CSV, Markdown, JSON, XML, DOC, DOCX |
-| `lab-reports` | Private | 15 MiB storage policy; 3,500,000 bytes API default | Same clinical-document types |
-| `doctor-verification` | Private | 10 MiB storage policy; 3,500,000 bytes API default | PDF, JPEG, PNG, WebP, plain text, DOC, DOCX |
-| `organization-documents` | Private | 10 MiB storage policy; 3,500,000 bytes API default | PDF, JPEG, PNG, WebP, plain text, DOC, DOCX |
-| `public-media` | Public | 5 MiB storage policy; 3,500,000 bytes API default | JPEG, PNG, WebP only |
+| `patient-documents` | Private | 10 MiB (API default 3,500,000 bytes) | `application/pdf` |
+| `lab-reports` | Private | 15 MiB (API default 3,500,000 bytes) | `application/pdf` |
+| `doctor-verification` | Private | 10 MiB (API default 3,500,000 bytes) | `application/pdf`, `image/jpeg`, `image/png` |
+| `organization-documents` | Private | 10 MiB (API default 3,500,000 bytes) | `application/pdf`, `image/jpeg`, `image/png` |
+| `public-media` | Public | 5 MiB (API default 3,500,000 bytes) | `image/jpeg`, `image/png`, `image/webp` |
 
 Set matching or stricter limits and MIME allowlists in Supabase as defense in depth. Do not place patient or verification documents in `public-media`. The public bucket is intentionally readable without authentication; writes still go through the super-admin-only NABD endpoint.
+
+## Verification status (live run)
+
+The verification script `scripts/verify-supabase-storage.ts` (`npm run clinical:storage:verify`) writes `docs/clinical-knowledge/supabase-storage-verification.json`.
+
+- **Database/catalog checks passed (11):** all 5 buckets exist with the expected visibility, size limits and MIME allowlists; `public-media` allows raster images only; `storage.objects` has RLS enabled; zero permissive/broad Storage policies were found; a rollback-only `FileObject` model write succeeded and left the live count unchanged (`FileObject` live rows: 0).
+- **Live Storage API checks skipped (12):** upload/download/delete/head/signed URL and unauthorized-access denial checks did not run because `.env.local` currently has `NABD_STORAGE_PROVIDER=disabled` and an empty `NABD_SUPABASE_SECRET_KEY`. No key was fabricated or exposed.
+- Overall verification status remains **not complete** until an operator sets `NABD_STORAGE_PROVIDER=supabase` and provides the server-only `NABD_SUPABASE_SECRET_KEY`, then reruns the verifier. The script exits non-zero until every check passes.
 
 ## Deployment request limits
 
@@ -75,7 +83,7 @@ The apply flag alone is not enough: the script also requires `NABD_STORAGE_PROVI
 - Authorization is checked when each private download request starts. A stream already in progress cannot be recalled after consent is revoked; subsequent requests are checked again.
 - Rate limiting is process-local. Multi-instance production deployments need a shared limiter such as Redis or an edge limit.
 - API-level validation does not make this a clinical document parser; file contents are stored and delivered, not interpreted.
-- Bucket creation, bucket settings, RLS application, runtime secrets, database migration, and legacy-byte migration are operator actions and have not been performed here.
+- Bucket creation, bucket settings, RLS policies, runtime secrets, and legacy-byte migration remain operator actions. The clinical migrations (including `FileObject`/message-attachment links) are applied on the current database, but the live Storage API round-trip is unverified while the provider is disabled and the server-only secret is absent.
 
 ## Endpoints
 

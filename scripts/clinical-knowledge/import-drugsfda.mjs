@@ -7,7 +7,7 @@ import {
   fileHashes,
   finishBatch,
   getOrCreateBatch,
-  normalizeRoute,
+  normalizeRoutes,
   recordImportError,
   updateBatchCheckpoint,
 } from './pipeline.mjs';
@@ -59,7 +59,7 @@ export async function importDrugsFda(prisma, { resume = false, retry = false, lo
       checksum: fileInfo.sha256,
       metadata: { file: path.basename(zipPath), sizeBytes: fileInfo.sizeBytes, md5: fileInfo.md5 },
     });
-    const ctx = await createOpenFdaContext(prisma);
+    const ctx = await createOpenFdaContext(prisma, { batchId: batch.id, sourceSystem: 'openFDA_DrugsFDA' });
     const now = new Date();
     const run = {
       rawProducts: 0,
@@ -72,10 +72,13 @@ export async function importDrugsFda(prisma, { resume = false, retry = false, lo
       strengthMissing: 0,
       strengthOutOfRange: 0,
       routeUnmapped: 0,
+      productsWithMultipleRoutes: 0,
+      productRouteLinks: 0,
       dosageFormMissing: 0,
       productsWithMultipleIngredients: 0,
       productsWithBrand: 0,
       productsWithManufacturer: 0,
+      ambiguousMatches: 0,
       unresolvedProductExamples: [],
       unparsedStrengthExamples: [],
     };
@@ -126,8 +129,10 @@ export async function importDrugsFda(prisma, { resume = false, retry = false, lo
         const dosageFormId = ensureOpenFdaDosageForm(ctx, chunk, now, product?.dosage_form);
         if (!dosageFormId) run.dosageFormMissing += 1;
         const rawRoute = String(product?.route ?? '').trim();
-        const routeCode = normalizeRoute(rawRoute);
-        const routeId = routeCode ? ctx.routes.get(routeCode) ?? null : null;
+        const mappedRoutes = normalizeRoutes(rawRoute);
+        if (mappedRoutes.length > 1) run.productsWithMultipleRoutes += 1;
+        const mappedRouteCodes = mappedRoutes.map((route) => route.code).filter((code) => ctx.routes.has(code));
+        const routeId = mappedRouteCodes.length ? ctx.routes.get(mappedRouteCodes[0]) ?? null : null;
         if (rawRoute && !routeId) run.routeUnmapped += 1;
 
         const ingredients = asArray(product?.active_ingredients);
@@ -151,9 +156,14 @@ export async function importDrugsFda(prisma, { resume = false, retry = false, lo
           seenIngredientIds.add(ingredientId);
           ingredientIds.add(ingredientId);
           const strength = openFdaStrength(ctx, ingredient?.strength, run);
-          if (!strength.strengthValue && strength.strengthValue !== 0 && !strength.strengthUnitId) {
-            if (String(ingredient?.strength ?? '').trim() && run.unparsedStrengthExamples.length < 20) {
-              run.unparsedStrengthExamples.push({ productKey, ingredient: ingredientName, raw: String(ingredient?.strength ?? '').trim() });
+          if (strength.strengthParseReason && strength.strengthParseReason !== 'EMPTY') {
+            if (run.unparsedStrengthExamples.length < 20) {
+              run.unparsedStrengthExamples.push({
+                productKey,
+                ingredient: ingredientName,
+                raw: String(ingredient?.strength ?? '').trim(),
+                reason: strength.strengthParseReason,
+              });
             }
           }
           chunk.productIngredients.push({
@@ -164,6 +174,9 @@ export async function importDrugsFda(prisma, { resume = false, retry = false, lo
             strengthUnitId: strength.strengthUnitId,
             basisValue: strength.basisValue,
             basisUnitId: strength.basisUnitId,
+            strengthRaw: strength.strengthRaw ?? null,
+            strengthKind: strength.strengthKind ?? 'UNKNOWN',
+            strengthParseReason: strength.strengthParseReason ?? null,
             createdAt: now,
           });
           run.productIngredientLinks += 1;
@@ -175,6 +188,18 @@ export async function importDrugsFda(prisma, { resume = false, retry = false, lo
           }
         }
 
+        run.ambiguousMatches += chunk.crosswalkCandidates.length;
+        mappedRouteCodes.forEach((code, routeIndex) => {
+          chunk.productRoutes.push({
+            id: deterministicId('fda_pr', `${productKey}:${code}`),
+            productId,
+            routeId: ctx.routes.get(code),
+            rawRoute: rawRoute || null,
+            isPrimary: routeIndex === 0,
+            createdAt: now,
+          });
+          run.productRouteLinks += 1;
+        });
         chunk.products.push({
           id: productId,
           canonicalName,
@@ -237,6 +262,7 @@ export async function importDrugsFda(prisma, { resume = false, retry = false, lo
       notes: [
         'Each FDA application product is imported as its own DrugProduct; application-number identifiers preserve provenance.',
         'Source brand_name values are retained as DrugBrand labels, including generic-labelled ANDA products; this is not proof of a proprietary brand or Yemen availability.',
+        'Explicit multi-route values are stored in DrugProductRoute while routeId keeps the primary route; raw strength text and parse reasons are preserved.',
         'FDA marketing status and application data are source metadata, not a commercial registration or availability catalog.',
       ],
     };

@@ -1,8 +1,8 @@
 # Source Inventory Report
 
-Supplied clinical source files, checksums, and licensing posture
+Supplied clinical source files, checksums, versions, and licensing posture
 
-_Generated: 2026-12-18T00:07:22.487Z_
+_Generated: 2026-12-20T22:36:58.880Z_
 
 
 ## Inventory
@@ -48,19 +48,38 @@ _Generated: 2026-12-18T00:07:22.487Z_
 
 ## Registered sources
 
-| Source | Key | Publisher | Verification | License |
-|---|---|---|---|---|
-| RxNorm Current Prescribable Content | `rxnorm_cpsc_2026` | U.S. National Library of Medicine | VERIFIED | NLM-RXNORM-TERMS (use=PUBLIC_DOMAIN, commercial=ALLOWED, redistribution=ALLOWED) |
-| openFDA Drugs@FDA | `openfda_drugsfda` | U.S. Food and Drug Administration | VERIFIED | OPENFDA-PUBLIC-DOMAIN (use=PUBLIC_DOMAIN, commercial=ALLOWED, redistribution=ALLOWED) |
-| openFDA NDC Directory | `openfda_ndc` | U.S. Food and Drug Administration | VERIFIED | OPENFDA-PUBLIC-DOMAIN (use=PUBLIC_DOMAIN, commercial=ALLOWED, redistribution=ALLOWED) |
-| openFDA Drug Labeling | `openfda_drug_labels` | U.S. Food and Drug Administration | VERIFIED | OPENFDA-PUBLIC-DOMAIN (use=PUBLIC_DOMAIN, commercial=ALLOWED, redistribution=ALLOWED) |
-| DDInter drug-drug interaction dataset | `ddinter` | DDInter | RESTRICTED | CC-BY-NC-SA-4.0 (use=NON_COMMERCIAL, commercial=PROHIBITED, redistribution=CONDITIONAL, share-alike) |
-| WHO ATC/DDD 2026 new codes and alterations workbook | `who_atc_ddd_2026` | WHO Collaborating Centre for Drug Statistics Methodology | RESTRICTED | WHOCC-ATC-DDD-2026 (use=NON_COMMERCIAL, commercial=PROHIBITED, redistribution=CONDITIONAL) |
-| WHO ATC/DDD classification and assignment guidelines 2026 | `who_atc_ddd_guidelines_2026` | WHO Collaborating Centre for Drug Statistics Methodology | RESTRICTED | WHOCC-ATC-DDD-2026 (use=NON_COMMERCIAL, commercial=PROHIBITED, redistribution=CONDITIONAL) |
-| Yemen National Essential Medicines List 2019 | `yemen_neml_2019` | Yemen Ministry of Public Health and Population | NEEDS_REVIEW | YEMEN-MOH-UNKNOWN-REUSE (use=UNKNOWN, commercial=NEEDS_REVIEW, redistribution=NEEDS_REVIEW) |
-| Yemen Treatment Guidelines and Essential Medicines List, 3rd edition 2024 | `yemen_treatment_guidelines_2024` | Yemen Ministry of Public Health and Population | NEEDS_REVIEW | YEMEN-MOH-UNKNOWN-REUSE (use=UNKNOWN, commercial=NEEDS_REVIEW, redistribution=NEEDS_REVIEW) |
-| Yemen Essential Medicines List, 7th edition | `yemen_neml_2023` | Yemen Ministry of Public Health and Population | NEEDS_REVIEW | YEMEN-MOH-UNKNOWN-REUSE (use=UNKNOWN, commercial=NEEDS_REVIEW, redistribution=NEEDS_REVIEW) |
-| Yemeni National Medicine Policy 2024-2033 | `yemen_medicine_policy_2024_2033` | Yemen Ministry of Public Health and Population | NEEDS_REVIEW | YEMEN-MOH-UNKNOWN-REUSE (use=UNKNOWN, commercial=NEEDS_REVIEW, redistribution=NEEDS_REVIEW) |
+| Source | Key | Publisher | Verification | License | Operational use allowed |
+|---|---|---|---|---|---|
+| RxNorm Current Prescribable Content | `rxnorm_cpsc_2026` | U.S. National Library of Medicine | VERIFIED | NLM-RXNORM-TERMS (use=PUBLIC_DOMAIN, commercial=ALLOWED, redistribution=ALLOWED) | لا |
+| openFDA Drugs@FDA | `openfda_drugsfda` | U.S. Food and Drug Administration | VERIFIED | OPENFDA-PUBLIC-DOMAIN (use=PUBLIC_DOMAIN, commercial=ALLOWED, redistribution=ALLOWED) | لا |
+| openFDA NDC Directory | `openfda_ndc` | U.S. Food and Drug Administration | VERIFIED | OPENFDA-PUBLIC-DOMAIN (use=PUBLIC_DOMAIN, commercial=ALLOWED, redistribution=ALLOWED) | لا |
+| openFDA Drug Labeling | `openfda_drug_labels` | U.S. Food and Drug Administration | VERIFIED | OPENFDA-PUBLIC-DOMAIN (use=PUBLIC_DOMAIN, commercial=ALLOWED, redistribution=ALLOWED) | لا |
+| DDInter drug-drug interaction dataset | `ddinter` | DDInter | RESTRICTED | CC-BY-NC-SA-4.0 (use=NON_COMMERCIAL, commercial=PROHIBITED, redistribution=CONDITIONAL, share-alike) | لا |
+| WHO ATC/DDD 2026 new codes and alterations workbook | `who_atc_ddd_2026` | WHO Collaborating Centre for Drug Statistics Methodology | RESTRICTED | WHOCC-ATC-DDD-2026 (use=NON_COMMERCIAL, commercial=PROHIBITED, redistribution=CONDITIONAL) | لا |
+| WHO ATC/DDD classification and assignment guidelines 2026 | `who_atc_ddd_guidelines_2026` | WHO Collaborating Centre for Drug Statistics Methodology | RESTRICTED | WHOCC-ATC-DDD-2026 (use=NON_COMMERCIAL, commercial=PROHIBITED, redistribution=CONDITIONAL) | لا |
+| Yemen National Essential Medicines List 2019 | `yemen_neml_2019` | Yemen Ministry of Public Health and Population | NEEDS_REVIEW | YEMEN-MOH-UNKNOWN-REUSE (use=UNKNOWN, commercial=NEEDS_REVIEW, redistribution=NEEDS_REVIEW) | لا |
+| Yemen Treatment Guidelines and Essential Medicines List, 3rd edition 2024 | `yemen_treatment_guidelines_2024` | Yemen Ministry of Public Health and Population | NEEDS_REVIEW | YEMEN-MOH-UNKNOWN-REUSE (use=UNKNOWN, commercial=NEEDS_REVIEW, redistribution=NEEDS_REVIEW) | لا |
+| Yemen Essential Medicines List, 7th edition | `yemen_neml_2023` | Yemen Ministry of Public Health and Population | NEEDS_REVIEW | YEMEN-MOH-UNKNOWN-REUSE (use=UNKNOWN, commercial=NEEDS_REVIEW, redistribution=NEEDS_REVIEW) | لا |
+| Yemeni National Medicine Policy 2024-2033 | `yemen_medicine_policy_2024_2033` | Yemen Ministry of Public Health and Population | NEEDS_REVIEW | YEMEN-MOH-UNKNOWN-REUSE (use=UNKNOWN, commercial=NEEDS_REVIEW, redistribution=NEEDS_REVIEW) | لا |
+
+## Live version and latest-batch state
+
+| Source | Latest version | Release / update date | Latest batch status | Read | Created | Updated | Skipped | Failed | Errors / Warnings |
+|---|---|---|---|---:|---:|---:|---:|---:|---|
+| RxNorm Current Prescribable Content | CPSC 2026-12-07 | 2026-12-07 | مكتمل | 9,595 | 9,595 | 0 | 0 | 0 | 0 / 0 |
+| openFDA Drugs@FDA | openFDA Drugs@FDA supplied snapshot 2026-12-17 | 2026-12-17 | مكتمل مع تحذيرات/أخطاء | 29,518 | 203,196 | 0 | 0 | 0 | 0 / 1 |
+| openFDA NDC Directory | openFDA NDC supplied snapshot 2026-12-17 | 2026-12-17 | مكتمل مع تحذيرات/أخطاء | 138,961 | 538,894 | 0 | 7,654 | 0 | 0 / 1 |
+| openFDA Drug Labeling | openFDA drug-label supplied snapshot 2026-12-17 (14 partitions) | 2026-12-17 | مكتمل | 266,000 | 916 | 0 | 265,860 | 0 | 0 / 0 |
+| DDInter drug-drug interaction dataset | DDInter supplied CSV snapshot 2026-12-17 | 2026-12-17 | مكتمل | 222,383 | 0 | 0 | 62,148 | 0 | 0 / 0 |
+| WHO ATC/DDD 2026 new codes and alterations workbook | 2026 update workbook | 2026-01-01 | مكتمل | 502 | 502 | 0 | 0 | 0 | 0 / 0 |
+| WHO ATC/DDD classification and assignment guidelines 2026 | 2026 edition | 2026-12-20 | مكتمل | 257 | 0 | 512 | 0 | 0 | 0 / 1 |
+| Yemen National Essential Medicines List 2019 | 2019 supplied document | 2026-12-20 | مكتمل | 39 | 0 | 78 | 0 | 0 | 0 / 1 |
+| Yemen Treatment Guidelines and Essential Medicines List, 3rd edition 2024 | 3rd edition 2024 | 2026-12-20 | مكتمل | 354 | 0 | 708 | 0 | 0 | 0 / 1 |
+| Yemen Essential Medicines List, 7th edition | 7th edition (supplied 2023 filename; cover date 2022) | 2026-12-20 | مكتمل | 32 | 0 | 59 | 0 | 0 | 0 / 2 |
+| Yemeni National Medicine Policy 2024-2033 | 2024-2033 (from document title page) | 2026-12-20 | مكتمل | 33 | 0 | 63 | 0 | 0 | 0 / 2 |
+
+- Sources with latest batch completed or completed with errors: **11 / 11**.
+- Source version status mirrors the latest batch result (not any old success); latest failed/running sources: **0**.
 
 ## Included source families
 

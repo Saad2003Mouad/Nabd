@@ -209,25 +209,54 @@ export function MedicationSafetyCheck({
                     <p className="mt-1 text-[8px] opacity-70">
                       {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">{item.source[locale]}</a> : item.source[locale]}
                     </p>
+                    {item.knowledge ? (
+                      <div className="mt-1.5 space-y-1 rounded-lg bg-white/60 p-2 text-[8px] leading-4 text-slate-600">
+                        <p>
+                          <span className="font-bold">{ar ? 'السبب:' : 'Reason:'}</span> {item.knowledge.reason}
+                        </p>
+                        <p>
+                          <span className="font-bold">{ar ? 'المراجعة:' : 'Review:'}</span> {item.knowledge.reviewStatus}
+                          {' · '}
+                          {item.knowledge.reviewedAt.slice(0, 10)}
+                        </p>
+                        {item.knowledge.evidence.map((evidence) => (
+                          <p key={`${evidence.evidenceId}:${evidence.relation}`}>
+                            <span className="font-bold">{ar ? 'الدليل:' : 'Evidence:'}</span>{' '}
+                            {evidence.url ? (
+                              <a href={evidence.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                                {evidence.title}
+                              </a>
+                            ) : (
+                              evidence.title
+                            )}
+                            {' — '}
+                            {[evidence.sourceName, evidence.sourceVersion, evidence.relation, evidence.approvalStatus, evidence.reviewedAt?.slice(0, 10)].filter(Boolean).join(' · ')}
+                          </p>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                 ))
               ) : (
                 <p className="flex items-start gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-[9px] leading-5 text-emerald-900">
                   <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0" />
                   {ar
-                    ? 'لم تنطلق قواعد الفحص الحالية. هذا لا يعني انعدام الخطر؛ راجع المرجع الدوائي والصيدلي.'
-                    : 'No current rule fired. This does not mean there is no risk; review a current drug reference and pharmacist.'}
+                    ? 'لم تنطلق قواعد الفحص المعتمدة الحالية. هذا لا يعني انعدام الخطر؛ التغطية غير كاملة، راجع المرجع الدوائي والصيدلي.'
+                    : 'No current approved rule fired. This does not mean there is no risk; coverage is incomplete, so review a drug reference and pharmacist.'}
                 </p>
               )}
 
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[9px] leading-5 text-amber-950">
-                <p className="font-bold">{ar ? 'تغطية محدودة' : 'Limited coverage'}</p>
+                <p className="font-bold">{ar ? 'تغطية محدودة وغير كاملة' : 'Limited, incomplete coverage'}</p>
                 <p className="mt-1">{report.coverage.disclaimer[locale]}</p>
-                <p className="mt-1 text-[8px] opacity-70">
+                <p className="mt-1 text-[8px] opacity-80">
                   {ar
-                    ? `${report.coverage.interactionRuleCount} قاعدة تفاعل أولية فقط — ليست قاعدة بيانات دوائية مرخّصة.`
-                    : `${report.coverage.interactionRuleCount} starter interaction rules only — not a licensed drug database.`}
+                    ? `قواعد التفاعل المعتمدة: ${report.coverage.interactionRuleCount} · قواعد السلامة المعتمدة: ${report.coverage.approvedSafetyRuleCount} · الأدلة المعتمدة: ${report.coverage.approvedEvidenceCount} · مرشحات بانتظار المراجعة: ${report.coverage.pendingCandidateCount} · قواعد مستبعدة: ${report.coverage.excludedUnapprovedRuleCount}`
+                    : `Approved interaction rules: ${report.coverage.interactionRuleCount} · approved safety rules: ${report.coverage.approvedSafetyRuleCount} · approved evidence: ${report.coverage.approvedEvidenceCount} · pending candidates: ${report.coverage.pendingCandidateCount} · excluded rules: ${report.coverage.excludedUnapprovedRuleCount}`}
                 </p>
+                {report.coverage.warnings.map((warning, index) => (
+                  <p key={index} className="mt-1 text-[8px] opacity-80">• {warning[locale]}</p>
+                ))}
               </div>
             </div>
           ) : null}

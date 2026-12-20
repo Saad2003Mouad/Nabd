@@ -1,5 +1,6 @@
+import { prisma } from '@nabd/db';
 import { requireSession } from '@nabd/auth';
-import { buildMedicationSafety, writeAudit } from '@nabd/core';
+import { buildMedicationSafety, loadApprovedMedicationKnowledge, writeAudit } from '@nabd/core';
 import { z } from 'zod';
 import { clientIp, handleError, ok, readJson } from '@/lib/http';
 import { requireDoctorPatientAccess } from '@/lib/clinical';
@@ -38,6 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       })),
     };
 
+    const knowledge = await loadApprovedMedicationKnowledge(prisma);
     const safety = buildMedicationSafety({
       patient: {
         id: practice.patientProfile.id,
@@ -50,6 +52,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       medications: chart.medications,
       prescriptions: [...chart.prescriptions, proposed],
       labs: chart.labs,
+      knowledge,
     });
 
     await writeAudit({

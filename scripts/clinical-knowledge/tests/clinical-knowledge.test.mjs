@@ -630,10 +630,52 @@ test('import batch lifecycle: completed rerun is idempotent, resume/retry requir
   assert.equal(rerun.completed, true);
   assert.equal(completedPrisma.state.updates.length, 0);
 
-  const completedWithErrorsPrisma = makePrisma({ ...created.batch, status: 'COMPLETED_WITH_ERRORS' });
-  const rerunWithErrors = await getOrCreateBatch(completedWithErrorsPrisma, input);
-  assert.equal(rerunWithErrors.completed, true);
+  const completedRetryPrisma = makePrisma({
+    ...created.batch,
+    status: 'COMPLETED',
+    summary: { ...created.batch.summary, checkpoints: { main: 500 } },
+  });
+  const retriedCompleted = await getOrCreateBatch(completedRetryPrisma, { ...input, retry: true });
+  assert.equal(retriedCompleted.completed, false);
+  assert.equal(retriedCompleted.batch.id, created.batch.id);
+  assert.equal(retriedCompleted.batch.status, 'RUNNING');
+  assert.deepEqual(retriedCompleted.batch.summary.checkpoints, {});
+  assert.equal(retriedCompleted.batch.summary.retryCount, 1);
+  assert.equal(retriedCompleted.batch.recordsRead, 0);
+  assert.equal(retriedCompleted.batch.recordsCreated, 0);
+
+  const completedWithErrorsPrisma = makePrisma({
+    ...created.batch,
+    status: 'COMPLETED_WITH_ERRORS',
+    summary: { ...created.batch.summary, checkpoints: { main: 500 }, donePartitions: { p1: true }, partitions: { p1: { done: true } } },
+  });
+  await assert.rejects(
+    () => getOrCreateBatch(completedWithErrorsPrisma, input),
+    /completed with errors/,
+  );
   assert.equal(completedWithErrorsPrisma.state.updates.length, 0);
+  const retriedWithErrors = await getOrCreateBatch(completedWithErrorsPrisma, { ...input, retry: true });
+  assert.equal(retriedWithErrors.completed, false);
+  assert.equal(retriedWithErrors.existing, true);
+  assert.equal(retriedWithErrors.batch.id, created.batch.id);
+  assert.equal(retriedWithErrors.batch.idempotencyKey, created.batch.idempotencyKey);
+  assert.equal(retriedWithErrors.batch.status, 'RUNNING');
+  assert.deepEqual(retriedWithErrors.batch.summary.checkpoints, {});
+  assert.deepEqual(retriedWithErrors.batch.summary.donePartitions, {});
+  assert.deepEqual(retriedWithErrors.batch.summary.partitions, {});
+  assert.equal(retriedWithErrors.batch.summary.retryCount, 1);
+  assert.ok(retriedWithErrors.batch.summary.retriedAt);
+
+  const resumeWithErrorsPrisma = makePrisma({
+    ...created.batch,
+    status: 'COMPLETED_WITH_ERRORS',
+    summary: { ...created.batch.summary, checkpoints: { main: 500 }, donePartitions: { p1: true }, partitions: { p1: { done: true } } },
+  });
+  const resumedWithErrors = await getOrCreateBatch(resumeWithErrorsPrisma, { ...input, resume: true });
+  assert.equal(resumedWithErrors.batch.status, 'RUNNING');
+  assert.deepEqual(resumedWithErrors.batch.summary.checkpoints, { main: 500 });
+  assert.deepEqual(resumedWithErrors.batch.summary.donePartitions, { p1: true });
+  assert.ok(resumedWithErrors.batch.summary.resumedAt);
 
   const failedPrisma = makePrisma({ ...created.batch, status: 'FAILED' });
   await assert.rejects(() => getOrCreateBatch(failedPrisma, input), /--resume or --retry/);

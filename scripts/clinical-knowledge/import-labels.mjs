@@ -123,6 +123,59 @@ export function extractLabelSections(raw) {
   return sections;
 }
 
+export const LABEL_FALLBACK_MAX_CHARS = 20000;
+
+export function labelPriority(raw) {
+  const has = (code) => sectionText(raw?.[code]).length > 0;
+  let score = 100;
+  if (has('boxed_warning')) score -= 50;
+  if (has('contraindications')) score -= 25;
+  if (has('drug_interactions')) score -= 20;
+  if (has('dosage_and_administration')) score -= 15;
+  if (has('pregnancy') || has('renal_impairment') || has('hepatic_impairment')) score -= 10;
+  return Math.max(1, score);
+}
+
+// Structured extraction keeps every recognised section and records a bounded raw
+// fallback with an explicit reason when no selected section can be structured.
+export function extractLabelSectionsDetailed(raw) {
+  const sections = extractLabelSections(raw);
+  const missingSelectedSections = [];
+  for (const [code] of SELECTED_LABEL_SECTIONS) {
+    if (!sections.some((section) => section.sectionCode === code)) missingSelectedSections.push(code);
+  }
+  let fallback = null;
+  if (!sections.length) {
+    let serialized = '';
+    try {
+      serialized = JSON.stringify(raw ?? {});
+    } catch {
+      serialized = String(raw ?? '');
+    }
+    const content = serialized.trim();
+    if (content && content !== '{}') {
+      const rawSection = {
+        sectionCode: 'RAW_LABEL_TEXT',
+        sectionTitle: 'Raw label fallback',
+        content: content.length > LABEL_FALLBACK_MAX_CHARS ? content.slice(0, LABEL_FALLBACK_MAX_CHARS) : content,
+        order: 0,
+        isRawFallback: true,
+        extractionReason: 'NO_SELECTED_STRUCTURED_SECTIONS',
+        truncated: content.length > LABEL_FALLBACK_MAX_CHARS,
+      };
+      sections.push(rawSection);
+      fallback = rawSection;
+    }
+  }
+  return {
+    sections,
+    missingSelectedSections,
+    fallback,
+    structuredSectionCount: fallback ? 0 : sections.length,
+    priority: labelPriority(raw ?? {}),
+  };
+}
+
 export async function importLabels(prisma, { resume = false, retry = false, logger = console.log, sampleEveryNth = LABEL_TEXT_SAMPLE_EVERY_NTH, sampleMaxPerPart = LABEL_TEXT_SAMPLE_MAX_PER_PART } = {}) {
   const files = await discoverSourceFiles();
   const labelFiles = files.labels;
@@ -206,6 +259,7 @@ export async function importLabels(prisma, { resume = false, retry = false, logg
       let sampledChars = 0;
       let sectionsInSample = 0;
       let sampleCandidatesEmpty = 0;
+      let rawFallbackLabels = 0;
       let recordsInsertedThisRun = 0;
       let sectionsInsertedThisRun = 0;
       const partTotals = { records: 0, sampledLabels: 0, sections: 0, sampledChars: 0 };
@@ -255,12 +309,15 @@ export async function importLabels(prisma, { resume = false, retry = false, logg
         const safetySectionCount = countAvailableSections(row);
         const candidate = (recordIndex - 1) % sampleEveryNth === 0 && sampledLabels < sampleMaxPerPart;
         let extracted = [];
+        let extractionDetail = null;
         let isSampled = false;
         if (candidate) {
-          extracted = extractLabelSections(row);
+          extractionDetail = extractLabelSectionsDetailed(row);
+          extracted = extractionDetail.sections;
           if (extracted.length) {
             isSampled = true;
             sampledLabels += 1;
+            if (extractionDetail.fallback) rawFallbackLabels += 1;
             sampledChars += extracted.reduce((sum, section) => sum + section.content.length, 0);
             sectionsInSample += extracted.length;
           } else {
@@ -284,9 +341,13 @@ export async function importLabels(prisma, { resume = false, retry = false, logg
             content: section.content,
             language: 'en',
             pageNumber: null,
+            paragraphIndex: null,
             sourceLocator,
             sectionOrder: section.order,
             checksum: sha256(section.content),
+            rtl: false,
+            isRawFallback: Boolean(section.isRawFallback),
+            extractionReason: section.extractionReason ?? null,
             createdAt: now,
           }));
           const record = {
@@ -301,13 +362,25 @@ export async function importLabels(prisma, { resume = false, retry = false, logg
               rowId: typeof row.id === 'string' ? row.id : stringOrNull(row.id),
               effectiveTime: typeof row.effective_time === 'string' ? row.effective_time : stringOrNull(row.effective_time, 64),
               version: row.version ?? null,
+              sourceVersion: meta.version.version,
               recordIndex,
+              priority: extractionDetail.priority,
               safetySectionCount,
               sampleEveryNth,
               sampleMaxPerPart,
               sampled: true,
+              processingStatus: extractionDetail.fallback ? 'RAW_FALLBACK' : 'STRUCTURED',
+              structuredSectionCount: extractionDetail.structuredSectionCount,
+              missingSelectedSections: extractionDetail.missingSelectedSections,
+              rawFallback: Boolean(extractionDetail.fallback),
+              extractionReason: extractionDetail.fallback?.extractionReason ?? null,
             },
-            reviewStatus: 'IMPORTED',
+            processingStatus: extractionDetail.fallback ? 'RAW_FALLBACK' : 'STRUCTURED',
+            ocrNeeded: false,
+            extractionReason: extractionDetail.fallback?.extractionReason ?? null,
+            priority: extractionDetail.priority,
+            processedAt: now,
+            reviewStatus: 'PENDING_REVIEW',
             importedAt: now,
             createdAt: now,
             updatedAt: now,
@@ -328,6 +401,7 @@ export async function importLabels(prisma, { resume = false, retry = false, logg
       partTotals.sections = storedSections;
       partTotals.sampledChars = sampledChars;
       partTotals.sampleCandidatesEmpty = sampleCandidatesEmpty;
+      partTotals.rawFallbackLabels = rawFallbackLabels;
       partTotals.storedSourceRecords = stored;
       partTotals.recordsScannedThisRun = rawRowsNewThisRun;
       partTotals.recordsStoredThisRun = recordsInsertedThisRun;
@@ -383,6 +457,7 @@ export async function importLabels(prisma, { resume = false, retry = false, logg
       sectionsInserted: allParts.reduce((sum, part) => sum + Number(part.sections ?? 0), 0),
       sampledCharacters: allParts.reduce((sum, part) => sum + Number(part.sampledChars ?? 0), 0),
       emptySampleCandidates: allParts.reduce((sum, part) => sum + Number(part.sampleCandidatesEmpty ?? 0), 0),
+      rawFallbackLabels: allParts.reduce((sum, part) => sum + Number(part.rawFallbackLabels ?? 0), 0),
     };
     const errorCount = await prisma.clinicalImportError.count({ where: { batchId: batch.id, severity: 'ERROR' } });
     const finalSummary = {
@@ -396,8 +471,9 @@ export async function importLabels(prisma, { resume = false, retry = false, logg
       notes: [
         `All supplied openFDA label rows are counted and carry compact identity metadata in their partition document metadata (labelIndex format ${LABEL_INDEX_SCHEMA.format}: implicit 1-based recordIndex, fields ${LABEL_INDEX_FIELDS.join(', ')}).`,
         'Full selected safety section text and ClinicalSourceRecord rows are stored only for a deterministic bounded sample per source partition to keep the development database within storage limits; unsampled label text remains in the source archives and is not claimed to be stored.',
-        `Sampling uses record index modulo ${sampleEveryNth} (starting at record 1) up to ${sampleMaxPerPart} labels per partition.`,
-        'Label text is US FDA labeling, not Yemen-specific guidance, and remains unapproved (IMPORTED) pending clinical review.',
+        `Sampling uses record index modulo ${sampleEveryNth} (starting at record 1) up to ${sampleMaxPerPart} labels per partition; each sampled label stores prioritised safety sections, provenance (source version, effective date, label version, partition row locator), and pending-review status.`,
+        'Labels with no extractable selected structured section are retained as a bounded RAW_LABEL_TEXT fallback with an explicit extraction reason; OCR is not needed for these JSON labels.',
+        'Label text is US FDA labeling, not Yemen-specific guidance, and remains unapproved (PENDING_REVIEW) pending qualified clinical review.',
       ],
     };
     const finished = await finishBatch(prisma, batch, {

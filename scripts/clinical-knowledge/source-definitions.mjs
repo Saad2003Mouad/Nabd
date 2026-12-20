@@ -6,7 +6,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 export const repoRoot = path.resolve(scriptDir, '..', '..');
 export const dataRoot = path.resolve(repoRoot, '..', 'Clinical Knowledge');
 export const reportDir = path.join(repoRoot, 'docs', 'clinical-knowledge');
-export const IMPORTER_VERSION = 'nabd-clinical-importer-1.0.0';
+export { IMPORTER_VERSION } from './pipeline.mjs';
 
 // The supplied label snapshot is several gigabytes when decompressed. We retain a
 // complete metadata index for every label, and import full section text for a

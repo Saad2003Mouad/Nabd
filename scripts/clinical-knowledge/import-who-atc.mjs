@@ -41,6 +41,22 @@ export function assertWhoAtcRestrictedLicense(license) {
   return true;
 }
 
+// Technical barrier: WHO ATC/DDD workbook data stays staging/reference-only
+// and cannot be promoted to operational medication-safety rules.
+export const WHO_ATC_USE_POLICY = Object.freeze({
+  operationalUseAllowed: false,
+  parentHierarchyInferred: false,
+  sourceOnly: 'supplied update workbook',
+  reason: 'WHOCC ATC/DDD 2026 terms are non-commercial and prohibit manipulation; workbook provides update rows only, not a complete hierarchy.',
+});
+
+export function assertWhoAtcOperationalUseBlocked() {
+  if (WHO_ATC_USE_POLICY.operationalUseAllowed) {
+    throw new Error('WHO ATC/DDD data cannot be used operationally under the supplied licence.');
+  }
+  return true;
+}
+
 function sha256(value) {
   return createHash('sha256').update(String(value)).digest('hex');
 }

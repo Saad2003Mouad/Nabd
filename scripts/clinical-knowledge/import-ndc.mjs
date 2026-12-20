@@ -8,6 +8,7 @@ import {
   finishBatch,
   getOrCreateBatch,
   normalizeRoute,
+  normalizeRoutes,
   recordImportError,
 } from './pipeline.mjs';
 import { SOURCE_DEFINITIONS, discoverSourceFiles } from './source-definitions.mjs';
@@ -63,7 +64,7 @@ export async function importNdc(prisma, { resume = false, retry = false, logger 
         excludedFromStorage: ['packaging (commercial packaging management out of scope)'],
       },
     });
-    const ctx = await createOpenFdaContext(prisma);
+    const ctx = await createOpenFdaContext(prisma, { batchId: batch.id, sourceSystem: 'openFDA_NDC' });
     const now = new Date();
     const run = {
       rawProducts: 0,
@@ -78,11 +79,13 @@ export async function importNdc(prisma, { resume = false, retry = false, logger 
       strengthOutOfRange: 0,
       routeUnmapped: 0,
       productsWithMultipleRoutes: 0,
+      productRouteLinks: 0,
       dosageFormMissing: 0,
       productsWithMultipleIngredients: 0,
       productsWithBrand: 0,
       productsWithManufacturer: 0,
-      recordsWithRxcuiCrosswalkNotImported: 0,
+      rxcuiCrosswalkCandidates: 0,
+      ambiguousMatches: 0,
       unresolvedProductExamples: [],
       unparsedStrengthExamples: [],
     };
@@ -105,16 +108,16 @@ export async function importNdc(prisma, { resume = false, retry = false, logger 
       if (!dosageFormId) run.dosageFormMissing += 1;
 
       const rawRoutes = asArray(raw.route).map((value) => String(value ?? '').trim()).filter(Boolean);
-      const mappedRouteCodes = [...new Set(rawRoutes.map((route) => normalizeRoute(route)).filter(Boolean))];
+      const mappedRoutes = normalizeRoutes(rawRoutes);
       if (rawRoutes.length > 1) run.productsWithMultipleRoutes += 1;
+      const mappedRouteCodes = mappedRoutes.map((route) => route.code).filter((code) => ctx.routes.has(code));
       const routeId = mappedRouteCodes.length ? ctx.routes.get(mappedRouteCodes[0]) ?? null : null;
       if (rawRoutes.length && !routeId) run.routeUnmapped += 1;
 
       const packaging = asArray(raw.packaging);
       run.packagingEntriesParsedNotStored += packaging.length;
       if (packaging.length) run.recordsWithPackaging += 1;
-      const rxcui = asArray(raw.openfda?.rxcui).filter(Boolean);
-      if (rxcui.length) run.recordsWithRxcuiCrosswalkNotImported += 1;
+      const rxcui = asArray(raw.openfda?.rxcui).map((value) => String(value ?? '').trim()).filter(Boolean);
 
       const genericKey = nameMatchKey(genericName);
       const brandKey = nameMatchKey(brandName);
@@ -137,10 +140,15 @@ export async function importNdc(prisma, { resume = false, retry = false, logger 
         }
         seenIngredientIds.add(ingredientId);
         const strength = openFdaStrength(ctx, ingredient?.strength, run);
-        if (!strength.strengthValue && strength.strengthValue !== 0 && !strength.strengthUnitId) {
+        if (strength.strengthParseReason && strength.strengthParseReason !== 'EMPTY') {
           const rawStrengthValue = String(ingredient?.strength ?? '').trim();
-          if (rawStrengthValue && !/^0$/.test(rawStrengthValue) && run.unparsedStrengthExamples.length < 20) {
-            run.unparsedStrengthExamples.push({ productNdc, ingredient: ingredientName, raw: rawStrengthValue });
+          if (run.unparsedStrengthExamples.length < 20) {
+            run.unparsedStrengthExamples.push({
+              productNdc,
+              ingredient: ingredientName,
+              raw: rawStrengthValue,
+              reason: strength.strengthParseReason,
+            });
           }
         }
         chunk.productIngredients.push({
@@ -151,6 +159,9 @@ export async function importNdc(prisma, { resume = false, retry = false, logger 
           strengthUnitId: strength.strengthUnitId,
           basisValue: strength.basisValue,
           basisUnitId: strength.basisUnitId,
+          strengthRaw: strength.strengthRaw ?? null,
+          strengthKind: strength.strengthKind ?? 'UNKNOWN',
+          strengthParseReason: strength.strengthParseReason ?? null,
           createdAt: now,
         });
         run.productIngredientLinks += 1;
@@ -177,6 +188,40 @@ export async function importNdc(prisma, { resume = false, retry = false, logger 
         createdAt: now,
         updatedAt: now,
       });
+      run.ambiguousMatches += chunk.crosswalkCandidates.length;
+      mappedRouteCodes.forEach((code, routeIndex) => {
+        const rawRoute = mappedRoutes.find((route) => route.code === code)?.raw ?? null;
+        chunk.productRoutes.push({
+          id: deterministicId('ndc_pr', `${productKey}:${code}`),
+          productId,
+          routeId: ctx.routes.get(code),
+          rawRoute,
+          isPrimary: routeIndex === 0,
+          createdAt: now,
+        });
+        run.productRouteLinks += 1;
+      });
+      for (const cui of rxcui) {
+        // Preserve the NDC->RxCUI cross-source candidate for review; never merge
+        // canonical products automatically (RxNorm import owns RXCUI identifiers).
+        chunk.crosswalkCandidates.push({
+          id: deterministicId('xwalk', `openFDA_NDC:${productNdc}:RXCUI:${cui}`),
+          batchId: batch.id,
+          entityType: 'DrugProduct',
+          entityId: productId,
+          sourceSystem: 'openFDA_NDC',
+          sourceNativeId: productNdc,
+          targetSystem: 'RXCUI',
+          targetId: cui,
+          matchClassification: 'Requires Review',
+          confidence: null,
+          reason: 'NDC record carries an RxCUI crosswalk identifier; requires human verification before linking to an RxNorm product.',
+          candidates: [{ system: 'RXCUI', id: cui }],
+          evidenceSource: 'openFDA NDC openfda.rxcui field; product_ndc attribution',
+          createdAt: now,
+        });
+        run.rxcuiCrosswalkCandidates += 1;
+      }
       chunk.identifiers.push({
         id: deterministicId('sri', `${meta.source.id}:DrugProduct:NDC:${productNdc}`),
         sourceId: meta.source.id,
@@ -222,7 +267,8 @@ export async function importNdc(prisma, { resume = false, retry = false, logger 
       },
       notes: [
         'NDC packaging arrays are counted but intentionally not stored: commercial packaging management is out of scope.',
-        'NDC product_ndc values are preserved as source identifiers; the openFDA rxcui crosswalk is not promoted into source identifiers.',
+        'NDC product_ndc values are preserved as source identifiers; multi-route products keep every mapped route in DrugProductRoute, and openFDA rxcui values are stored only as ClinicalCrosswalkCandidate rows requiring human review (never auto-merged).',
+        'Strength raw text, numeric values, kind (strength/concentration/dose/total product quantity), and parse failure reason are preserved separately.',
         'US NDC listing is not evidence of Yemen registration, availability, price, or distribution.',
       ],
     };

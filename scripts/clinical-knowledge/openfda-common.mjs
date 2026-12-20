@@ -58,8 +58,10 @@ export function emptyOpenFdaChunk() {
     dosageForms: [],
     products: [],
     productIngredients: [],
+    productRoutes: [],
     identifiers: [],
     sourceRecords: [],
+    crosswalkCandidates: [],
     recordsRead: 0,
     failedRecords: 0,
   };
@@ -68,7 +70,7 @@ export function emptyOpenFdaChunk() {
 export async function writeOpenFdaChunk(tx, slice) {
   const merged = emptyOpenFdaChunk();
   for (const item of slice) {
-    for (const key of ['ingredients', 'brands', 'manufacturers', 'dosageForms', 'products', 'productIngredients', 'identifiers', 'sourceRecords']) {
+    for (const key of ['ingredients', 'brands', 'manufacturers', 'dosageForms', 'products', 'productIngredients', 'productRoutes', 'identifiers', 'sourceRecords', 'crosswalkCandidates']) {
       merged[key].push(...(item[key] ?? []));
     }
     merged.recordsRead += item.recordsRead ?? 0;
@@ -81,9 +83,11 @@ export async function writeOpenFdaChunk(tx, slice) {
   if (merged.dosageForms.length) counts.dosageForms = (await tx.drugDosageForm.createMany({ data: merged.dosageForms, skipDuplicates: true })).count;
   if (merged.products.length) counts.products = (await tx.drugProduct.createMany({ data: merged.products, skipDuplicates: true })).count;
   if (merged.productIngredients.length) counts.productIngredients = (await tx.drugProductIngredient.createMany({ data: merged.productIngredients, skipDuplicates: true })).count;
+  if (merged.productRoutes.length) counts.productRoutes = (await tx.drugProductRoute.createMany({ data: merged.productRoutes, skipDuplicates: true })).count;
   if (merged.identifiers.length) counts.identifiers = (await tx.sourceRecordIdentifier.createMany({ data: merged.identifiers, skipDuplicates: true })).count;
   if (merged.sourceRecords.length) counts.sourceRecords = (await tx.clinicalSourceRecord.createMany({ data: merged.sourceRecords, skipDuplicates: true })).count;
-  const planned = merged.ingredients.length + merged.brands.length + merged.manufacturers.length + merged.dosageForms.length + merged.products.length + merged.productIngredients.length + merged.identifiers.length + merged.sourceRecords.length;
+  if (merged.crosswalkCandidates.length) counts.crosswalkCandidates = (await tx.clinicalCrosswalkCandidate.createMany({ data: merged.crosswalkCandidates, skipDuplicates: true })).count;
+  const planned = merged.ingredients.length + merged.brands.length + merged.manufacturers.length + merged.dosageForms.length + merged.products.length + merged.productIngredients.length + merged.productRoutes.length + merged.identifiers.length + merged.sourceRecords.length + merged.crosswalkCandidates.length;
   const created = Object.values(counts).reduce((sum, value) => sum + value, 0);
   return {
     counts,

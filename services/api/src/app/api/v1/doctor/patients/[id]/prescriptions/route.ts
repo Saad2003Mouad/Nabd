@@ -1,7 +1,7 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
 import { requireSession } from '@nabd/auth';
-import { buildMedicationSafety, getPatientChart, writeAudit } from '@nabd/core';
+import { buildMedicationSafety, getPatientChart, loadApprovedMedicationKnowledge, writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 import { ensureDraftEncounter, requireDoctorPatientPractice } from '@/lib/clinical';
 
@@ -88,6 +88,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         durationDays: item.durationDays ?? null,
       })),
     };
+    const knowledge = await loadApprovedMedicationKnowledge(prisma);
     const safety = buildMedicationSafety({
       patient: {
         id: practice.patientProfileId,
@@ -101,6 +102,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       medications: chart.medications,
       prescriptions: [...chart.prescriptions, ...otherDrafts, proposed],
       labs: chart.labs,
+      knowledge,
     });
 
     const highWarnings = safety.checks.filter((check) => check.severity === 'high');

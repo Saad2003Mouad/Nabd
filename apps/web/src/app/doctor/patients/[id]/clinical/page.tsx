@@ -25,6 +25,7 @@ import {
   formatDateInZone,
   getPatientChart,
   listCalculators,
+  loadApprovedMedicationKnowledge,
   writeAudit,
   type ClinicalAlert,
   type LabTrend,
@@ -54,6 +55,7 @@ const categoryLabel = {
   ALLERGY: { ar: 'حساسية', en: 'Allergy' },
   DUPLICATE: { ar: 'تكرار', en: 'Duplicate' },
   INTERACTION: { ar: 'تفاعل', en: 'Interaction' },
+  SAFETY_RULE: { ar: 'قاعدة سلامة', en: 'Safety rule' },
   RENAL: { ar: 'كلى', en: 'Renal' },
   LAB: { ar: 'مختبر', en: 'Lab' },
   GAP: { ar: 'توثيق', en: 'Documentation' },
@@ -129,7 +131,7 @@ export default async function DoctorPatientClinicalPage({
   });
   if (!hasRelationship) notFound();
 
-  const [chart, savedRows] = await Promise.all([
+  const [chart, savedRows, knowledge] = await Promise.all([
     getPatientChart(id, practice.organizationId, user.id),
     prisma.clinicalCalculation.findMany({
       where: { patientProfileId: id, organizationId: practice.organizationId },
@@ -147,6 +149,7 @@ export default async function DoctorPatientClinicalPage({
         doctorProfile: { select: { user: { select: { name: true } } } },
       },
     }),
+    loadApprovedMedicationKnowledge(prisma),
   ]);
 
   await writeAudit({
@@ -174,6 +177,7 @@ export default async function DoctorPatientClinicalPage({
       labs: chart.labs,
       encounters: chart.encounters,
     },
+    knowledge,
   });
 
   const calculators = listCalculators();
@@ -334,6 +338,17 @@ export default async function DoctorPatientClinicalPage({
                       <p className="mt-1 text-[9px] leading-5 text-slate-700">{check.detail[locale]}</p>
                       <p className="mt-1 text-[9px] font-semibold leading-5 text-navy-800">{check.recommendation[locale]}</p>
                       <p className="mt-1 text-[8px] text-slate-400">{check.sourceUrl ? <a href={check.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">{check.source[locale]}</a> : check.source[locale]}</p>
+                      {check.knowledge ? (
+                        <div className="mt-1.5 rounded-lg border border-white/60 bg-white/60 p-2 text-[8px] leading-4 text-slate-600">
+                          <p><span className="font-bold">{ar ? 'السبب:' : 'Reason:'}</span> {check.knowledge.reason}</p>
+                          <p><span className="font-bold">{ar ? 'الاعتماد والمراجعة:' : 'Approval & review:'}</span> {check.knowledge.reviewStatus} · {check.knowledge.reviewedAt.slice(0, 10)}</p>
+                          {check.knowledge.evidence.map((evidence) => (
+                            <p key={`${evidence.evidenceId}:${evidence.relation}`}>
+                              <span className="font-bold">{ar ? 'الدليل:' : 'Evidence:'}</span> {evidence.title} — {[evidence.sourceName, evidence.sourceVersion, evidence.relation, evidence.approvalStatus].filter(Boolean).join(' · ')}
+                            </p>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   ))}
                 </div>
@@ -351,8 +366,8 @@ export default async function DoctorPatientClinicalPage({
                 <p className="mt-1">{safety.coverage.disclaimer[locale]}</p>
                 <p className="mt-1 text-[8px]">
                   {ar
-                    ? `${safety.coverage.interactionRuleCount} قاعدة تفاعل أولية فقط. لا يُدّعى أنها تغطي كل التفاعلات أو الجرعات أو موانع الاستعمال.`
-                    : `${safety.coverage.interactionRuleCount} starter interaction rules only. This does not claim coverage of all interactions, doses, or contraindications.`}
+                    ? `${safety.coverage.interactionRuleCount} قاعدة تفاعل معتمدة و${safety.coverage.approvedSafetyRuleCount} قاعدة سلامة معتمدة فقط؛ ${safety.coverage.pendingCandidateCount} مرشحة بانتظار المراجعة و${safety.coverage.excludedUnapprovedRuleCount} مستبعدة. لا تُدّعى التغطية الكاملة.`
+                    : `${safety.coverage.interactionRuleCount} approved interaction rule(s) and ${safety.coverage.approvedSafetyRuleCount} approved safety rule(s) only; ${safety.coverage.pendingCandidateCount} pending review and ${safety.coverage.excludedUnapprovedRuleCount} excluded. Full coverage is not claimed.`}
                 </p>
               </div>
             </div>

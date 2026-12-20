@@ -77,6 +77,23 @@ export function assertDdinterRestrictedLicense(license) {
   return true;
 }
 
+// DDInter remains staging-only; this explicit policy is referenced by the
+// medication-safety gate so its candidate metadata can never run operationally.
+export const DDINTER_USE_POLICY = Object.freeze({
+  operationalUseAllowed: false,
+  promotionToDrugInteraction: false,
+  stagedAsRows: 0,
+  license: 'CC-BY-NC-SA-4.0',
+  reason: 'Non-commercial share-alike source; staged metadata only, requires qualified review and separate compliant licensing before any operational use.',
+});
+
+export function assertDdinterOperationalUseBlocked() {
+  if (DDINTER_USE_POLICY.operationalUseAllowed) {
+    throw new Error('DDInter data cannot be used operationally under the supplied licence.');
+  }
+  return true;
+}
+
 export function canonicalDdinterPair(idA, drugA, idB, drugB) {
   const first = String(idA) <= String(idB)
     ? { id: String(idA).trim(), name: String(drugA).trim() }
@@ -251,7 +268,8 @@ export async function importDdinter(prisma, { resume = false, retry = false, log
     const maxNumericDrugId = [...drugById.values()].reduce((max, drug) => Math.max(max, drug.numericId), 0);
     const drugDirectory = new Array(maxNumericDrugId + 1).fill(null);
     for (const drug of drugById.values()) {
-      const ingredientId = ingredientResolver.byName.get(nameMatchKey(drug.name)) ?? null;
+      const nameMatch = ingredientResolver.match(drug.name);
+      const ingredientId = nameMatch.ids.length === 1 ? nameMatch.ids[0] : null;
       drug.ingredientId = ingredientId;
       drug.ingredientIndex = ingredientIndex(ingredientId);
       drugDirectory[drug.numericId] = [drug.name, drug.ingredientIndex];

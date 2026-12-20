@@ -596,6 +596,8 @@ export * from './clinical/types';
 export * from './clinical/renal';
 export * from './clinical/labs';
 export * from './clinical/medication-safety';
+export * from './clinical/knowledge-review';
+export * from './clinical/medication-safety-knowledge';
 export * from './clinical/cds';
 export * from './clinical/calculators';
 export * from './clinical/hospital-flow';

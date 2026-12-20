@@ -1,10 +1,13 @@
 import type {
   AllergyRecord,
+  ApprovedMedicationKnowledge,
+  ClinicalSeverity,
   ClinicalText,
   ConditionRecord,
   LabOrderRecord,
   MedicationRecord,
   MedicationSafetyCheck,
+  MedicationSafetyEvidence,
   MedicationSafetyReport,
   PatientDemographics,
   PrescriptionRecord,
@@ -290,142 +293,51 @@ function allergyMatches(allergy: AllergyRecord, therapy: Therapy): boolean {
   return CLASS_MEMBERS[allergyKey]?.includes(therapy.ingredient) ?? false;
 }
 
-type InteractionRule = {
-  id: string;
-  a: string[];
-  b: string[];
-  severity: 'high' | 'moderate';
-  title: ClinicalText;
-  detail: ClinicalText;
-  recommendation: ClinicalText;
-  source: ClinicalText;
-  sourceUrl: string;
+const EMPTY_APPROVED_KNOWLEDGE: ApprovedMedicationKnowledge = {
+  loaded: false,
+  interactions: [],
+  safetyRules: [],
+  ingredientIdByAlias: {},
+  ingredientNameById: {},
+  approvedIngredientCount: 0,
+  approvedProductCount: 0,
+  approvedBrandCount: 0,
+  approvedEvidenceCount: 0,
+  approvedInteractionCount: 0,
+  approvedSafetyRuleCount: 0,
+  pendingInteractionCandidateCount: 0,
+  pendingSafetyRuleCandidateCount: 0,
+  excludedInteractionCount: 0,
+  excludedSafetyRuleCount: 0,
+  warnings: [],
 };
 
-const INTERACTION_RULES: InteractionRule[] = [
-  {
-    id: 'warfarin-nsaid',
-    a: ['warfarin'],
-    b: CLASS_MEMBERS.nsaid,
-    severity: 'high',
-    title: { ar: 'وارفارين مع مضاد التهاب غير ستيرويدي', en: 'Warfarin with an NSAID' },
-    detail: {
-      ar: 'الاستخدام المتزامن يزيد خطر النزف الهضمي والكبير، بما في ذلك مع الأسبرين بجرعة منخفضة.',
-      en: 'Concurrent use increases gastrointestinal and major bleeding risk, including with low-dose aspirin.',
-    },
-    recommendation: {
-      ar: 'راجع دواعي الاستخدام وبدائل الألم، وقيّم مراقبة INR وأعراض النزف قبل الاستمرار.',
-      en: 'Review the indication and analgesic alternatives, and assess INR monitoring and bleeding precautions before continuing.',
-    },
-    source: { ar: 'ملصق وارفارين FDA وإرشادات ACC/AHA', en: 'FDA warfarin labeling; ACC/AHA guidance' },
-    sourceUrl: 'https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=72d3ea20-27e4-4368-a666-a9b76530dbb9',
-  },
-  {
-    id: 'warfarin-metronidazole',
-    a: ['warfarin'],
-    b: ['metronidazole'],
-    severity: 'high',
-    title: { ar: 'وارفارين مع ميترونيدازول', en: 'Warfarin with metronidazole' },
-    detail: {
-      ar: 'ميترونيدازول يثبط استقلاب وارفارين ويرفع INR وخطر النزف.',
-      en: 'Metronidazole inhibits warfarin metabolism and can raise INR and bleeding risk.',
-    },
-    recommendation: {
-      ar: 'تحقق من INR بشكل أوثق أثناء المضاد الحيوي وبعده، وراجع تعديل الجرعة مع المتابعة.',
-      en: 'Check INR more closely during and after the antibiotic, and review dose adjustment with follow-up.',
-    },
-    source: { ar: 'ملصق وارفارين FDA', en: 'FDA warfarin labeling' },
-    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=541c9a70-adaf-4ef3-94ba-4ad4e70dfa057',
-  },
-  {
-    id: 'warfarin-trimethoprim',
-    a: ['warfarin'],
-    b: ['trimethoprim', 'cotrimoxazole', 'co-trimoxazole', 'sulfamethoxazole'],
-    severity: 'high',
-    title: { ar: 'وارفارين مع تريميثوبريم', en: 'Warfarin with trimethoprim' },
-    detail: {
-      ar: 'تريميثوبريم/سلفاميثوكسازول يرفع تأثير وارفارين وINR بشكل ملحوظ.',
-      en: 'Trimethoprim/sulfamethoxazole can markedly increase warfarin effect and INR.',
-    },
-    recommendation: {
-      ar: 'راجع بديلًا مضادًا حيويًا أو خطة مراقبة INR وتعديل الجرعة.',
-      en: 'Consider an alternative antibiotic or a clear INR monitoring and dose-adjustment plan.',
-    },
-    source: { ar: 'ملصق وارفارين FDA', en: 'FDA warfarin labeling' },
-    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=541c9a70-adaf-4ef3-94ba-4ad4e70dfa057',
-  },
-  {
-    id: 'acei-arb-spironolactone',
-    a: [...CLASS_MEMBERS.acei, ...CLASS_MEMBERS.arb],
-    b: ['spironolactone', 'eplerenone'],
-    severity: 'moderate',
-    title: { ar: 'مثبط ACE/ARB مع مدر مدر للبوتاسيوم', en: 'ACE inhibitor/ARB with a potassium-sparing diuretic' },
-    detail: {
-      ar: 'التركيب يزيد خطر فرط بوتاسيوم الدم، خاصة مع ضعف الكلى أو مكملات البوتاسيوم.',
-      en: 'The combination increases hyperkalemia risk, especially with kidney impairment or potassium supplements.',
-    },
-    recommendation: {
-      ar: 'راجع البوتاسيوم ووظائف الكلى قبل البدء وبعد تعديل الجرعة، وحدد خطة متابعة.',
-      en: 'Review potassium and kidney function before starting and after dose changes, and set a monitoring plan.',
-    },
-    source: { ar: 'إرشادات قصور القلب ACC/AHA/HFSA وملصقات المنتجات', en: 'ACC/AHA/HFSA heart failure guidance; product labeling' },
-    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=650bf1c1-b7f1-4e5b-a9f0-3a2e31b98dd3',
-  },
-  {
-    id: 'ssri-tramadol',
-    a: CLASS_MEMBERS.ssri,
-    b: ['tramadol'],
-    severity: 'moderate',
-    title: { ar: 'مضاد SSRI مع ترامادول', en: 'SSRI with tramadol' },
-    detail: {
-      ar: 'قد يزيد خطر متلازمة السيروتونين والنوبات، خاصة مع أدوية أخرى مؤثرة على السيروتونين.',
-      en: 'May increase serotonin syndrome and seizure risk, particularly with other serotonergic medicines.',
-    },
-    recommendation: {
-      ar: 'راجع بديلًا مسكنًا أو خطة مراقبة الأعراض التفاعلية والنوبات.',
-      en: 'Review an alternative analgesic or a monitoring plan for serotonergic symptoms and seizures.',
-    },
-    source: { ar: 'ملصق ترامادول FDA', en: 'FDA tramadol labeling' },
-    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6b0b95b2-ae4c-42e8-9f2e-bcdaffda62e2',
-  },
-  {
-    id: 'macrolide-simvastatin',
-    a: ['clarithromycin', 'erythromycin'],
-    b: ['simvastatin'],
-    severity: 'high',
-    title: { ar: 'ماكروليد مع سيمفاستاتين', en: 'Macrolide with simvastatin' },
-    detail: {
-      ar: 'كلاريثرومايسين/إريثرومايسين يرفعان تركيز سيمفاستاتين وخطر اعتلال العضل والانحلال الربيدومي.',
-      en: 'Clarithromycin/erythromycin increase simvastatin exposure and the risk of myopathy and rhabdomyolysis.',
-    },
-    recommendation: {
-      ar: 'أوقف سيمفاستاتين مؤقتًا أو استخدم مضادًا حيويًا/ستاتينًا بديلًا وفق البروتوكول.',
-      en: 'Consider holding simvastatin or using an alternative antibiotic/statin according to protocol.',
-    },
-    source: { ar: 'ملصق سيمفاستاتين FDA', en: 'FDA simvastatin labeling' },
-    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c85d6d02-6cf6-4995-a590-cfca302ea0c9',
-  },
-  {
-    id: 'methotrexate-nsaid',
-    a: ['methotrexate'],
-    b: CLASS_MEMBERS.nsaid,
-    severity: 'high',
-    title: { ar: 'ميثوتريكسات مع مضاد التهاب غير ستيرويدي', en: 'Methotrexate with an NSAID' },
-    detail: {
-      ar: 'قد يقلل NSAID تصفية ميثوتريكسات ويزيد سميته، خاصة مع جرعات أعلى أو ضعف الكلى.',
-      en: 'NSAIDs may reduce methotrexate clearance and increase toxicity, especially with higher doses or kidney impairment.',
-    },
-    recommendation: {
-      ar: 'راجع دواعي الاستخدام والجرعة ووظائف الكلى وخطة مراقبة الدم قبل الاستمرار.',
-      en: 'Review indication, dose, kidney function, and hematologic monitoring before continuing.',
-    },
-    source: { ar: 'ملصق ميثوتريكسات FDA', en: 'FDA methotrexate labeling' },
-    sourceUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d0075461-0e7e-4967-9c9b-d6440e912c0e',
-  },
-];
+function normalizedSeverity(value: string | null | undefined): ClinicalSeverity {
+  const text = String(value ?? '').toLowerCase();
+  if (text === 'high' || text === 'major' || text === 'contraindicated' || text === 'contraindication') return 'high';
+  if (text === 'moderate') return 'moderate';
+  if (text === 'low' || text === 'minor') return 'low';
+  return 'moderate';
+}
 
-function hasIngredient(therapies: Therapy[], ingredients: string[]): Therapy[] {
-  return therapies.filter((therapy) => ingredients.includes(therapy.ingredient));
+function severityRankOf(value: ClinicalSeverity | string): number {
+  return value === 'high' ? 0 : value === 'moderate' ? 1 : value === 'low' ? 2 : 3;
+}
+
+function uniqueEvidence(evidence: MedicationSafetyEvidence[] | undefined): MedicationSafetyEvidence[] {
+  const seen = new Set<string>();
+  return (evidence ?? []).filter((item) => {
+    const key = `${item.evidenceId}:${item.relation}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function resolveTherapyIngredientIds(therapy: Therapy, knowledge: ApprovedMedicationKnowledge): string[] {
+  if (!knowledge.loaded) return [];
+  const ids = knowledge.ingredientIdByAlias[therapy.ingredient];
+  return Array.isArray(ids) ? ids : [];
 }
 
 export function buildMedicationSafety(input: {
@@ -435,6 +347,7 @@ export function buildMedicationSafety(input: {
   medications: MedicationRecord[];
   prescriptions: PrescriptionRecord[];
   labs: LabOrderRecord[];
+  knowledge?: ApprovedMedicationKnowledge;
 }): MedicationSafetyReport {
   const now = new Date();
   const therapies = buildTherapies(input.medications, input.prescriptions, now);
@@ -504,32 +417,54 @@ export function buildMedicationSafety(input: {
   }
 
   let interactionMatches = 0;
+  const knowledge = input.knowledge ?? EMPTY_APPROVED_KNOWLEDGE;
+  const ingredientIdsByTherapy = new Map<string, string[]>();
+  const therapyIngredientIds = (therapy: Therapy): string[] => {
+    const cached = ingredientIdsByTherapy.get(therapy.key);
+    if (cached) return cached;
+    const ids = resolveTherapyIngredientIds(therapy, knowledge);
+    ingredientIdsByTherapy.set(therapy.key, ids);
+    return ids;
+  };
   const seenInteractions = new Set<string>();
-  for (const rule of INTERACTION_RULES) {
-    const sideA = hasIngredient(therapies, rule.a);
-    const sideB = hasIngredient(therapies, rule.b);
+  for (const rule of knowledge.interactions) {
+    const sideA = therapies.filter((therapy) => therapyIngredientIds(therapy).some((id) => rule.ingredientAIds.includes(id)));
+    const sideB = therapies.filter((therapy) => therapyIngredientIds(therapy).some((id) => rule.ingredientBIds.includes(id)));
     if (!sideA.length || !sideB.length) continue;
     for (const a of sideA) {
       for (const b of sideB) {
-        if (a.ingredient === b.ingredient) continue;
-        const pairKey = [a.ingredient, b.ingredient].sort().join('::');
+        if (a.key === b.key) continue;
+        const sharedIds = therapyIngredientIds(a).filter((id) => therapyIngredientIds(b).includes(id));
+        if (sharedIds.length) continue;
+        const pairKey = [therapyIngredientIds(a).join('+'), therapyIngredientIds(b).join('+')].sort().join('::');
         const key = `${rule.id}:${pairKey}`;
         if (seenInteractions.has(key)) continue;
         seenInteractions.add(key);
         interactionMatches += 1;
+        const evidence = uniqueEvidence(rule.evidence);
+        const severity = normalizedSeverity(rule.severity);
         checks.push({
           key: `interaction:${key}`,
           type: 'INTERACTION',
-          severity: rule.severity,
+          severity,
           title: rule.title,
           detail: {
-            ar: `${rule.detail.ar} الدواؤان: ${a.name} + ${b.name}.`,
+            ar: `${rule.detail.ar} الأدوية: ${a.name} + ${b.name}.`,
             en: `${rule.detail.en} Medicines: ${a.name} + ${b.name}.`,
           },
           recommendation: rule.recommendation,
           source: rule.source,
-          sourceUrl: rule.sourceUrl,
+          sourceUrl: rule.sourceUrl ?? evidence.find((item) => item.url)?.url ?? undefined,
           medications: [a.name, b.name],
+          knowledge: {
+            kind: 'DrugInteraction',
+            id: rule.id,
+            reviewStatus: 'APPROVED',
+            reviewedAt: rule.reviewedAt,
+            severity,
+            reason: rule.detail.en,
+            evidence,
+          },
         });
       }
     }
@@ -552,96 +487,80 @@ export function buildMedicationSafety(input: {
   }
 
   let renalFlags = 0;
-  if (egfr) {
-    const metformin = hasIngredient(therapies, ['metformin']);
-    const nsaids = hasIngredient(therapies, CLASS_MEMBERS.nsaid);
+  let safetyRuleMatches = 0;
+  const seenSafetyRules = new Set<string>();
+  if (knowledge.loaded) {
+    for (const rule of knowledge.safetyRules) {
+      const applicability = rule.applicability ?? {};
+      const ingredientIds = [
+        ...(Array.isArray(applicability.ingredientIds) ? applicability.ingredientIds : []),
+        ...(rule.ingredientId ? [rule.ingredientId] : []),
+      ];
+      if (!ingredientIds.length || rule.productId) continue;
+      const matchedTherapies = therapies.filter((therapy) => therapyIngredientIds(therapy).some((id) => ingredientIds.includes(id)));
+      if (!matchedTherapies.length) continue;
 
-    if (metformin.length && egfr.value < 30) {
-      renalFlags += 1;
-      checks.push({
-        key: 'renal:metformin:contraindicated',
-        type: 'RENAL',
-        severity: 'high',
-        title: { ar: 'ميتفورمين مع وظائف كلى منخفضة', en: 'Metformin with severely reduced kidney function' },
-        detail: {
-          ar: `eGFR المحسوب ${egfr.value} mL/min/1.73m² (${egfr.stage}). ميتفورمين غير موصى به عند eGFR أقل من 30 بسبب خطر الحماض اللبني.`,
-          en: `Calculated eGFR is ${egfr.value} mL/min/1.73m² (${egfr.stage}). Metformin is not recommended below eGFR 30 because of lactic acidosis risk.`,
-        },
-        recommendation: {
-          ar: 'راجع إيقاف ميتفورمين وبدائل ضبط السكر مع الطبيب المعالج فورًا.',
-          en: 'Review stopping metformin and glycemic alternatives with the treating clinician promptly.',
-        },
-        source: { ar: 'ملصق ميتفورمين FDA وإرشادات KDIGO', en: 'FDA metformin labeling; KDIGO guidance' },
-        medications: metformin.map((item) => item.name),
-      });
-    } else if (metformin.length && egfr.value < 45) {
-      renalFlags += 1;
-      checks.push({
-        key: 'renal:metformin:caution',
-        type: 'RENAL',
-        severity: 'moderate',
-        title: { ar: 'ميتفورمين مع انخفاض وظائف الكلى', en: 'Metformin with reduced kidney function' },
-        detail: {
-          ar: `eGFR المحسوب ${egfr.value} mL/min/1.73m² (${egfr.stage}). يُذكر عدم البدء بميتفورمين عند eGFR 30–44، ويُعدّل أو يُوقف عند الهبوط اللاحق.`,
-          en: `Calculated eGFR is ${egfr.value} mL/min/1.73m² (${egfr.stage}). Initiation is not recommended at eGFR 30–44, and dose should be reviewed if kidney function declines.`,
-        },
-        recommendation: {
-          ar: 'راجع الجرعة ووظائف الكلى بشكل دوري، وأعد التقييم مع أي هبوط جديد.',
-          en: 'Review the dose and kidney function periodically, and reassess with any further decline.',
-        },
-        source: { ar: 'ملصق ميتفورمين FDA وإرشادات KDIGO', en: 'FDA metformin labeling; KDIGO guidance' },
-        medications: metformin.map((item) => item.name),
-      });
-    }
-
-    for (const nsaid of nsaids) {
-      if (egfr.value >= 60) continue;
-      const severe = egfr.value < 30;
-      const key = `renal:nsaid:${severe ? 'severe' : 'moderate'}`;
-      if (checks.some((check) => check.key === key)) continue;
-      renalFlags += 1;
+      const hasRenalCriteria = rule.ruleType === 'RENAL_RESTRICTION'
+        || applicability.maxEgfrExclusive !== undefined
+        || applicability.minEgfrInclusive !== undefined;
+      if (hasRenalCriteria) {
+        if (!egfr) continue;
+        if (applicability.maxEgfrExclusive !== undefined && !(egfr.value < applicability.maxEgfrExclusive)) continue;
+        if (applicability.minEgfrInclusive !== undefined && !(egfr.value >= applicability.minEgfrInclusive)) continue;
+      }
+      if (applicability.minAgeInclusive !== undefined && (age === null || age < applicability.minAgeInclusive)) continue;
+      if (applicability.maxAgeExclusive !== undefined && (age === null || age >= applicability.maxAgeExclusive)) continue;
+      if (applicability.conditionNameIncludes?.length) {
+        const recorded = (input.conditions ?? []).map((condition) => `${condition.name} ${condition.code ?? ''}`.toLowerCase());
+        const matchedCondition = applicability.conditionNameIncludes.some((needle) =>
+          recorded.some((text) => text.includes(String(needle).toLowerCase())),
+        );
+        if (!matchedCondition) continue;
+      }
+      const key = `safety-rule:${rule.id}`;
+      if (seenSafetyRules.has(key)) continue;
+      seenSafetyRules.add(key);
+      const severity = normalizedSeverity(applicability.severity ?? (rule.ruleType === 'CONTRAINDICATION' ? 'high' : 'moderate'));
+      if (rule.ruleType === 'RENAL_RESTRICTION') renalFlags += 1;
+      else safetyRuleMatches += 1;
+      const evidence = uniqueEvidence(rule.evidence);
       checks.push({
         key,
-        type: 'RENAL',
-        severity: severe ? 'high' : 'moderate',
-        title: { ar: 'مضاد التهاب غير ستيرويدي مع ضعف الكلى', en: 'NSAID with reduced kidney function' },
-        detail: {
-          ar: `eGFR المحسوب ${egfr.value} mL/min/1.73m² (${egfr.stage}). NSAIDs قد تسبب تفاقم وظائف الكلى واحتباس السوائل.`,
-          en: `Calculated eGFR is ${egfr.value} mL/min/1.73m² (${egfr.stage}). NSAIDs may worsen kidney function and fluid retention.`,
+        type: rule.ruleType === 'RENAL_RESTRICTION' ? 'RENAL' : 'SAFETY_RULE',
+        severity,
+        title: rule.title,
+        detail: rule.detail,
+        recommendation: rule.recommendation,
+        source: {
+          ar: evidence[0]?.sourceName ?? 'قاعدة معرفة سريرية معتمدة',
+          en: evidence[0]?.sourceName ?? 'Approved clinical knowledge rule',
         },
-        recommendation: {
-          ar: 'راجع بديلًا مسكنًا ومدى الحاجة للاستمرار، مع متابعة الكلى والضغط والسوائل.',
-          en: 'Review an analgesic alternative and the need to continue, with kidney function, blood pressure, and fluid monitoring.',
+        sourceUrl: evidence.find((item) => item.url)?.url ?? undefined,
+        medications: [...new Set(matchedTherapies.map((item) => item.name))],
+        knowledge: {
+          kind: 'DrugSafetyRule',
+          id: rule.id,
+          reviewStatus: 'APPROVED',
+          reviewedAt: rule.reviewedAt,
+          severity,
+          reason: rule.detail.en,
+          evidence,
         },
-        source: { ar: 'إرشادات KDIGO وملصقات NSAIDs', en: 'KDIGO guidance; NSAID product labeling' },
-        medications: nsaids.map((item) => item.name),
-      });
-      break;
-    }
-
-    if (egfr.value < 30 && renalFlags === 0 && therapies.length) {
-      renalFlags += 1;
-      checks.push({
-        key: 'renal:review',
-        type: 'RENAL',
-        severity: 'moderate',
-        title: { ar: 'مراجعة جرعات الأدوية مع ضعف الكلى', en: 'Review medication doses with reduced kidney function' },
-        detail: {
-          ar: `eGFR المحسوب ${egfr.value} mL/min/1.73m² (${egfr.stage}) مع ${therapies.length} دواء نشط. ليست كل الجرعات مناسبة عند هذه الوظيفة الكلوية.`,
-          en: `Calculated eGFR is ${egfr.value} mL/min/1.73m² (${egfr.stage}) with ${therapies.length} active medicines. Not every dose is appropriate at this kidney function.`,
-        },
-        recommendation: {
-          ar: 'راجع جرعات الأدوية التي تُطرح كلويًا مع مرجع دوائي وصيدلي قبل الاستمرار.',
-          en: 'Review renally cleared medicines against a current drug reference and pharmacist review before continuing.',
-        },
-        source: { ar: 'إرشادات KDIGO لجرعات الأدوية', en: 'KDIGO guidance on drug dosing' },
-        medications: therapies.map((item) => item.name),
       });
     }
   }
 
   const severityRank: Record<string, number> = { high: 0, moderate: 1, low: 2, info: 3 };
-  checks.sort((a, b) => severityRank[a.severity] - severityRank[b.severity]);
+  checks.sort((a, b) => severityRankOf(a.severity) - severityRankOf(b.severity));
+
+  const approvedRuleCount = knowledge.interactions.length + knowledge.safetyRules.length;
+  const warnings: ClinicalText[] = [
+    ...knowledge.warnings,
+    {
+      ar: 'التغطية غير كاملة: تُفحص فقط القواعد المعتمدة صراحةً والمرتبطة بدليل معتمد وترخيص يسمح بالاستخدام التشغيلي. غياب التنبيه لا يعني غياب الخطر.',
+      en: 'Coverage is incomplete: only explicitly approved rules backed by approved evidence and an operationally allowed licence are evaluated. Absence of an alert does not mean absence of risk.',
+    },
+  ];
 
   return {
     checks,
@@ -649,16 +568,30 @@ export function buildMedicationSafety(input: {
     allergyMatches: allergyGroups.size,
     duplicateGroups,
     interactionMatches,
+    safetyRuleMatches,
     renalFlags,
     egfr,
     coverage: {
-      interactionRuleCount: INTERACTION_RULES.length,
+      interactionRuleCount: knowledge.interactions.length,
+      approvedSafetyRuleCount: knowledge.safetyRules.length,
+      approvedEvidenceCount: knowledge.approvedEvidenceCount,
+      approvedCatalogIngredientCount: knowledge.approvedIngredientCount,
+      approvedCatalogProductCount: knowledge.approvedProductCount,
+      pendingCandidateCount: knowledge.pendingInteractionCandidateCount + knowledge.pendingSafetyRuleCandidateCount,
+      excludedUnapprovedRuleCount: knowledge.excludedInteractionCount + knowledge.excludedSafetyRuleCount,
+      knowledgeLoaded: knowledge.loaded,
+      insufficientCoverage: true,
       comprehensive: false,
-      label: { ar: 'قواعد تفاعلات أولية محدودة', en: 'Limited starter interaction rules' },
+      label: approvedRuleCount > 0
+        ? { ar: 'قواعد معرفية معتمدة محدودة', en: 'Limited approved knowledge rules' }
+        : knowledge.loaded
+          ? { ar: 'لا توجد قواعد معتمدة', en: 'No approved rules loaded' }
+          : { ar: 'قاعدة المعرفة غير محمّلة', en: 'Knowledge base not loaded' },
       disclaimer: {
-        ar: 'هذه القواعد الأولية لا تغني عن قاعدة بيانات تفاعلات دوائية مرخّصة ومحدثة ولا عن مراجعة الصيدلي السريري. غياب التنبيه لا يعني انعدام الخطر.',
-        en: 'These starter rules are not a substitute for a licensed, current drug-interaction database or clinical pharmacist review. Absence of an alert does not mean absence of risk.',
+        ar: 'هذه القواعد المعتمدة المحدودة ليست بديلاً عن قاعدة تفاعلات دوائية مرخصة وحديثة أو مراجعة صيدلي سريري. التغطية غير كافية، وغياب التنبيه لا يعني غياب الخطر. لا يعدّل النظام أي وصفة تلقائياً.',
+        en: 'These limited approved rules are not a substitute for a licensed, current drug-interaction database or clinical pharmacist review. Coverage is insufficient and absence of an alert does not mean absence of risk. The engine never modifies prescriptions automatically.',
       },
+      warnings,
     },
   };
 }

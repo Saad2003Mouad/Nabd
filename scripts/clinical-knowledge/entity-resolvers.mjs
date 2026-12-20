@@ -3,13 +3,94 @@ import { nameMatchKey } from './parsers.mjs';
 
 export class NameResolver {
   constructor(rows = []) {
-    this.byName = new Map(rows.map((row) => [row.normalizedName, row.id]));
+    this.byName = new Map();
+    this.idsByName = new Map();
+    this.aliasKeys = new Set();
+    for (const row of rows) {
+      const key = row.normalizedName;
+      if (!key) continue;
+      if (!this.byName.has(key)) this.byName.set(key, row.id);
+      if (!this.idsByName.has(key)) this.idsByName.set(key, new Set());
+      this.idsByName.get(key).add(row.id);
+    }
     this.used = new Set(this.byName.keys());
   }
 
+  registerAlias(normalizedName, id) {
+    if (!normalizedName || !id) return;
+    this.aliasKeys.add(normalizedName);
+    if (!this.byName.has(normalizedName)) this.byName.set(normalizedName, id);
+    if (!this.idsByName.has(normalizedName)) this.idsByName.set(normalizedName, new Set());
+    this.idsByName.get(normalizedName).add(id);
+    this.used.add(normalizedName);
+  }
+
+  registerName(normalizedName, id) {
+    if (!normalizedName || !id) return;
+    if (!this.byName.has(normalizedName)) this.byName.set(normalizedName, id);
+    if (!this.idsByName.has(normalizedName)) this.idsByName.set(normalizedName, new Set());
+    this.idsByName.get(normalizedName).add(id);
+    this.used.add(normalizedName);
+  }
+
+  match(rawName) {
+    const key = nameMatchKey(rawName);
+    if (!key) return { key: null, status: 'Unmatched', ids: [], matchClassification: 'Unmatched', candidates: [], evidenceSource: 'name_normalization' };
+    const ids = [...(this.idsByName.get(key) ?? [])];
+    if (ids.length === 1) {
+      const classification = this.aliasKeys.has(key) ? 'Verified Alias Match' : 'Exact Match';
+      return {
+        key,
+        status: classification,
+        ids,
+        matchClassification: classification,
+        candidates: [{ id: ids[0], normalizedName: key, classification }],
+        evidenceSource: classification === 'Verified Alias Match' ? 'active_ingredient_synonym' : 'normalized_name',
+      };
+    }
+    if (ids.length > 1) {
+      return {
+        key,
+        status: 'Ambiguous Match',
+        ids,
+        matchClassification: 'Ambiguous Match',
+        candidates: ids.map((id) => ({ id, normalizedName: key })),
+        reason: `Multiple canonical records share normalized name "${key}"`,
+        evidenceSource: 'normalized_name',
+      };
+    }
+    return { key, status: 'Unmatched', ids: [], matchClassification: 'Unmatched', candidates: [], evidenceSource: 'normalized_name' };
+  }
+
   resolve(rawName, proposedId) {
-    const key = nameMatchKey(rawName) || String(proposedId);
-    if (this.byName.has(key)) return { id: this.byName.get(key), normalizedName: key, existing: true, created: false };
+    const match = this.match(rawName);
+    const key = match.key || String(proposedId);
+    if (match.ids.length === 1) {
+      return {
+        id: match.ids[0],
+        normalizedName: key,
+        existing: true,
+        created: false,
+        ambiguous: false,
+        matchClassification: match.matchClassification,
+        candidates: match.candidates,
+        evidenceSource: match.evidenceSource,
+      };
+    }
+    if (match.ids.length > 1) {
+      // Ambiguous names must never silently auto-link or overwrite existing rows.
+      return {
+        id: null,
+        normalizedName: key,
+        existing: true,
+        created: false,
+        ambiguous: true,
+        matchClassification: 'Ambiguous Match',
+        candidates: match.candidates,
+        reason: match.reason,
+        evidenceSource: match.evidenceSource,
+      };
+    }
     let unique = key;
     let suffix = 2;
     while (this.used.has(unique)) {
@@ -17,8 +98,19 @@ export class NameResolver {
       suffix += 1;
     }
     this.byName.set(unique, proposedId);
+    if (!this.idsByName.has(unique)) this.idsByName.set(unique, new Set());
+    this.idsByName.get(unique).add(proposedId);
     this.used.add(unique);
-    return { id: proposedId, normalizedName: unique, existing: false, created: true };
+    return {
+      id: proposedId,
+      normalizedName: unique,
+      existing: false,
+      created: true,
+      ambiguous: false,
+      matchClassification: 'Unmatched',
+      candidates: [],
+      evidenceSource: 'normalized_name',
+    };
   }
 }
 
@@ -33,27 +125,59 @@ export async function loadIngredientResolver(prisma) {
   const synonyms = await prisma.activeIngredientSynonym.findMany({ select: { ingredientId: true, normalizedName: true } });
   for (const synonym of synonyms) {
     if (!synonym.normalizedName) continue;
-    resolver.used.add(synonym.normalizedName);
-    if (!resolver.byName.has(synonym.normalizedName)) resolver.byName.set(synonym.normalizedName, synonym.ingredientId);
+    resolver.registerAlias(synonym.normalizedName, synonym.ingredientId);
   }
   return resolver;
 }
 
-export function resolveName(resolver, rawName, prefix) {
+export function resolveNameDetailed(resolver, rawName, prefix) {
   if (!rawName) return null;
-  const key = nameMatchKey(rawName);
-  if (!key) return null;
-  if (resolver.byName.has(key)) return { id: resolver.byName.get(key), created: false, normalizedName: key };
-  let unique = key;
+  const match = resolver.match(rawName);
+  if (!match.key) return null;
+  if (match.ids.length === 1) {
+    return {
+      id: match.ids[0],
+      created: false,
+      normalizedName: match.key,
+      matchClassification: match.matchClassification,
+      candidates: match.candidates,
+      evidenceSource: match.evidenceSource,
+    };
+  }
+  if (match.ids.length > 1) {
+    return {
+      id: null,
+      created: false,
+      ambiguous: true,
+      normalizedName: match.key,
+      matchClassification: 'Ambiguous Match',
+      candidates: match.candidates,
+      reason: match.reason,
+      evidenceSource: match.evidenceSource,
+    };
+  }
+  let unique = match.key;
   let suffix = 2;
   while (resolver.used.has(unique)) {
-    unique = `${key}::${suffix}`;
+    unique = `${match.key}::${suffix}`;
     suffix += 1;
   }
   const id = deterministicId(prefix, unique);
-  resolver.byName.set(unique, id);
-  resolver.used.add(unique);
-  return { id, created: true, normalizedName: unique };
+  resolver.registerName(unique, id);
+  return {
+    id,
+    created: true,
+    normalizedName: unique,
+    matchClassification: 'Unmatched',
+    candidates: [],
+    evidenceSource: 'normalized_name',
+  };
+}
+
+export function resolveName(resolver, rawName, prefix) {
+  const resolved = resolveNameDetailed(resolver, rawName, prefix);
+  if (!resolved || !resolved.id) return null;
+  return { id: resolved.id, created: resolved.created, normalizedName: resolved.normalizedName };
 }
 
 const ROUTE_DEFINITIONS = [
@@ -115,10 +239,10 @@ export async function ensureDosageForms(prisma, resolver, names) {
   for (const rawName of names) {
     if (!rawName) continue;
     const key = nameMatchKey(rawName);
-    if (!key || resolver.byName.has(key)) continue;
+    const existing = resolver.match(rawName);
+    if (!key || existing.ids.length) continue;
     const id = deterministicId('df', key);
-    resolver.byName.set(key, id);
-    resolver.used.add(key);
+    resolver.registerName(key, id);
     rows.push({
       id,
       code: `DF_${createHash('sha1').update(key).digest('hex').slice(0, 16).toUpperCase()}`,
@@ -137,10 +261,10 @@ export async function ensureManufacturers(prisma, resolver, names) {
   for (const rawName of names) {
     if (!rawName) continue;
     const key = nameMatchKey(rawName);
-    if (!key || resolver.byName.has(key)) continue;
+    const existing = resolver.match(rawName);
+    if (!key || existing.ids.length) continue;
     const id = deterministicId('mfr', key);
-    resolver.byName.set(key, id);
-    resolver.used.add(key);
+    resolver.registerName(key, id);
     rows.push({
       id,
       name: String(rawName).trim(),
@@ -159,10 +283,10 @@ export async function ensureBrands(prisma, resolver, names) {
   for (const rawName of names) {
     if (!rawName) continue;
     const key = nameMatchKey(rawName);
-    if (!key || resolver.byName.has(key)) continue;
+    const existing = resolver.match(rawName);
+    if (!key || existing.ids.length) continue;
     const id = deterministicId('brand', key);
-    resolver.byName.set(key, id);
-    resolver.used.add(key);
+    resolver.registerName(key, id);
     rows.push({
       id,
       name: String(rawName).trim(),
@@ -181,10 +305,10 @@ export async function ensureIngredients(prisma, resolver, names) {
   for (const rawName of names) {
     if (!rawName) continue;
     const key = nameMatchKey(rawName);
-    if (!key || resolver.byName.has(key)) continue;
+    const existing = resolver.match(rawName);
+    if (!key || existing.ids.length) continue;
     const id = deterministicId('ing', key);
-    resolver.byName.set(key, id);
-    resolver.used.add(key);
+    resolver.registerName(key, id);
     rows.push({
       id,
       canonicalName: String(rawName).trim(),

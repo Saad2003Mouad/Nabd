@@ -14,7 +14,7 @@ import {
   finishBatch,
   getOrCreateBatch,
   languageCode,
-  parseStrength,
+  parseStrengthResult,
   recordImportError,
   writeChunksWithCheckpoint,
 } from './pipeline.mjs';
@@ -355,11 +355,11 @@ export async function parseRxNormArchive(zipPath, { logger = () => {} } = {}) {
         strengthMissing += 1;
         continue;
       }
-      const parsed = parseStrength(record.rawStrength);
-      if (parsed) strengthParsed += 1;
+      const parsedResult = parseStrengthResult(record.rawStrength);
+      if (parsedResult.ok) strengthParsed += 1;
       else {
         strengthUnparsed += 1;
-        if (unparsedStrengthExamples.length < 20) unparsedStrengthExamples.push({ cui: productCui, ingredientCui, raw: record.rawStrength });
+        if (unparsedStrengthExamples.length < 20) unparsedStrengthExamples.push({ cui: productCui, ingredientCui, raw: record.rawStrength, reason: parsedResult.reason });
       }
     }
     productIngredientMap.set(productCui, ingredientRecords);
@@ -437,16 +437,41 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
     const now = new Date();
     const reviewStatus = assertImportReviewStatus('IMPORTED');
 
-    // Resolve ingredients (normalized-name deduplicated).
+    // Resolve ingredients (normalized-name deduplicated; ambiguous names are never auto-linked).
     const ingredientResolver = await loadNameResolver(prisma, 'activeIngredient');
     const ingredientCuiToId = new Map();
     const ingredientRows = [];
     const ingredientNameById = new Map();
+    const crosswalkRows = [];
+    const ambiguous = [];
+    const recordAmbiguous = (entityType, sourceNativeId, resolved, context) => {
+      ambiguous.push({ entityType, sourceNativeId, context });
+      crosswalkRows.push({
+        id: deterministicId('xwalk', `RxNorm:${entityType}:${sourceNativeId}:${(resolved.candidates ?? []).map((item) => item.id).join(',')}`),
+        batchId: batch.id,
+        entityType,
+        entityId: null,
+        sourceSystem: 'RxNorm',
+        sourceNativeId: String(sourceNativeId),
+        targetSystem: null,
+        targetId: null,
+        matchClassification: 'Ambiguous Match',
+        confidence: null,
+        reason: resolved.reason ?? `Multiple canonical ${entityType} rows share the normalized name`,
+        candidates: resolved.candidates ?? [],
+        evidenceSource: resolved.evidenceSource ?? 'normalized_name',
+        createdAt: now,
+      });
+    };
     for (const cui of [...parsed.ingredientCuis].sort((a, b) => Number(a) - Number(b))) {
       const info = parsed.conso.get(cui);
       if (!info?.name) continue;
       const proposedId = deterministicId('rxnorm_in', cui);
       const resolved = ingredientResolver.resolve(info.name, proposedId);
+      if (resolved.ambiguous || !resolved.id) {
+        recordAmbiguous('ActiveIngredient', cui, resolved, { name: info.name });
+        continue;
+      }
       ingredientCuiToId.set(cui, resolved.id);
       ingredientNameById.set(resolved.id, info.name);
       if (resolved.created) {
@@ -517,6 +542,10 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
       if (!info?.name) continue;
       const proposedId = deterministicId('rxnorm_bn', cui);
       const resolved = brandResolver.resolve(info.name, proposedId);
+      if (resolved.ambiguous || !resolved.id) {
+        recordAmbiguous('DrugBrand', cui, resolved, { name: info.name });
+        continue;
+      }
       brandCuiToId.set(cui, resolved.id);
       if (resolved.created) {
         brandRows.push({
@@ -538,13 +567,25 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
       if (!bracket) continue;
       const key = nameMatchKey(bracket);
       if (!key) continue;
-      const existing = brandResolver.byName.get(key);
-      if (existing) {
-        bracketBrandIdByProductCui.set(cui, existing);
+      const existingMatch = brandResolver.match(bracket);
+      if (existingMatch.ids.length === 1) {
+        bracketBrandIdByProductCui.set(cui, existingMatch.ids[0]);
+        continue;
+      }
+      if (existingMatch.ids.length > 1) {
+        recordAmbiguous('DrugBrand', cui, {
+          candidates: existingMatch.candidates,
+          reason: existingMatch.reason,
+          evidenceSource: existingMatch.evidenceSource,
+        }, { name: bracket });
         continue;
       }
       const proposedId = deterministicId('rxnorm_bracket_brand', key);
       const resolved = brandResolver.resolve(bracket, proposedId);
+      if (resolved.ambiguous || !resolved.id) {
+        recordAmbiguous('DrugBrand', cui, resolved, { name: bracket });
+        continue;
+      }
       bracketBrandIdByProductCui.set(cui, resolved.id);
       if (resolved.created) {
         brandRows.push({
@@ -577,6 +618,10 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
       if (!info?.name) continue;
       const proposedId = deterministicId('rxnorm_df', cui);
       const resolved = formResolver.resolve(info.name, proposedId);
+      if (resolved.ambiguous || !resolved.id) {
+        recordAmbiguous('DrugDosageForm', cui, resolved, { name: info.name });
+        continue;
+      }
       formCuiToId.set(cui, resolved.id);
       if (resolved.created) {
         formRows.push({
@@ -594,6 +639,14 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
       writeChunk: async (tx, slice) => {
         const result = await tx.drugDosageForm.createMany({ data: slice, skipDuplicates: true });
         return { recordsCreated: result.count, recordsSkipped: slice.length - result.count, stats: { doseForms: result.count } };
+      },
+    });
+    await writeChunksWithCheckpoint(prisma, batch, 'rxnorm_crosswalk_candidates', crosswalkRows, {
+      chunkSize: 1000,
+      label: 'RxNorm crosswalk candidates',
+      writeChunk: async (tx, slice) => {
+        const result = await tx.clinicalCrosswalkCandidate.createMany({ data: slice, skipDuplicates: true });
+        return { recordsCreated: result.count, recordsSkipped: slice.length - result.count, stats: { crosswalkCandidates: result.count } };
       },
     });
 
@@ -687,6 +740,19 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
 
     // Product-ingredient relations including parsed strengths and units.
     const productIngredientRows = [];
+    const productRouteRows = [];
+    for (const row of productRows) {
+      if (row.routeId) {
+        productRouteRows.push({
+          id: deterministicId('rxn_pr', `${row.id}:${row.routeId}`),
+          productId: row.id,
+          routeId: row.routeId,
+          rawRoute: null,
+          isPrimary: true,
+          createdAt: now,
+        });
+      }
+    }
     let strengthParsedFinal = 0;
     let strengthUnparsedFinal = 0;
     let strengthMissingFinal = 0;
@@ -703,9 +769,14 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
         let strengthUnitId = null;
         let basisValue = null;
         let basisUnitId = null;
-        if (!record.rawStrength) strengthMissingFinal += 1;
-        else {
-          const strength = parseStrength(record.rawStrength);
+        let strengthKind = 'UNKNOWN';
+        let strengthParseReason = null;
+        if (!record.rawStrength) {
+          strengthMissingFinal += 1;
+          strengthParseReason = 'MISSING';
+        } else {
+          const strengthResult = parseStrengthResult(record.rawStrength);
+          const strength = strengthResult.ok ? strengthResult.parsed : null;
           const inRange = strength
             && strength.strengthValue < 1e8
             && (strength.basisValue === null || strength.basisValue < 1e8);
@@ -714,10 +785,14 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
             strengthValue = strength.strengthValue;
             strengthUnitId = unitIds.get(strength.strengthUnitCode);
             basisValue = strength.basisValue;
+            strengthKind = strength.strengthKind;
             if (strength.basisUnitCode && unitIds.has(strength.basisUnitCode)) basisUnitId = unitIds.get(strength.basisUnitCode);
           } else {
             strengthUnparsedFinal += 1;
-            if (unparsedExamples.length < 20) unparsedExamples.push({ productCui: cui, ingredientCui, raw: record.rawStrength });
+            strengthParseReason = strengthResult.ok ? (inRange ? 'UNIT_NOT_SEEDED' : 'OUT_OF_RANGE') : strengthResult.reason;
+            if (unparsedExamples.length < 20) {
+              unparsedExamples.push({ productCui: cui, ingredientCui, raw: record.rawStrength, reason: strengthParseReason });
+            }
           }
         }
         productIngredientRows.push({
@@ -728,17 +803,37 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
           strengthUnitId,
           basisValue,
           basisUnitId,
+          strengthRaw: record.rawStrength ?? null,
+          strengthKind,
+          strengthParseReason,
           createdAt: now,
         });
       }
     }
+    await writeChunksWithCheckpoint(prisma, batch, 'rxnorm_product_routes', productRouteRows, {
+      chunkSize: 1000,
+      label: 'RxNorm product routes',
+      writeChunk: async (tx, slice) => {
+        const result = await tx.drugProductRoute.createMany({ data: slice, skipDuplicates: true });
+        return { recordsCreated: result.count, recordsSkipped: slice.length - result.count, stats: { productRoutes: result.count } };
+      },
+    });
     await writeChunksWithCheckpoint(prisma, batch, 'rxnorm_product_ingredients', productIngredientRows, {
       chunkSize: 1000,
       label: 'RxNorm product ingredients',
       writeChunk: async (tx, slice) => {
         const existingRows = await tx.drugProductIngredient.findMany({
           where: { id: { in: slice.map((row) => row.id) } },
-          select: { id: true, strengthValue: true, strengthUnitId: true, basisValue: true, basisUnitId: true },
+          select: {
+            id: true,
+            strengthValue: true,
+            strengthUnitId: true,
+            basisValue: true,
+            basisUnitId: true,
+            strengthRaw: true,
+            strengthKind: true,
+            strengthParseReason: true,
+          },
         });
         const existingById = new Map(existingRows.map((row) => [row.id, row]));
         const toCreate = slice.filter((row) => !existingById.has(row.id));
@@ -750,7 +845,10 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
           const changed = !numEqual(existing.strengthValue, row.strengthValue)
             || (existing.strengthUnitId ?? null) !== (row.strengthUnitId ?? null)
             || !numEqual(existing.basisValue, row.basisValue)
-            || (existing.basisUnitId ?? null) !== (row.basisUnitId ?? null);
+            || (existing.basisUnitId ?? null) !== (row.basisUnitId ?? null)
+            || (existing.strengthRaw ?? null) !== (row.strengthRaw ?? null)
+            || (existing.strengthKind ?? 'UNKNOWN') !== (row.strengthKind ?? 'UNKNOWN')
+            || (existing.strengthParseReason ?? null) !== (row.strengthParseReason ?? null);
           if (!changed) continue;
           await tx.drugProductIngredient.update({
             where: { id: row.id },
@@ -759,6 +857,9 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
               strengthUnitId: row.strengthUnitId,
               basisValue: row.basisValue,
               basisUnitId: row.basisUnitId,
+              strengthRaw: row.strengthRaw,
+              strengthKind: row.strengthKind,
+              strengthParseReason: row.strengthParseReason,
             },
           });
           updated += 1;
@@ -872,6 +973,9 @@ export async function importRxNorm(prisma, { resume = false, retry = false, logg
         productsWithUnresolvedIngredients: unresolvedProductCount,
         productsUsingRxnAiFallback: parsed.stats.productsUsingRxnAiFallback,
         productsUsingProductTradenameFallback: parsed.stats.productsUsingProductTradenameFallback,
+        productRoutes: productRouteRows.length,
+        ambiguousMatches: ambiguous.length,
+        crosswalkCandidates: crosswalkRows.length,
         strengthParsed: strengthParsedFinal,
         strengthUnparsed: strengthUnparsedFinal,
         strengthMissing: strengthMissingFinal,

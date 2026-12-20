@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
-  "generatedAt": "2026-12-18T00:04:46.494Z",
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T22:33:57.983Z",
   "database": {
-    "sizeBytes": 434222771,
-    "sizePretty": "414 MB"
+    "sizeBytes": 440112819,
+    "sizePretty": "420 MB"
   },
   "counts": {
     "sourceCount": 11,
@@ -14,7 +14,7 @@
     "sectionCount": 1481,
     "sectionBytes": 2695253,
     "batchCount": 13,
-    "errorCount": 8,
+    "errorCount": 11,
     "stagedCount": 155,
     "ingredientCount": 11088,
     "synonymCount": 8487,
@@ -32,9 +32,435 @@
     "guidelineVersionCount": 2,
     "localMarketProductCount": 0,
     "localProductPriceCount": 0,
-    "doseGuidelineCount": 0
+    "doseGuidelineCount": 0,
+    "evidenceCount": 23,
+    "evidenceWithSourceCount": 0,
+    "evidenceLinkCount": 0,
+    "reviewHistoryCount": 0,
+    "crosswalkCandidateCount": 0,
+    "calculatorCount": 22,
+    "calculatorVersionCount": 22,
+    "calculatorTestCaseCount": 44,
+    "calculatorEvidenceLinkCount": 23,
+    "calculatorResultCount": 1,
+    "calculatorResultLinkedCount": 0,
+    "guidelineRecommendationCount": 529,
+    "recommendationEvidenceLinkCount": 0,
+    "approvedRecommendationCount": 0,
+    "rejectedRecommendationCount": 0,
+    "productRouteLinkCount": 0,
+    "productsWithRouteLink": 0,
+    "linksWithStrengthRaw": 0,
+    "productsWithParsedStrength": 162126,
+    "productsWithAnySourceIdentifier": 221950,
+    "productsWithCrossSourceIdentifier": 0,
+    "sourceRecordOcrNeededCount": 43,
+    "sourceRecordProcessedCount": 715,
+    "rawFallbackSectionCount": 0,
+    "paragraphIndexedSectionCount": 0,
+    "rtlSectionCount": 44,
+    "fileObjectCount": 0
+  },
+  "sources": [
+    {
+      "key": "rxnorm_cpsc_2026",
+      "alias": "rxnorm",
+      "name": "RxNorm Current Prescribable Content",
+      "publisher": "U.S. National Library of Medicine",
+      "verificationStatus": "VERIFIED",
+      "licenseIdentifier": "NLM-RXNORM-TERMS",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "CPSC 2026-12-07",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": "2026-12-07T00:00:00.000Z",
+      "latestVersionLastImportStatus": "COMPLETED",
+      "latestVersionLastImportFinishedAt": "2026-12-17T09:14:28.450Z",
+      "latestBatchId": "batch_932da769b86403a47ba30076",
+      "latestBatchStatus": "COMPLETED",
+      "latestBatchRecordsRead": 9595,
+      "latestBatchRecordsCreated": 9595,
+      "latestBatchRecordsUpdated": 0,
+      "latestBatchRecordsSkipped": 0,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 0,
+      "latestBatchFinishedAt": "2026-12-17T09:14:28.450Z",
+      "documents": 1,
+      "identifiers": 43350,
+      "sourceRecords": 0,
+      "sections": 0,
+      "staged": 0,
+      "batches": 3
+    },
+    {
+      "key": "openfda_drugsfda",
+      "alias": "drugsfda",
+      "name": "openFDA Drugs@FDA",
+      "publisher": "U.S. Food and Drug Administration",
+      "verificationStatus": "VERIFIED",
+      "licenseIdentifier": "OPENFDA-PUBLIC-DOMAIN",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "openFDA Drugs@FDA supplied snapshot 2026-12-17",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": null,
+      "latestVersionLastImportStatus": "COMPLETED_WITH_ERRORS",
+      "latestVersionLastImportFinishedAt": "2026-12-17T09:08:17.488Z",
+      "latestBatchId": "batch_f51d1d500f1cfaf2fb14ea39",
+      "latestBatchStatus": "COMPLETED_WITH_ERRORS",
+      "latestBatchRecordsRead": 29518,
+      "latestBatchRecordsCreated": 203196,
+      "latestBatchRecordsUpdated": 0,
+      "latestBatchRecordsSkipped": 0,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 1,
+      "latestBatchFinishedAt": "2026-12-17T09:08:17.488Z",
+      "documents": 1,
+      "identifiers": 52123,
+      "sourceRecords": 29518,
+      "sections": 0,
+      "staged": 0,
+      "batches": 1
+    },
+    {
+      "key": "openfda_ndc",
+      "alias": "ndc",
+      "name": "openFDA NDC Directory",
+      "publisher": "U.S. Food and Drug Administration",
+      "verificationStatus": "VERIFIED",
+      "licenseIdentifier": "OPENFDA-PUBLIC-DOMAIN",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "openFDA NDC supplied snapshot 2026-12-17",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": null,
+      "latestVersionLastImportStatus": "COMPLETED_WITH_ERRORS",
+      "latestVersionLastImportFinishedAt": "2026-12-17T23:01:03.255Z",
+      "latestBatchId": "batch_723e7b50fe4d33b27c26e3ca",
+      "latestBatchStatus": "COMPLETED_WITH_ERRORS",
+      "latestBatchRecordsRead": 138961,
+      "latestBatchRecordsCreated": 538894,
+      "latestBatchRecordsUpdated": 0,
+      "latestBatchRecordsSkipped": 7654,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 1,
+      "latestBatchFinishedAt": "2026-12-17T23:01:03.255Z",
+      "documents": 1,
+      "identifiers": 136533,
+      "sourceRecords": 0,
+      "sections": 0,
+      "staged": 0,
+      "batches": 1
+    },
+    {
+      "key": "openfda_drug_labels",
+      "alias": "labels",
+      "name": "openFDA Drug Labeling",
+      "publisher": "U.S. Food and Drug Administration",
+      "verificationStatus": "VERIFIED",
+      "licenseIdentifier": "OPENFDA-PUBLIC-DOMAIN",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "openFDA drug-label supplied snapshot 2026-12-17 (14 partitions)",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": null,
+      "latestVersionLastImportStatus": "COMPLETED",
+      "latestVersionLastImportFinishedAt": "2026-12-17T23:32:41.995Z",
+      "latestBatchId": "batch_44071ffb8977222d90ce33a7",
+      "latestBatchStatus": "COMPLETED",
+      "latestBatchRecordsRead": 266000,
+      "latestBatchRecordsCreated": 916,
+      "latestBatchRecordsUpdated": 0,
+      "latestBatchRecordsSkipped": 265860,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 0,
+      "latestBatchFinishedAt": "2026-12-17T23:32:41.995Z",
+      "documents": 14,
+      "identifiers": 0,
+      "sourceRecords": 140,
+      "sections": 776,
+      "staged": 0,
+      "batches": 1
+    },
+    {
+      "key": "ddinter",
+      "alias": "ddinter",
+      "name": "DDInter drug-drug interaction dataset",
+      "publisher": "DDInter",
+      "verificationStatus": "RESTRICTED",
+      "licenseIdentifier": "CC-BY-NC-SA-4.0",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "DDInter supplied CSV snapshot 2026-12-17",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": null,
+      "latestVersionLastImportStatus": "COMPLETED",
+      "latestVersionLastImportFinishedAt": "2026-12-17T23:36:08.563Z",
+      "latestBatchId": "batch_c031c727d238ac631fb1adf1",
+      "latestBatchStatus": "COMPLETED",
+      "latestBatchRecordsRead": 222383,
+      "latestBatchRecordsCreated": 0,
+      "latestBatchRecordsUpdated": 0,
+      "latestBatchRecordsSkipped": 62148,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 0,
+      "latestBatchFinishedAt": "2026-12-17T23:36:08.563Z",
+      "documents": 1,
+      "identifiers": 0,
+      "sourceRecords": 0,
+      "sections": 0,
+      "staged": 0,
+      "batches": 1
+    },
+    {
+      "key": "who_atc_ddd_2026",
+      "alias": "who-atc",
+      "name": "WHO ATC/DDD 2026 new codes and alterations workbook",
+      "publisher": "WHO Collaborating Centre for Drug Statistics Methodology",
+      "verificationStatus": "RESTRICTED",
+      "licenseIdentifier": "WHOCC-ATC-DDD-2026",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "2026 update workbook",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": "2026-01-01T00:00:00.000Z",
+      "latestVersionLastImportStatus": "COMPLETED",
+      "latestVersionLastImportFinishedAt": "2026-12-17T23:38:33.232Z",
+      "latestBatchId": "batch_23bce1b724345fbdefcc6465",
+      "latestBatchStatus": "COMPLETED",
+      "latestBatchRecordsRead": 502,
+      "latestBatchRecordsCreated": 502,
+      "latestBatchRecordsUpdated": 0,
+      "latestBatchRecordsSkipped": 0,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 0,
+      "latestBatchFinishedAt": "2026-12-17T23:38:33.232Z",
+      "documents": 1,
+      "identifiers": 0,
+      "sourceRecords": 251,
+      "sections": 0,
+      "staged": 155,
+      "batches": 1
+    },
+    {
+      "key": "who_atc_ddd_guidelines_2026",
+      "alias": "who-atc-guidelines",
+      "name": "WHO ATC/DDD classification and assignment guidelines 2026",
+      "publisher": "WHO Collaborating Centre for Drug Statistics Methodology",
+      "verificationStatus": "RESTRICTED",
+      "licenseIdentifier": "WHOCC-ATC-DDD-2026",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "2026 edition",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": null,
+      "latestVersionLastImportStatus": "COMPLETED",
+      "latestVersionLastImportFinishedAt": "2026-12-20T22:08:39.026Z",
+      "latestBatchId": "batch_33744c5612cac52565639845",
+      "latestBatchStatus": "COMPLETED",
+      "latestBatchRecordsRead": 257,
+      "latestBatchRecordsCreated": 0,
+      "latestBatchRecordsUpdated": 512,
+      "latestBatchRecordsSkipped": 0,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 1,
+      "latestBatchFinishedAt": "2026-12-20T22:08:39.026Z",
+      "documents": 1,
+      "identifiers": 0,
+      "sourceRecords": 257,
+      "sections": 255,
+      "staged": 0,
+      "batches": 1
+    },
+    {
+      "key": "yemen_neml_2019",
+      "alias": "yemen-neml-2019",
+      "name": "Yemen National Essential Medicines List 2019",
+      "publisher": "Yemen Ministry of Public Health and Population",
+      "verificationStatus": "NEEDS_REVIEW",
+      "licenseIdentifier": "YEMEN-MOH-UNKNOWN-REUSE",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "2019 supplied document",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": null,
+      "latestVersionLastImportStatus": "COMPLETED",
+      "latestVersionLastImportFinishedAt": "2026-12-20T22:09:07.188Z",
+      "latestBatchId": "batch_e5aeb153c3b42940ee08aaeb",
+      "latestBatchStatus": "COMPLETED",
+      "latestBatchRecordsRead": 39,
+      "latestBatchRecordsCreated": 0,
+      "latestBatchRecordsUpdated": 78,
+      "latestBatchRecordsSkipped": 0,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 1,
+      "latestBatchFinishedAt": "2026-12-20T22:09:07.188Z",
+      "documents": 1,
+      "identifiers": 0,
+      "sourceRecords": 39,
+      "sections": 39,
+      "staged": 0,
+      "batches": 1
+    },
+    {
+      "key": "yemen_treatment_guidelines_2024",
+      "alias": "yemen-guidelines-2024",
+      "name": "Yemen Treatment Guidelines and Essential Medicines List, 3rd edition 2024",
+      "publisher": "Yemen Ministry of Public Health and Population",
+      "verificationStatus": "NEEDS_REVIEW",
+      "licenseIdentifier": "YEMEN-MOH-UNKNOWN-REUSE",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "3rd edition 2024",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": null,
+      "latestVersionLastImportStatus": "COMPLETED",
+      "latestVersionLastImportFinishedAt": "2026-12-20T22:12:44.737Z",
+      "latestBatchId": "batch_e0d4af4f906bc8a5ab77e956",
+      "latestBatchStatus": "COMPLETED",
+      "latestBatchRecordsRead": 354,
+      "latestBatchRecordsCreated": 0,
+      "latestBatchRecordsUpdated": 708,
+      "latestBatchRecordsSkipped": 0,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 1,
+      "latestBatchFinishedAt": "2026-12-20T22:12:44.737Z",
+      "documents": 1,
+      "identifiers": 0,
+      "sourceRecords": 354,
+      "sections": 354,
+      "staged": 0,
+      "batches": 1
+    },
+    {
+      "key": "yemen_neml_2023",
+      "alias": "yemen-neml-2023",
+      "name": "Yemen Essential Medicines List, 7th edition",
+      "publisher": "Yemen Ministry of Public Health and Population",
+      "verificationStatus": "NEEDS_REVIEW",
+      "licenseIdentifier": "YEMEN-MOH-UNKNOWN-REUSE",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "7th edition (supplied 2023 filename; cover date 2022)",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": null,
+      "latestVersionLastImportStatus": "COMPLETED",
+      "latestVersionLastImportFinishedAt": "2026-12-20T22:13:14.865Z",
+      "latestBatchId": "batch_51854180540aeacb58849331",
+      "latestBatchStatus": "COMPLETED",
+      "latestBatchRecordsRead": 32,
+      "latestBatchRecordsCreated": 0,
+      "latestBatchRecordsUpdated": 59,
+      "latestBatchRecordsSkipped": 0,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 2,
+      "latestBatchFinishedAt": "2026-12-20T22:13:14.865Z",
+      "documents": 1,
+      "identifiers": 0,
+      "sourceRecords": 32,
+      "sections": 27,
+      "staged": 0,
+      "batches": 1
+    },
+    {
+      "key": "yemen_medicine_policy_2024_2033",
+      "alias": "yemen-policy",
+      "name": "Yemeni National Medicine Policy 2024-2033",
+      "publisher": "Yemen Ministry of Public Health and Population",
+      "verificationStatus": "NEEDS_REVIEW",
+      "licenseIdentifier": "YEMEN-MOH-UNKNOWN-REUSE",
+      "licenseOperationalUseAllowed": false,
+      "latestVersion": "2024-2033 (from document title page)",
+      "latestVersionStatus": "IMPORTED",
+      "latestVersionReleaseDate": null,
+      "latestVersionLastImportStatus": "COMPLETED",
+      "latestVersionLastImportFinishedAt": "2026-12-20T22:13:34.251Z",
+      "latestBatchId": "batch_808347d19259aab4d40914ed",
+      "latestBatchStatus": "COMPLETED",
+      "latestBatchRecordsRead": 33,
+      "latestBatchRecordsCreated": 0,
+      "latestBatchRecordsUpdated": 63,
+      "latestBatchRecordsSkipped": 0,
+      "latestBatchRecordsFailed": 0,
+      "latestBatchErrorCount": 0,
+      "latestBatchWarningCount": 2,
+      "latestBatchFinishedAt": "2026-12-20T22:13:34.251Z",
+      "documents": 1,
+      "identifiers": 0,
+      "sourceRecords": 33,
+      "sections": 30,
+      "staged": 0,
+      "batches": 1
+    }
+  ],
+  "productCatalog": {
+    "products": 221950,
+    "productsWithIngredients": 219389,
+    "productsWithoutIngredients": 2561,
+    "ingredientCoveragePct": 98.85,
+    "productsWithParsedStrength": 162126,
+    "strengthCoveragePct": 73.05,
+    "productIngredientLinks": 324240,
+    "productIngredientLinksWithStrength": 203482,
+    "productIngredientLinksMissingStrength": 120758,
+    "productsWithAnySourceIdentifier": 221950,
+    "productsWithCrossSourceIdentifier": 0,
+    "crossSourceLinkPct": 0,
+    "productRouteLinks": 0,
+    "routeStats": {
+      "total_products": 221950,
+      "products_with_routes": 0,
+      "products_with_multiple_routes": 0,
+      "max_routes_per_product": 0
+    },
+    "duplicateProductStats": [
+      {
+        "sameNameGroups": 14349,
+        "sameNameRedundant": 132880,
+        "sameIdentityGroups": 17705,
+        "sameIdentityRedundant": 124323
+      }
+    ],
+    "crosswalkByClassification": [],
+    "crosswalkBySystem": [],
+    "stagedByMatchClassification": [
+      {
+        "classification": "UNCLASSIFIED",
+        "status": "STAGED",
+        "count": 155
+      }
+    ]
   },
   "reviewStatus": {
+    "entities": {
+      "DrugProduct": {
+        "IMPORTED": 221950
+      },
+      "ActiveIngredient": {
+        "IMPORTED": 11088
+      },
+      "DrugBrand": {
+        "IMPORTED": 46439
+      },
+      "DrugInteraction": {},
+      "DrugSafetyRule": {},
+      "ClinicalEvidenceRecord": {
+        "IMPORTED": 23
+      },
+      "GuidelineRecommendation": {
+        "PENDING_REVIEW": 529
+      },
+      "ClinicalCalculatorVersion": {
+        "PENDING_REVIEW": 22
+      },
+      "ClinicalGuidelineVersion": {
+        "PENDING_REVIEW": 2
+      },
+      "ClinicalSourceRecord": {
+        "IMPORTED": 29754,
+        "PENDING_REVIEW": 870
+      }
+    },
     "drugProducts": [
       {
         "_count": {
@@ -89,6 +515,404 @@
       }
     ]
   },
+  "evidenceAndRecommendations": {
+    "evidenceCount": 23,
+    "evidenceWithSourceCount": 0,
+    "evidenceLinkCount": 0,
+    "evidenceByReview": [
+      {
+        "_count": {
+          "_all": 23
+        },
+        "reviewStatus": "IMPORTED"
+      }
+    ],
+    "evidenceLinksByEntity": [],
+    "recommendationCount": 529,
+    "recommendationEvidenceLinkCount": 0,
+    "recommendationStats": {
+      "total": 529,
+      "with_source_record": 529,
+      "with_source_page": 529,
+      "with_source_locator": 529,
+      "with_paragraph_locator": 529,
+      "approved": 0,
+      "pending": 529,
+      "rejected": 0,
+      "expired": 0
+    },
+    "recommendationsByGuideline": [
+      {
+        "guidelineCode": "WHO_ATC_DDD_GUIDELINES_2026",
+        "guidelineTitle": "Guidelines for ATC classification and DDD assignment 2026",
+        "version": "2026 edition",
+        "versionReviewStatus": "PENDING_REVIEW",
+        "recommendations": 125,
+        "pending": 125,
+        "approved": 0,
+        "rejected": 0,
+        "with_source_record": 125,
+        "with_source_page": 125,
+        "with_source_locator": 125
+      },
+      {
+        "guidelineCode": "YEMEN_TREATMENT_GUIDELINES_2024",
+        "guidelineTitle": "Yemen Treatment Guidelines and Essential Medicines List, 3rd edition 2024",
+        "version": "3rd edition 2024",
+        "versionReviewStatus": "PENDING_REVIEW",
+        "recommendations": 404,
+        "pending": 404,
+        "approved": 0,
+        "rejected": 0,
+        "with_source_record": 404,
+        "with_source_page": 404,
+        "with_source_locator": 404
+      }
+    ]
+  },
+  "calculators": {
+    "calculators": 22,
+    "versions": 22,
+    "approvedVersions": 0,
+    "pendingReviewVersions": 22,
+    "publishedVersions": 0,
+    "testCases": 44,
+    "evidenceLinks": 23,
+    "results": 1,
+    "resultsLinkedToKnowledgeVersion": 0,
+    "rows": [
+      {
+        "code": "ag-ratio",
+        "name": "نسبة الألبومين إلى الغلوبيولين",
+        "category": "LABORATORY",
+        "version_id": "cmxwcvby2003hug0ggjlxwse3",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 2,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "anion-gap",
+        "name": "فجوة الأنيون",
+        "category": "LABORATORY",
+        "version_id": "cmxwctb1t002cug0gxnu41dy4",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 3,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "bmi",
+        "name": "مؤشر كتلة الجسم",
+        "category": "VITAL_SIGNS",
+        "version_id": "cmxwcqx5g0002ug0gxnkgfmjv",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 2,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "bsa-mosteller",
+        "name": "مساحة سطح الجسم (Mosteller)",
+        "category": "VITAL_SIGNS",
+        "version_id": "cmxwcra3p000fug0gm2tv92zv",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 2,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "cha2ds2-vasc",
+        "name": "CHA₂DS₂-VASc",
+        "category": "CARDIOLOGY",
+        "version_id": "cmxwcyz3o0050ug0gfoqu80vo",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 7,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 0
+      },
+      {
+        "code": "cockcroft-gault",
+        "name": "تصفية الكرياتينين (Cockcroft-Gault)",
+        "category": "DRUG_DOSING",
+        "version_id": "cmxwcwgq10047ug0g28o24iy8",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 4,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 0
+      },
+      {
+        "code": "corrected-calcium",
+        "name": "الكالسيوم المصحح بالألبومين",
+        "category": "LABORATORY",
+        "version_id": "cmxwcsyig001zug0g4rzzajtq",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 2,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 0
+      },
+      {
+        "code": "corrected-sodium",
+        "name": "الصوديوم المصحح لفرط السكر",
+        "category": "LABORATORY",
+        "version_id": "cmxwcu3oz002qug0go35hk0gx",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 2,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 0
+      },
+      {
+        "code": "curb-65",
+        "name": "CURB-65",
+        "category": "RISK_SCORE",
+        "version_id": "cmxwdg34e000zugo4wqmqb45f",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 7,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 0
+      },
+      {
+        "code": "eag",
+        "name": "متوسط السكر التقديري من HbA1c",
+        "category": "LABORATORY",
+        "version_id": "cmxwcsmg5001nug0gle7o9icz",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 1,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "egfr-ckd-epi-2021",
+        "name": "معدل الترشيح الكبيبي (CKD-EPI 2021)",
+        "category": "LABORATORY",
+        "version_id": "cmxwcs5tc0015ug0gq9ds7tkd",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 2,
+        "input_count": 4,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "has-bled",
+        "name": "HAS-BLED",
+        "category": "CARDIOLOGY",
+        "version_id": "cmxwd3tk1005iug0gaxrqvdae",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 9,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 0
+      },
+      {
+        "code": "ideal-body-weight",
+        "name": "الوزن المثالي (Devine)",
+        "category": "DRUG_DOSING",
+        "version_id": "cmxwdhm84003cugo4noxkfm3p",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 2,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 0
+      },
+      {
+        "code": "iv-drip-rate",
+        "name": "معدل التسريب الوريدي",
+        "category": "DRUG_DOSING",
+        "version_id": "cmxwcx85s004mug0gjil77e34",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 3,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "ldl-friedewald",
+        "name": "الكوليسترول الضار المحسوب (Friedewald)",
+        "category": "LABORATORY",
+        "version_id": "cmxwcuxg00033ug0gdpzrfj71",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 3,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "map",
+        "name": "متوسط الضغط الشرياني",
+        "category": "VITAL_SIGNS",
+        "version_id": "cmxwcrvdt000sug0gwe6jllur",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 2,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "mentzer",
+        "name": "مؤشر Mentzer",
+        "category": "LABORATORY",
+        "version_id": "cmxwcvy89003uug0gxqh8j85i",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 2,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "qsofa",
+        "name": "qSOFA",
+        "category": "RISK_SCORE",
+        "version_id": "cmxwdgih2001hugo4zcj5supx",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 3,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 0
+      },
+      {
+        "code": "qtc-bazett",
+        "name": "QTc (Bazett)",
+        "category": "CARDIOLOGY",
+        "version_id": "cmxwdhgx9002yugo4ecqeyy39",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 3,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "weight-based-dose",
+        "name": "جرعة حسب الوزن",
+        "category": "PEDIATRICS",
+        "version_id": "cmxwdhsj8003pugo488ncz5at",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 5,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "wells-dvt",
+        "name": "Wells لتخثر الأوردة العميقة",
+        "category": "RISK_SCORE",
+        "version_id": "cmxwdgsrf001vugo48pig6oam",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 10,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 1
+      },
+      {
+        "code": "wells-pe",
+        "name": "Wells للانصمام الرئوي",
+        "category": "RISK_SCORE",
+        "version_id": "cmxwdh19f002gugo4cnk6dg8w",
+        "version": "1.0",
+        "reviewStatus": "PENDING_REVIEW",
+        "publishedAt": null,
+        "effectiveAt": null,
+        "evidence_links": 1,
+        "input_count": 7,
+        "output_count": 1,
+        "test_count": 2,
+        "boundary_test_count": 0
+      }
+    ]
+  },
   "staging": [
     {
       "_count": {
@@ -122,6 +946,13 @@
     },
     {
       "_count": {
+        "_all": 3
+      },
+      "severity": "WARNING",
+      "errorCode": "PDF_OCR_NEEDED"
+    },
+    {
+      "_count": {
         "_all": 2
       },
       "severity": "WARNING",
@@ -148,6 +979,18 @@
       "count": 2
     },
     {
+      "key": "who_atc_ddd_guidelines_2026",
+      "severity": "WARNING",
+      "errorCode": "PDF_OCR_NEEDED",
+      "count": 1
+    },
+    {
+      "key": "yemen_medicine_policy_2024_2033",
+      "severity": "WARNING",
+      "errorCode": "PDF_OCR_NEEDED",
+      "count": 1
+    },
+    {
       "key": "yemen_medicine_policy_2024_2033",
       "severity": "WARNING",
       "errorCode": "PDF_REUSE_LICENSE_NEEDS_REVIEW",
@@ -157,6 +1000,12 @@
       "key": "yemen_neml_2019",
       "severity": "WARNING",
       "errorCode": "PDF_REUSE_LICENSE_NEEDS_REVIEW",
+      "count": 1
+    },
+    {
+      "key": "yemen_neml_2023",
+      "severity": "WARNING",
+      "errorCode": "PDF_OCR_NEEDED",
       "count": 1
     },
     {
@@ -185,6 +1034,8 @@
       "recordsUpdated": 0,
       "recordsSkipped": 0,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 1,
       "queuedAt": "2026-12-17T07:58:02.607Z",
       "startedAt": "2026-12-17T07:58:02.602Z",
       "completedAt": "2026-12-17T08:09:23.668Z",
@@ -355,6 +1206,8 @@
       "recordsUpdated": 1170,
       "recordsSkipped": 109124,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 1,
       "queuedAt": "2026-12-17T08:12:52.302Z",
       "startedAt": "2026-12-17T08:12:52.294Z",
       "completedAt": "2026-12-17T08:35:53.538Z",
@@ -521,6 +1374,8 @@
       "recordsUpdated": 0,
       "recordsSkipped": 0,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 1,
       "queuedAt": "2026-12-17T08:46:11.652Z",
       "startedAt": "2026-12-17T08:46:11.638Z",
       "completedAt": "2026-12-17T09:08:17.488Z",
@@ -701,6 +1556,8 @@
       "recordsUpdated": 0,
       "recordsSkipped": 0,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 0,
       "queuedAt": "2026-12-17T09:12:00.626Z",
       "startedAt": "2026-12-17T09:11:59.072Z",
       "completedAt": "2026-12-17T09:14:28.450Z",
@@ -757,6 +1614,8 @@
       "recordsUpdated": 0,
       "recordsSkipped": 7654,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 1,
       "queuedAt": "2026-12-17T09:22:16.361Z",
       "startedAt": "2026-12-17T09:22:16.356Z",
       "completedAt": "2026-12-17T23:01:03.255Z",
@@ -1033,6 +1892,8 @@
       "recordsUpdated": 0,
       "recordsSkipped": 265860,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 0,
       "queuedAt": "2026-12-17T23:03:50.308Z",
       "startedAt": "2026-12-17T23:03:50.299Z",
       "completedAt": "2026-12-17T23:32:41.995Z",
@@ -1337,6 +2198,8 @@
       "recordsUpdated": 0,
       "recordsSkipped": 62148,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 0,
       "queuedAt": "2026-12-17T23:34:31.162Z",
       "startedAt": "2026-12-17T23:34:31.155Z",
       "completedAt": "2026-12-17T23:36:08.563Z",
@@ -1425,6 +2288,8 @@
       "recordsUpdated": 0,
       "recordsSkipped": 0,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 0,
       "queuedAt": "2026-12-17T23:36:49.708Z",
       "startedAt": "2026-12-17T23:36:49.698Z",
       "completedAt": "2026-12-17T23:38:33.232Z",
@@ -1592,34 +2457,50 @@
       "status": "COMPLETED",
       "importerVersion": "nabd-clinical-importer-1.1.0",
       "recordsRead": 257,
-      "recordsCreated": 512,
-      "recordsUpdated": 0,
+      "recordsCreated": 0,
+      "recordsUpdated": 512,
       "recordsSkipped": 0,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 1,
       "queuedAt": "2026-12-17T23:39:28.729Z",
       "startedAt": "2026-12-17T23:39:28.727Z",
-      "completedAt": "2026-12-17T23:39:57.194Z",
+      "completedAt": "2026-12-20T22:08:39.026Z",
       "summary": {
         "notes": [
-          "Text was extracted per page from the PDF text layer using pdfjs-dist@4.10.38 without OCR; empty or image-only pages are recorded honestly as records without section text.",
-          "Extracted pages remain PENDING_REVIEW; Arabic RTL ordering and ligatures may be imperfect and require human review.",
+          "Raw text was extracted per page from the PDF text layer using pdfjs-dist@4.10.38 without OCR; empty, garbled, or failed pages are flagged ocrNeeded and recorded honestly without replacing raw text.",
+          "Extracted pages and any explicit guideline recommendations remain PENDING_REVIEW; Arabic RTL ordering and ligatures may be imperfect and require human review.",
+          "Only explicit recommendation/drug sentences with page, paragraph, and source-record provenance were structured; no inferred clinical advice was created.",
           "WHO ATC/DDD publication terms are non-commercial and prohibit commercial copying/distribution; the extracted text remains restricted and unapproved."
         ],
         "stats": {
           "sourceRecords": 257,
+          "ocrNeededPages": 2,
+          "sectionsUpdated": 56,
           "pageTextSections": 255,
           "guidelineVersionId": "gver_b0d61e48e619838e5cc243a8",
           "pagesWrittenThisRun": 257,
+          "sourceRecordsUpdated": 57,
+          "explicitFactsExtracted": 223,
+          "recommendationsWritten": 125,
           "sectionsWrittenThisRun": 255
         },
         "parsed": {
           "pages": 257,
           "fileName": "2026 Guidelines for ATC classification and DDD assignment.pdf",
+          "rtlPages": 0,
           "emptyPages": 2,
           "nonEmptyPages": 255,
+          "ocrNeededPages": 2,
+          "ocrReasonCounts": {
+            "EMPTY_TEXT_LAYER": 2
+          },
           "extractionErrors": 0,
-          "extractedCharacters": 387809
+          "extractedCharacters": 387809,
+          "explicitFactsExtracted": 223,
+          "explicitRecommendationsDetected": 125
         },
+        "failure": null,
         "options": {
           "source": "who-atc-guidelines",
           "pdfFile": "2026 Guidelines for ATC classification and DDD assignment.pdf",
@@ -1638,12 +2519,24 @@
           "CreationDate": "D:20260116101047+01'00'",
           "PDFFormatVersion": "1.6"
         },
+        "retriedAt": "2026-12-20T22:07:05.135Z",
         "sourceKey": "who_atc_ddd_guidelines_2026",
         "startedAt": "2026-12-17T23:39:28.726Z",
-        "finishedAt": "2026-12-17T23:39:57.193Z",
+        "finishedAt": "2026-12-20T22:08:39.026Z",
+        "partitions": {},
+        "retryCount": 3,
         "checkpoints": {
           "pdf_pages": 257
         },
+        "latestStatus": "COMPLETED",
+        "donePartitions": {},
+        "failureHistory": [
+          {
+            "stack": "PrismaClientKnownRequestError: \nInvalid `prisma.$executeRawUnsafe()` invocation:\n\n\nRaw query failed. Code: `57014`. Message: `ERROR: canceling statement due to statement timeout`\n    at ei.handleRequestError (C:\\Users\\mo\\Desktop\\Nabd\\NABD\\node_modules\\@prisma\\client\\runtime\\library.js:121:7268)\n    at ei.handleAndLogRequestError (C:\\Users\\mo\\Desktop\\Nabd\\NABD\\node_modules\\@prisma\\client\\runtime\\library.js:121:6593)\n    at ei.request (C:\\Users\\mo\\Desktop\\Nabd\\NABD\\node_modules\\@prisma\\client\\runtime\\library.js:121:6300)\n    at async a (C:\\Users\\mo\\Desktop\\Nabd\\NABD\\node_modules\\@prisma\\client\\runtime\\library.js:130:9551)\n    at async prisma.$transaction.timeout (file:///C:/Users/mo/Desktop/Nabd/NABD/scripts/clinical-knowledge/import-pdfs.mjs:513:36)\n    at async Proxy._transactionWithCallback (C:\\Users\\mo\\Desktop\\Nabd\\NABD\\node_modules\\@prisma\\client\\runtime\\library.js:130:8120)\n    at async importPdfSource (file:///C:/Users/mo/Desktop/Nabd/NABD/scripts/clinical-knowledge/import-pdfs.mjs:470:22)\n    at async runCli (file:///C:/Users/mo/Desktop/Nabd/NABD/scripts/clinical-knowledge/cli.mjs:240:22)",
+            "message": "\nInvalid `prisma.$executeRawUnsafe()` invocation:\n\n\nRaw query failed. Code: `57014`. Message: `ERROR: canceling statement due to statement timeout`",
+            "failedAt": "2026-12-20T22:02:32.035Z"
+          }
+        ],
         "importerVersion": "nabd-clinical-importer-1.1.0",
         "documentMetadata": {
           "md5": "0fd1f00a2d4854505cb6951f65194d44",
@@ -1659,6 +2552,7 @@
           },
           "fileName": "2026 Guidelines for ATC classification and DDD assignment.pdf",
           "language": "en",
+          "rtlPages": 0,
           "extractor": {
             "name": "pdfjs-dist",
             "method": "PDF text layer extraction (no OCR)",
@@ -1671,14 +2565,30 @@
           "guidelineCode": "WHO_ATC_DDD_GUIDELINES_2026",
           "licenseReview": "RESTRICTED",
           "nonEmptyPages": 255,
+          "ocrNeededPages": 2,
+          "ocrReasonCounts": {
+            "EMPTY_TEXT_LAYER": 2
+          },
           "emptyPageNumbers": [
             1,
             257
           ],
           "extractionErrors": 0,
-          "textLayerQuality": "Text extracted from the embedded PDF text layer without OCR; Arabic ligatures and RTL visual ordering may be imperfect and require human review.",
+          "textLayerQuality": "Raw text is extracted from the embedded PDF text layer without OCR. Pages flagged ocrNeeded have empty, garbled, or failed text extraction and require OCR/human review; raw extracted text is preserved as-is and Arabic RTL ordering may be imperfect.",
+          "ocrNeededExamples": [
+            {
+              "reason": "EMPTY_TEXT_LAYER",
+              "pageNumber": 1
+            },
+            {
+              "reason": "EMPTY_TEXT_LAYER",
+              "pageNumber": 257
+            }
+          ],
           "extractedCharacters": 387809,
-          "sourceVerificationStatus": "RESTRICTED"
+          "explicitFactsExtracted": 223,
+          "sourceVerificationStatus": "RESTRICTED",
+          "explicitRecommendationsDetected": 125
         }
       }
     },
@@ -1690,33 +2600,46 @@
       "status": "COMPLETED",
       "importerVersion": "nabd-clinical-importer-1.1.0",
       "recordsRead": 39,
-      "recordsCreated": 78,
-      "recordsUpdated": 0,
+      "recordsCreated": 0,
+      "recordsUpdated": 78,
       "recordsSkipped": 0,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 1,
       "queuedAt": "2026-12-17T23:40:05.389Z",
       "startedAt": "2026-12-17T23:40:05.388Z",
-      "completedAt": "2026-12-17T23:40:20.635Z",
+      "completedAt": "2026-12-20T22:09:07.188Z",
       "summary": {
         "notes": [
-          "Text was extracted per page from the PDF text layer using pdfjs-dist@4.10.38 without OCR; empty or image-only pages are recorded honestly as records without section text.",
-          "Extracted pages remain PENDING_REVIEW; Arabic RTL ordering and ligatures may be imperfect and require human review.",
+          "Raw text was extracted per page from the PDF text layer using pdfjs-dist@4.10.38 without OCR; empty, garbled, or failed pages are flagged ocrNeeded and recorded honestly without replacing raw text.",
+          "Extracted pages and any explicit guideline recommendations remain PENDING_REVIEW; Arabic RTL ordering and ligatures may be imperfect and require human review.",
+          "Only explicit recommendation/drug sentences with page, paragraph, and source-record provenance were structured; no inferred clinical advice was created.",
           "No explicit reuse licence was found in the supplied document; reuse rights are flagged NEEDS_REVIEW and the text is kept internal for review only."
         ],
         "stats": {
           "sourceRecords": 39,
+          "ocrNeededPages": 0,
+          "sectionsUpdated": 39,
           "pageTextSections": 39,
           "guidelineVersionId": null,
           "pagesWrittenThisRun": 39,
+          "sourceRecordsUpdated": 39,
+          "explicitFactsExtracted": 451,
+          "recommendationsWritten": 0,
           "sectionsWrittenThisRun": 39
         },
         "parsed": {
           "pages": 39,
           "fileName": "National Essential Medicines List 2019 (English).pdf",
+          "rtlPages": 4,
           "emptyPages": 0,
           "nonEmptyPages": 39,
+          "ocrNeededPages": 0,
+          "ocrReasonCounts": {},
           "extractionErrors": 0,
-          "extractedCharacters": 53720
+          "extractedCharacters": 53720,
+          "explicitFactsExtracted": 451,
+          "explicitRecommendationsDetected": 3
         },
         "options": {
           "source": "yemen-neml-2019",
@@ -1736,12 +2659,17 @@
           "CreationDate": "D:20200617004525+03'00'",
           "PDFFormatVersion": "1.7"
         },
+        "retriedAt": "2026-12-20T22:08:42.816Z",
         "sourceKey": "yemen_neml_2019",
         "startedAt": "2026-12-17T23:40:05.387Z",
-        "finishedAt": "2026-12-17T23:40:20.635Z",
+        "finishedAt": "2026-12-20T22:09:07.188Z",
+        "partitions": {},
+        "retryCount": 1,
         "checkpoints": {
           "pdf_pages": 39
         },
+        "latestStatus": "COMPLETED",
+        "donePartitions": {},
         "importerVersion": "nabd-clinical-importer-1.1.0",
         "documentMetadata": {
           "md5": "982ce42da37a7511af33e15b265cfa81",
@@ -1757,6 +2685,7 @@
           },
           "fileName": "National Essential Medicines List 2019 (English).pdf",
           "language": "ar,en",
+          "rtlPages": 4,
           "extractor": {
             "name": "pdfjs-dist",
             "method": "PDF text layer extraction (no OCR)",
@@ -1769,11 +2698,16 @@
           "guidelineCode": null,
           "licenseReview": "NEEDS_REVIEW",
           "nonEmptyPages": 39,
+          "ocrNeededPages": 0,
+          "ocrReasonCounts": {},
           "emptyPageNumbers": [],
           "extractionErrors": 0,
-          "textLayerQuality": "Text extracted from the embedded PDF text layer without OCR; Arabic ligatures and RTL visual ordering may be imperfect and require human review.",
+          "textLayerQuality": "Raw text is extracted from the embedded PDF text layer without OCR. Pages flagged ocrNeeded have empty, garbled, or failed text extraction and require OCR/human review; raw extracted text is preserved as-is and Arabic RTL ordering may be imperfect.",
+          "ocrNeededExamples": [],
           "extractedCharacters": 53720,
-          "sourceVerificationStatus": "NEEDS_REVIEW"
+          "explicitFactsExtracted": 451,
+          "sourceVerificationStatus": "NEEDS_REVIEW",
+          "explicitRecommendationsDetected": 3
         }
       }
     },
@@ -1785,33 +2719,46 @@
       "status": "COMPLETED",
       "importerVersion": "nabd-clinical-importer-1.1.0",
       "recordsRead": 354,
-      "recordsCreated": 708,
-      "recordsUpdated": 0,
+      "recordsCreated": 0,
+      "recordsUpdated": 708,
       "recordsSkipped": 0,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 1,
       "queuedAt": "2026-12-17T23:40:28.427Z",
       "startedAt": "2026-12-17T23:40:28.420Z",
-      "completedAt": "2026-12-17T23:41:06.821Z",
+      "completedAt": "2026-12-20T22:12:44.737Z",
       "summary": {
         "notes": [
-          "Text was extracted per page from the PDF text layer using pdfjs-dist@4.10.38 without OCR; empty or image-only pages are recorded honestly as records without section text.",
-          "Extracted pages remain PENDING_REVIEW; Arabic RTL ordering and ligatures may be imperfect and require human review.",
+          "Raw text was extracted per page from the PDF text layer using pdfjs-dist@4.10.38 without OCR; empty, garbled, or failed pages are flagged ocrNeeded and recorded honestly without replacing raw text.",
+          "Extracted pages and any explicit guideline recommendations remain PENDING_REVIEW; Arabic RTL ordering and ligatures may be imperfect and require human review.",
+          "Only explicit recommendation/drug sentences with page, paragraph, and source-record provenance were structured; no inferred clinical advice was created.",
           "No explicit reuse licence was found in the supplied document; reuse rights are flagged NEEDS_REVIEW and the text is kept internal for review only."
         ],
         "stats": {
           "sourceRecords": 354,
+          "ocrNeededPages": 0,
+          "sectionsUpdated": 54,
           "pageTextSections": 354,
           "guidelineVersionId": "gver_090de219410db7ef7e1f2ea7",
           "pagesWrittenThisRun": 354,
+          "sourceRecordsUpdated": 54,
+          "explicitFactsExtracted": 1323,
+          "recommendationsWritten": 404,
           "sectionsWrittenThisRun": 354
         },
         "parsed": {
           "pages": 354,
           "fileName": "إرشادات العلاج في اليمن - الطبعة الثالثة - 2024 Yemen-Treatment-Guidlines-3rd-Ed-2024.pdf",
+          "rtlPages": 3,
           "emptyPages": 0,
           "nonEmptyPages": 354,
+          "ocrNeededPages": 0,
+          "ocrReasonCounts": {},
           "extractionErrors": 0,
-          "extractedCharacters": 638803
+          "extractedCharacters": 638803,
+          "explicitFactsExtracted": 1323,
+          "explicitRecommendationsDetected": 404
         },
         "options": {
           "source": "yemen-guidelines-2024",
@@ -1830,12 +2777,17 @@
           "CreationDate": "D:20250211203358+03'00'",
           "PDFFormatVersion": "1.4"
         },
+        "retriedAt": "2026-12-20T22:09:11.078Z",
         "sourceKey": "yemen_treatment_guidelines_2024",
         "startedAt": "2026-12-17T23:40:28.420Z",
-        "finishedAt": "2026-12-17T23:41:06.821Z",
+        "finishedAt": "2026-12-20T22:12:44.737Z",
+        "partitions": {},
+        "retryCount": 1,
         "checkpoints": {
           "pdf_pages": 354
         },
+        "latestStatus": "COMPLETED",
+        "donePartitions": {},
         "importerVersion": "nabd-clinical-importer-1.1.0",
         "documentMetadata": {
           "md5": "e2d0354dc7a1f00ece2bd5882390851f",
@@ -1850,6 +2802,7 @@
           },
           "fileName": "إرشادات العلاج في اليمن - الطبعة الثالثة - 2024 Yemen-Treatment-Guidlines-3rd-Ed-2024.pdf",
           "language": "ar,en",
+          "rtlPages": 3,
           "extractor": {
             "name": "pdfjs-dist",
             "method": "PDF text layer extraction (no OCR)",
@@ -1862,11 +2815,16 @@
           "guidelineCode": "YEMEN_TREATMENT_GUIDELINES_2024",
           "licenseReview": "NEEDS_REVIEW",
           "nonEmptyPages": 354,
+          "ocrNeededPages": 0,
+          "ocrReasonCounts": {},
           "emptyPageNumbers": [],
           "extractionErrors": 0,
-          "textLayerQuality": "Text extracted from the embedded PDF text layer without OCR; Arabic ligatures and RTL visual ordering may be imperfect and require human review.",
+          "textLayerQuality": "Raw text is extracted from the embedded PDF text layer without OCR. Pages flagged ocrNeeded have empty, garbled, or failed text extraction and require OCR/human review; raw extracted text is preserved as-is and Arabic RTL ordering may be imperfect.",
+          "ocrNeededExamples": [],
           "extractedCharacters": 638803,
-          "sourceVerificationStatus": "NEEDS_REVIEW"
+          "explicitFactsExtracted": 1323,
+          "sourceVerificationStatus": "NEEDS_REVIEW",
+          "explicitRecommendationsDetected": 404
         }
       }
     },
@@ -1878,33 +2836,49 @@
       "status": "COMPLETED",
       "importerVersion": "nabd-clinical-importer-1.1.0",
       "recordsRead": 32,
-      "recordsCreated": 59,
-      "recordsUpdated": 0,
+      "recordsCreated": 0,
+      "recordsUpdated": 59,
       "recordsSkipped": 0,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 2,
       "queuedAt": "2026-12-17T23:41:15.121Z",
       "startedAt": "2026-12-17T23:41:15.114Z",
-      "completedAt": "2026-12-17T23:41:32.323Z",
+      "completedAt": "2026-12-20T22:13:14.865Z",
       "summary": {
         "notes": [
-          "Text was extracted per page from the PDF text layer using pdfjs-dist@4.10.38 without OCR; empty or image-only pages are recorded honestly as records without section text.",
-          "Extracted pages remain PENDING_REVIEW; Arabic RTL ordering and ligatures may be imperfect and require human review.",
+          "Raw text was extracted per page from the PDF text layer using pdfjs-dist@4.10.38 without OCR; empty, garbled, or failed pages are flagged ocrNeeded and recorded honestly without replacing raw text.",
+          "Extracted pages and any explicit guideline recommendations remain PENDING_REVIEW; Arabic RTL ordering and ligatures may be imperfect and require human review.",
+          "Only explicit recommendation/drug sentences with page, paragraph, and source-record provenance were structured; no inferred clinical advice was created.",
           "No explicit reuse licence was found in the supplied document; reuse rights are flagged NEEDS_REVIEW and the text is kept internal for review only."
         ],
         "stats": {
           "sourceRecords": 32,
+          "ocrNeededPages": 8,
+          "sectionsUpdated": 27,
           "pageTextSections": 27,
           "guidelineVersionId": null,
           "pagesWrittenThisRun": 32,
+          "sourceRecordsUpdated": 32,
+          "explicitFactsExtracted": 421,
+          "recommendationsWritten": 0,
           "sectionsWrittenThisRun": 27
         },
         "parsed": {
           "pages": 32,
           "fileName": "قائمة الأدوية الأساسية في اليمن من 7 إلى 12 فبراير 2023 List Of Essential Medicines In Yemen 7th 12 Feb 2023.pdf",
+          "rtlPages": 7,
           "emptyPages": 5,
           "nonEmptyPages": 27,
+          "ocrNeededPages": 8,
+          "ocrReasonCounts": {
+            "EMPTY_TEXT_LAYER": 5,
+            "GARBLED_TEXT_LAYER": 3
+          },
           "extractionErrors": 0,
-          "extractedCharacters": 52130
+          "extractedCharacters": 52130,
+          "explicitFactsExtracted": 421,
+          "explicitRecommendationsDetected": 0
         },
         "options": {
           "source": "yemen-neml-2023",
@@ -1923,12 +2897,17 @@
           "CreationDate": "D:20230212123811+03'00'",
           "PDFFormatVersion": "1.4"
         },
+        "retriedAt": "2026-12-20T22:12:50.278Z",
         "sourceKey": "yemen_neml_2023",
         "startedAt": "2026-12-17T23:41:15.114Z",
-        "finishedAt": "2026-12-17T23:41:32.323Z",
+        "finishedAt": "2026-12-20T22:13:14.865Z",
+        "partitions": {},
+        "retryCount": 1,
         "checkpoints": {
           "pdf_pages": 32
         },
+        "latestStatus": "COMPLETED",
+        "donePartitions": {},
         "importerVersion": "nabd-clinical-importer-1.1.0",
         "documentMetadata": {
           "md5": "1fb4c5cd3a1879888f5b6d9f13cff937",
@@ -1943,6 +2922,7 @@
           },
           "fileName": "قائمة الأدوية الأساسية في اليمن من 7 إلى 12 فبراير 2023 List Of Essential Medicines In Yemen 7th 12 Feb 2023.pdf",
           "language": "ar,en",
+          "rtlPages": 7,
           "extractor": {
             "name": "pdfjs-dist",
             "method": "PDF text layer extraction (no OCR)",
@@ -1955,6 +2935,11 @@
           "guidelineCode": null,
           "licenseReview": "NEEDS_REVIEW",
           "nonEmptyPages": 27,
+          "ocrNeededPages": 8,
+          "ocrReasonCounts": {
+            "EMPTY_TEXT_LAYER": 5,
+            "GARBLED_TEXT_LAYER": 3
+          },
           "emptyPageNumbers": [
             2,
             3,
@@ -1963,9 +2948,45 @@
             32
           ],
           "extractionErrors": 0,
-          "textLayerQuality": "Text extracted from the embedded PDF text layer without OCR; Arabic ligatures and RTL visual ordering may be imperfect and require human review.",
+          "textLayerQuality": "Raw text is extracted from the embedded PDF text layer without OCR. Pages flagged ocrNeeded have empty, garbled, or failed text extraction and require OCR/human review; raw extracted text is preserved as-is and Arabic RTL ordering may be imperfect.",
+          "ocrNeededExamples": [
+            {
+              "reason": "EMPTY_TEXT_LAYER",
+              "pageNumber": 2
+            },
+            {
+              "reason": "EMPTY_TEXT_LAYER",
+              "pageNumber": 3
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 4
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 5
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 6
+            },
+            {
+              "reason": "EMPTY_TEXT_LAYER",
+              "pageNumber": 30
+            },
+            {
+              "reason": "EMPTY_TEXT_LAYER",
+              "pageNumber": 31
+            },
+            {
+              "reason": "EMPTY_TEXT_LAYER",
+              "pageNumber": 32
+            }
+          ],
           "extractedCharacters": 52130,
-          "sourceVerificationStatus": "NEEDS_REVIEW"
+          "explicitFactsExtracted": 421,
+          "sourceVerificationStatus": "NEEDS_REVIEW",
+          "explicitRecommendationsDetected": 0
         }
       }
     },
@@ -1977,33 +2998,49 @@
       "status": "COMPLETED",
       "importerVersion": "nabd-clinical-importer-1.1.0",
       "recordsRead": 33,
-      "recordsCreated": 63,
-      "recordsUpdated": 0,
+      "recordsCreated": 0,
+      "recordsUpdated": 63,
       "recordsSkipped": 0,
       "recordsFailed": 0,
+      "errorCount": 0,
+      "warningCount": 2,
       "queuedAt": "2026-12-17T23:41:50.044Z",
       "startedAt": "2026-12-17T23:41:50.041Z",
-      "completedAt": "2026-12-17T23:42:05.603Z",
+      "completedAt": "2026-12-20T22:13:34.251Z",
       "summary": {
         "notes": [
-          "Text was extracted per page from the PDF text layer using pdfjs-dist@4.10.38 without OCR; empty or image-only pages are recorded honestly as records without section text.",
-          "Extracted pages remain PENDING_REVIEW; Arabic RTL ordering and ligatures may be imperfect and require human review.",
+          "Raw text was extracted per page from the PDF text layer using pdfjs-dist@4.10.38 without OCR; empty, garbled, or failed pages are flagged ocrNeeded and recorded honestly without replacing raw text.",
+          "Extracted pages and any explicit guideline recommendations remain PENDING_REVIEW; Arabic RTL ordering and ligatures may be imperfect and require human review.",
+          "Only explicit recommendation/drug sentences with page, paragraph, and source-record provenance were structured; no inferred clinical advice was created.",
           "No explicit reuse licence was found in the supplied document; reuse rights are flagged NEEDS_REVIEW and the text is kept internal for review only."
         ],
         "stats": {
           "sourceRecords": 33,
+          "ocrNeededPages": 33,
+          "sectionsUpdated": 30,
           "pageTextSections": 30,
           "guidelineVersionId": null,
           "pagesWrittenThisRun": 33,
+          "sourceRecordsUpdated": 33,
+          "explicitFactsExtracted": 2,
+          "recommendationsWritten": 0,
           "sectionsWrittenThisRun": 30
         },
         "parsed": {
           "pages": 33,
           "fileName": "السياسة الدوائية في اليمن.pdf",
+          "rtlPages": 30,
           "emptyPages": 3,
           "nonEmptyPages": 30,
+          "ocrNeededPages": 33,
+          "ocrReasonCounts": {
+            "EMPTY_TEXT_LAYER": 3,
+            "GARBLED_TEXT_LAYER": 30
+          },
           "extractionErrors": 0,
-          "extractedCharacters": 40817
+          "extractedCharacters": 40817,
+          "explicitFactsExtracted": 2,
+          "explicitRecommendationsDetected": 2
         },
         "options": {
           "source": "yemen-policy",
@@ -2020,12 +3057,17 @@
           "Producer": "iLovePDF",
           "PDFFormatVersion": "1.4"
         },
+        "retriedAt": "2026-12-20T22:13:18.700Z",
         "sourceKey": "yemen_medicine_policy_2024_2033",
         "startedAt": "2026-12-17T23:41:50.041Z",
-        "finishedAt": "2026-12-17T23:42:05.603Z",
+        "finishedAt": "2026-12-20T22:13:34.251Z",
+        "partitions": {},
+        "retryCount": 1,
         "checkpoints": {
           "pdf_pages": 33
         },
+        "latestStatus": "COMPLETED",
+        "donePartitions": {},
         "importerVersion": "nabd-clinical-importer-1.1.0",
         "documentMetadata": {
           "md5": "8316c0aa96359500b797078eb2c8b4e3",
@@ -2038,6 +3080,7 @@
           },
           "fileName": "السياسة الدوائية في اليمن.pdf",
           "language": "ar",
+          "rtlPages": 30,
           "extractor": {
             "name": "pdfjs-dist",
             "method": "PDF text layer extraction (no OCR)",
@@ -2050,15 +3093,156 @@
           "guidelineCode": null,
           "licenseReview": "NEEDS_REVIEW",
           "nonEmptyPages": 30,
+          "ocrNeededPages": 33,
+          "ocrReasonCounts": {
+            "EMPTY_TEXT_LAYER": 3,
+            "GARBLED_TEXT_LAYER": 30
+          },
           "emptyPageNumbers": [
             1,
             3,
             33
           ],
           "extractionErrors": 0,
-          "textLayerQuality": "Text extracted from the embedded PDF text layer without OCR; Arabic ligatures and RTL visual ordering may be imperfect and require human review.",
+          "textLayerQuality": "Raw text is extracted from the embedded PDF text layer without OCR. Pages flagged ocrNeeded have empty, garbled, or failed text extraction and require OCR/human review; raw extracted text is preserved as-is and Arabic RTL ordering may be imperfect.",
+          "ocrNeededExamples": [
+            {
+              "reason": "EMPTY_TEXT_LAYER",
+              "pageNumber": 1
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 2
+            },
+            {
+              "reason": "EMPTY_TEXT_LAYER",
+              "pageNumber": 3
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 4
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 5
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 6
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 7
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 8
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 9
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 10
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 11
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 12
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 13
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 14
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 15
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 16
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 17
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 18
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 19
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 20
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 21
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 22
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 23
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 24
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 25
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 26
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 27
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 28
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 29
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 30
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 31
+            },
+            {
+              "reason": "GARBLED_TEXT_LAYER",
+              "pageNumber": 32
+            },
+            {
+              "reason": "EMPTY_TEXT_LAYER",
+              "pageNumber": 33
+            }
+          ],
           "extractedCharacters": 40817,
-          "sourceVerificationStatus": "NEEDS_REVIEW"
+          "explicitFactsExtracted": 2,
+          "sourceVerificationStatus": "NEEDS_REVIEW",
+          "explicitRecommendationsDetected": 2
         }
       }
     }
@@ -2076,8 +3260,11 @@
           "useType": "PUBLIC_DOMAIN",
           "commercialUse": "ALLOWED",
           "redistribution": "ALLOWED",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": true,
-          "shareAlike": false
+          "shareAlike": false,
+          "verifiedAt": null
         }
       ],
       "documents": 1,
@@ -2099,6 +3286,28 @@
       "sections": [],
       "staged": [],
       "classifications": 0,
+      "latestVersion": {
+        "id": "ver_c856a90be0e92f4d743699e6",
+        "version": "CPSC 2026-12-07",
+        "status": "IMPORTED",
+        "releaseDate": "2026-12-07T00:00:00.000Z",
+        "createdAt": "2026-12-17T07:57:54.212Z",
+        "lastImportBatchId": "batch_932da769b86403a47ba30076",
+        "lastImportStatus": "COMPLETED",
+        "lastImportFinishedAt": "2026-12-17T09:14:28.450Z"
+      },
+      "latestBatch": {
+        "id": "batch_932da769b86403a47ba30076",
+        "status": "COMPLETED",
+        "recordsRead": 9595,
+        "recordsCreated": 9595,
+        "recordsUpdated": 0,
+        "recordsSkipped": 0,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "completedAt": "2026-12-17T09:14:28.450Z"
+      },
       "batches": [
         {
           "id": "batch_5d208dff702d279727da23b7",
@@ -2107,7 +3316,9 @@
           "recordsCreated": 120127,
           "recordsUpdated": 0,
           "recordsSkipped": 0,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 1
         },
         {
           "id": "batch_3eb0cd83595cca918fb25e44",
@@ -2116,7 +3327,9 @@
           "recordsCreated": 12193,
           "recordsUpdated": 1170,
           "recordsSkipped": 109124,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 1
         },
         {
           "id": "batch_932da769b86403a47ba30076",
@@ -2125,7 +3338,9 @@
           "recordsCreated": 9595,
           "recordsUpdated": 0,
           "recordsSkipped": 0,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 0
         }
       ]
     },
@@ -2141,8 +3356,11 @@
           "useType": "PUBLIC_DOMAIN",
           "commercialUse": "ALLOWED",
           "redistribution": "ALLOWED",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": true,
-          "shareAlike": false
+          "shareAlike": false,
+          "verifiedAt": null
         }
       ],
       "documents": 1,
@@ -2162,6 +3380,28 @@
       "sections": [],
       "staged": [],
       "classifications": 0,
+      "latestVersion": {
+        "id": "ver_cbd8e0e9ee5a1d8e9c548919",
+        "version": "openFDA Drugs@FDA supplied snapshot 2026-12-17",
+        "status": "IMPORTED",
+        "releaseDate": null,
+        "createdAt": "2026-12-17T08:46:03.715Z",
+        "lastImportBatchId": "batch_f51d1d500f1cfaf2fb14ea39",
+        "lastImportStatus": "COMPLETED_WITH_ERRORS",
+        "lastImportFinishedAt": "2026-12-17T09:08:17.488Z"
+      },
+      "latestBatch": {
+        "id": "batch_f51d1d500f1cfaf2fb14ea39",
+        "status": "COMPLETED_WITH_ERRORS",
+        "recordsRead": 29518,
+        "recordsCreated": 203196,
+        "recordsUpdated": 0,
+        "recordsSkipped": 0,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 1,
+        "completedAt": "2026-12-17T09:08:17.488Z"
+      },
       "batches": [
         {
           "id": "batch_f51d1d500f1cfaf2fb14ea39",
@@ -2170,7 +3410,9 @@
           "recordsCreated": 203196,
           "recordsUpdated": 0,
           "recordsSkipped": 0,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 1
         }
       ]
     },
@@ -2186,8 +3428,11 @@
           "useType": "PUBLIC_DOMAIN",
           "commercialUse": "ALLOWED",
           "redistribution": "ALLOWED",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": true,
-          "shareAlike": false
+          "shareAlike": false,
+          "verifiedAt": null
         }
       ],
       "documents": 1,
@@ -2201,6 +3446,28 @@
       "sections": [],
       "staged": [],
       "classifications": 0,
+      "latestVersion": {
+        "id": "ver_9fb3ea8e1827e304fcb86699",
+        "version": "openFDA NDC supplied snapshot 2026-12-17",
+        "status": "IMPORTED",
+        "releaseDate": null,
+        "createdAt": "2026-12-17T09:22:07.798Z",
+        "lastImportBatchId": "batch_723e7b50fe4d33b27c26e3ca",
+        "lastImportStatus": "COMPLETED_WITH_ERRORS",
+        "lastImportFinishedAt": "2026-12-17T23:01:03.255Z"
+      },
+      "latestBatch": {
+        "id": "batch_723e7b50fe4d33b27c26e3ca",
+        "status": "COMPLETED_WITH_ERRORS",
+        "recordsRead": 138961,
+        "recordsCreated": 538894,
+        "recordsUpdated": 0,
+        "recordsSkipped": 7654,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 1,
+        "completedAt": "2026-12-17T23:01:03.255Z"
+      },
       "batches": [
         {
           "id": "batch_723e7b50fe4d33b27c26e3ca",
@@ -2209,7 +3476,9 @@
           "recordsCreated": 538894,
           "recordsUpdated": 0,
           "recordsSkipped": 7654,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 1
         }
       ]
     },
@@ -2225,8 +3494,11 @@
           "useType": "PUBLIC_DOMAIN",
           "commercialUse": "ALLOWED",
           "redistribution": "ALLOWED",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": true,
-          "shareAlike": false
+          "shareAlike": false,
+          "verifiedAt": null
         }
       ],
       "documents": 14,
@@ -2332,6 +3604,28 @@
       ],
       "staged": [],
       "classifications": 0,
+      "latestVersion": {
+        "id": "ver_f510e90cfb7a2541f4d6a3a2",
+        "version": "openFDA drug-label supplied snapshot 2026-12-17 (14 partitions)",
+        "status": "IMPORTED",
+        "releaseDate": null,
+        "createdAt": "2026-12-17T23:03:41.702Z",
+        "lastImportBatchId": "batch_44071ffb8977222d90ce33a7",
+        "lastImportStatus": "COMPLETED",
+        "lastImportFinishedAt": "2026-12-17T23:32:41.995Z"
+      },
+      "latestBatch": {
+        "id": "batch_44071ffb8977222d90ce33a7",
+        "status": "COMPLETED",
+        "recordsRead": 266000,
+        "recordsCreated": 916,
+        "recordsUpdated": 0,
+        "recordsSkipped": 265860,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "completedAt": "2026-12-17T23:32:41.995Z"
+      },
       "batches": [
         {
           "id": "batch_44071ffb8977222d90ce33a7",
@@ -2340,7 +3634,9 @@
           "recordsCreated": 916,
           "recordsUpdated": 0,
           "recordsSkipped": 265860,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 0
         }
       ]
     },
@@ -2356,8 +3652,11 @@
           "useType": "NON_COMMERCIAL",
           "commercialUse": "PROHIBITED",
           "redistribution": "CONDITIONAL",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": true,
-          "shareAlike": true
+          "shareAlike": true,
+          "verifiedAt": null
         }
       ],
       "documents": 1,
@@ -2366,6 +3665,28 @@
       "sections": [],
       "staged": [],
       "classifications": 0,
+      "latestVersion": {
+        "id": "ver_6b5121d1f4498372b224c21f",
+        "version": "DDInter supplied CSV snapshot 2026-12-17",
+        "status": "IMPORTED",
+        "releaseDate": null,
+        "createdAt": "2026-12-17T23:34:22.277Z",
+        "lastImportBatchId": "batch_c031c727d238ac631fb1adf1",
+        "lastImportStatus": "COMPLETED",
+        "lastImportFinishedAt": "2026-12-17T23:36:08.563Z"
+      },
+      "latestBatch": {
+        "id": "batch_c031c727d238ac631fb1adf1",
+        "status": "COMPLETED",
+        "recordsRead": 222383,
+        "recordsCreated": 0,
+        "recordsUpdated": 0,
+        "recordsSkipped": 62148,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "completedAt": "2026-12-17T23:36:08.563Z"
+      },
       "batches": [
         {
           "id": "batch_c031c727d238ac631fb1adf1",
@@ -2374,7 +3695,9 @@
           "recordsCreated": 0,
           "recordsUpdated": 0,
           "recordsSkipped": 62148,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 0
         }
       ]
     },
@@ -2390,8 +3713,11 @@
           "useType": "NON_COMMERCIAL",
           "commercialUse": "PROHIBITED",
           "redistribution": "CONDITIONAL",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": true,
-          "shareAlike": false
+          "shareAlike": false,
+          "verifiedAt": null
         }
       ],
       "documents": 1,
@@ -2417,6 +3743,28 @@
         }
       ],
       "classifications": 96,
+      "latestVersion": {
+        "id": "ver_da9e442cbddcf84b75fa5aad",
+        "version": "2026 update workbook",
+        "status": "IMPORTED",
+        "releaseDate": "2026-01-01T00:00:00.000Z",
+        "createdAt": "2026-12-17T23:36:41.293Z",
+        "lastImportBatchId": "batch_23bce1b724345fbdefcc6465",
+        "lastImportStatus": "COMPLETED",
+        "lastImportFinishedAt": "2026-12-17T23:38:33.232Z"
+      },
+      "latestBatch": {
+        "id": "batch_23bce1b724345fbdefcc6465",
+        "status": "COMPLETED",
+        "recordsRead": 502,
+        "recordsCreated": 502,
+        "recordsUpdated": 0,
+        "recordsSkipped": 0,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "completedAt": "2026-12-17T23:38:33.232Z"
+      },
       "batches": [
         {
           "id": "batch_23bce1b724345fbdefcc6465",
@@ -2425,7 +3773,9 @@
           "recordsCreated": 502,
           "recordsUpdated": 0,
           "recordsSkipped": 0,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 0
         }
       ]
     },
@@ -2441,8 +3791,11 @@
           "useType": "NON_COMMERCIAL",
           "commercialUse": "PROHIBITED",
           "redistribution": "CONDITIONAL",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": true,
-          "shareAlike": false
+          "shareAlike": false,
+          "verifiedAt": null
         }
       ],
       "documents": 1,
@@ -2463,15 +3816,39 @@
       ],
       "staged": [],
       "classifications": 0,
+      "latestVersion": {
+        "id": "ver_8dd94bb5daf32e816c91880a",
+        "version": "2026 edition",
+        "status": "IMPORTED",
+        "releaseDate": null,
+        "createdAt": "2026-12-17T23:39:19.101Z",
+        "lastImportBatchId": "batch_33744c5612cac52565639845",
+        "lastImportStatus": "COMPLETED",
+        "lastImportFinishedAt": "2026-12-20T22:08:39.026Z"
+      },
+      "latestBatch": {
+        "id": "batch_33744c5612cac52565639845",
+        "status": "COMPLETED",
+        "recordsRead": 257,
+        "recordsCreated": 0,
+        "recordsUpdated": 512,
+        "recordsSkipped": 0,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 1,
+        "completedAt": "2026-12-20T22:08:39.026Z"
+      },
       "batches": [
         {
           "id": "batch_33744c5612cac52565639845",
           "status": "COMPLETED",
           "recordsRead": 257,
-          "recordsCreated": 512,
-          "recordsUpdated": 0,
+          "recordsCreated": 0,
+          "recordsUpdated": 512,
           "recordsSkipped": 0,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 1
         }
       ]
     },
@@ -2487,8 +3864,11 @@
           "useType": "UNKNOWN",
           "commercialUse": "NEEDS_REVIEW",
           "redistribution": "NEEDS_REVIEW",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": null,
-          "shareAlike": null
+          "shareAlike": null,
+          "verifiedAt": null
         }
       ],
       "documents": 1,
@@ -2509,15 +3889,39 @@
       ],
       "staged": [],
       "classifications": 0,
+      "latestVersion": {
+        "id": "ver_f2c64dc0cbe9d428124d81a2",
+        "version": "2019 supplied document",
+        "status": "IMPORTED",
+        "releaseDate": null,
+        "createdAt": "2026-12-17T23:39:59.050Z",
+        "lastImportBatchId": "batch_e5aeb153c3b42940ee08aaeb",
+        "lastImportStatus": "COMPLETED",
+        "lastImportFinishedAt": "2026-12-20T22:09:07.188Z"
+      },
+      "latestBatch": {
+        "id": "batch_e5aeb153c3b42940ee08aaeb",
+        "status": "COMPLETED",
+        "recordsRead": 39,
+        "recordsCreated": 0,
+        "recordsUpdated": 78,
+        "recordsSkipped": 0,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 1,
+        "completedAt": "2026-12-20T22:09:07.188Z"
+      },
       "batches": [
         {
           "id": "batch_e5aeb153c3b42940ee08aaeb",
           "status": "COMPLETED",
           "recordsRead": 39,
-          "recordsCreated": 78,
-          "recordsUpdated": 0,
+          "recordsCreated": 0,
+          "recordsUpdated": 78,
           "recordsSkipped": 0,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 1
         }
       ]
     },
@@ -2533,8 +3937,11 @@
           "useType": "UNKNOWN",
           "commercialUse": "NEEDS_REVIEW",
           "redistribution": "NEEDS_REVIEW",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": null,
-          "shareAlike": null
+          "shareAlike": null,
+          "verifiedAt": null
         }
       ],
       "documents": 1,
@@ -2555,15 +3962,39 @@
       ],
       "staged": [],
       "classifications": 0,
+      "latestVersion": {
+        "id": "ver_6c072670251affbb4f75f0af",
+        "version": "3rd edition 2024",
+        "status": "IMPORTED",
+        "releaseDate": null,
+        "createdAt": "2026-12-17T23:40:22.162Z",
+        "lastImportBatchId": "batch_e0d4af4f906bc8a5ab77e956",
+        "lastImportStatus": "COMPLETED",
+        "lastImportFinishedAt": "2026-12-20T22:12:44.737Z"
+      },
+      "latestBatch": {
+        "id": "batch_e0d4af4f906bc8a5ab77e956",
+        "status": "COMPLETED",
+        "recordsRead": 354,
+        "recordsCreated": 0,
+        "recordsUpdated": 708,
+        "recordsSkipped": 0,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 1,
+        "completedAt": "2026-12-20T22:12:44.737Z"
+      },
       "batches": [
         {
           "id": "batch_e0d4af4f906bc8a5ab77e956",
           "status": "COMPLETED",
           "recordsRead": 354,
-          "recordsCreated": 708,
-          "recordsUpdated": 0,
+          "recordsCreated": 0,
+          "recordsUpdated": 708,
           "recordsSkipped": 0,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 1
         }
       ]
     },
@@ -2579,8 +4010,11 @@
           "useType": "UNKNOWN",
           "commercialUse": "NEEDS_REVIEW",
           "redistribution": "NEEDS_REVIEW",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": null,
-          "shareAlike": null
+          "shareAlike": null,
+          "verifiedAt": null
         }
       ],
       "documents": 1,
@@ -2601,15 +4035,39 @@
       ],
       "staged": [],
       "classifications": 0,
+      "latestVersion": {
+        "id": "ver_6bdf85aa0b4df69e8b9127e1",
+        "version": "7th edition (supplied 2023 filename; cover date 2022)",
+        "status": "IMPORTED",
+        "releaseDate": null,
+        "createdAt": "2026-12-17T23:41:08.400Z",
+        "lastImportBatchId": "batch_51854180540aeacb58849331",
+        "lastImportStatus": "COMPLETED",
+        "lastImportFinishedAt": "2026-12-20T22:13:14.865Z"
+      },
+      "latestBatch": {
+        "id": "batch_51854180540aeacb58849331",
+        "status": "COMPLETED",
+        "recordsRead": 32,
+        "recordsCreated": 0,
+        "recordsUpdated": 59,
+        "recordsSkipped": 0,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 2,
+        "completedAt": "2026-12-20T22:13:14.865Z"
+      },
       "batches": [
         {
           "id": "batch_51854180540aeacb58849331",
           "status": "COMPLETED",
           "recordsRead": 32,
-          "recordsCreated": 59,
-          "recordsUpdated": 0,
+          "recordsCreated": 0,
+          "recordsUpdated": 59,
           "recordsSkipped": 0,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 2
         }
       ]
     },
@@ -2625,8 +4083,11 @@
           "useType": "UNKNOWN",
           "commercialUse": "NEEDS_REVIEW",
           "redistribution": "NEEDS_REVIEW",
+          "operationalUseAllowed": false,
+          "restrictionReason": null,
           "attributionRequired": null,
-          "shareAlike": null
+          "shareAlike": null,
+          "verifiedAt": null
         }
       ],
       "documents": 1,
@@ -2647,15 +4108,39 @@
       ],
       "staged": [],
       "classifications": 0,
+      "latestVersion": {
+        "id": "ver_9398188dc8b76da6319bdb1c",
+        "version": "2024-2033 (from document title page)",
+        "status": "IMPORTED",
+        "releaseDate": null,
+        "createdAt": "2026-12-17T23:41:36.325Z",
+        "lastImportBatchId": "batch_808347d19259aab4d40914ed",
+        "lastImportStatus": "COMPLETED",
+        "lastImportFinishedAt": "2026-12-20T22:13:34.251Z"
+      },
+      "latestBatch": {
+        "id": "batch_808347d19259aab4d40914ed",
+        "status": "COMPLETED",
+        "recordsRead": 33,
+        "recordsCreated": 0,
+        "recordsUpdated": 63,
+        "recordsSkipped": 0,
+        "recordsFailed": 0,
+        "errorCount": 0,
+        "warningCount": 2,
+        "completedAt": "2026-12-20T22:13:34.251Z"
+      },
       "batches": [
         {
           "id": "batch_808347d19259aab4d40914ed",
           "status": "COMPLETED",
           "recordsRead": 33,
-          "recordsCreated": 63,
-          "recordsUpdated": 0,
+          "recordsCreated": 0,
+          "recordsUpdated": 63,
           "recordsSkipped": 0,
-          "recordsFailed": 0
+          "recordsFailed": 0,
+          "errorCount": 0,
+          "warningCount": 2
         }
       ]
     }
@@ -2681,12 +4166,43 @@
       "stagingOnly": true
     }
   },
+  "storage": {
+    "generatedAt": "2026-12-20T21:44:42.453Z",
+    "provider": "disabled",
+    "ok": false,
+    "liveRoundTripVerified": false,
+    "summary": {
+      "total": 13,
+      "passed": 11,
+      "failed": 2,
+      "skipped": 12,
+      "failedChecks": [
+        "configuration.provider",
+        "configuration.serverCredentials"
+      ],
+      "skippedChecks": [
+        "buckets.apiList",
+        "object.upload",
+        "object.headInfo",
+        "object.download",
+        "object.signedUrlDownload",
+        "access.privateBucketPublicUrlDenied",
+        "access.publishableKeyDownloadDenied",
+        "access.publishableKeySignDenied",
+        "access.publishableKeyUploadDenied",
+        "access.allowlistRejectsUnknownBucket",
+        "access.keyRejectsTraversal",
+        "object.delete"
+      ]
+    },
+    "liveVerificationBlockedReason": "NABD_STORAGE_PROVIDER is \"disabled\" (provider disabled); server-only key is not active."
+  },
   "notes": [
+    "Latest-batch status is taken from the newest ClinicalImportBatch per source; a previous success cannot mask a later failure.",
     "Batch recordsRead/recordsCreated/recordsUpdated/recordsSkipped/recordsFailed are actual Prisma write results recorded by the importers.",
-    "Parsed counts are recorded under each batch summary.parsed (and exposed here as batches[].summary). They are source-level parse counts and can include records intentionally not persisted (for example NDC packaging/out-of-scope arrays or unsampled label text).",
-    "Staged rows are live ClinicalImportStagedRecord rows, not clinical truth; they remain reviewable and license-restricted where applicable.",
-    "Rejected/skipped/unmatched records are represented by batch recordsSkipped, staging statuses such as UNMATCHED, and the errors/warnings tables; no rejected record was silently promoted into clinical knowledge.",
+    "Parsed counts are recorded under each batch summary.parsed; they can include records intentionally not persisted (NDC packaging, unsampled label text).",
+    "Staged rows are live ClinicalImportStagedRecord rows, not clinical truth; ambiguous and unmatched records are never auto-linked.",
     "No importer auto-approves clinical knowledge. Review statuses IMPORTED and PENDING_REVIEW are retained.",
-    "DDInter is license-restricted: all unique candidate pairs (matched and unmatched) are retained only in compact document metadata indexes (matchedPairIndex and unmatchedPairIndex); zero ClinicalImportStagedRecord rows are written and no DDInter record is promoted to DrugInteraction."
+    "DDInter is license-restricted: candidate pairs are retained only in compact document metadata indexes; zero ClinicalImportStagedRecord rows are written and no DDInter record is promoted to DrugInteraction."
   ]
 }

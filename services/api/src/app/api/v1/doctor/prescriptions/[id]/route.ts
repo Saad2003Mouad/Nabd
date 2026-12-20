@@ -1,7 +1,7 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
 import { requireSession } from '@nabd/auth';
-import { buildMedicationSafety, getPatientChart, writeAudit } from '@nabd/core';
+import { buildMedicationSafety, getPatientChart, loadApprovedMedicationKnowledge, writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 
 const schema = z.object({
@@ -79,6 +79,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         createdAt: prescription.createdAt,
         items: prescription.items,
       };
+      const knowledge = await loadApprovedMedicationKnowledge(prisma);
       const safety = buildMedicationSafety({
         patient: {
           id: prescription.organizationPatient.patientProfileId,
@@ -92,6 +93,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         medications: chart.medications,
         prescriptions: [...chart.prescriptions.filter((item) => item.id !== prescription.id), proposed],
         labs: chart.labs,
+        knowledge,
       });
       warnings = safety.checks;
       coverage = safety.coverage;

@@ -183,9 +183,94 @@ export type LabIntelligenceSummary = {
   newAbnormalities: LabTrend[];
 };
 
+export type MedicationSafetyEvidence = {
+  evidenceId: string;
+  title: string;
+  type: string;
+  relation: string;
+  sourceKey: string | null;
+  sourceName: string | null;
+  sourceVersion: string | null;
+  publisher: string | null;
+  reviewedAt: string | null;
+  approvalStatus: string;
+  url: string | null;
+  doi: string | null;
+};
+
+export type MedicationSafetyKnowledgeMeta = {
+  kind: 'DrugInteraction' | 'DrugSafetyRule';
+  id: string;
+  reviewStatus: 'APPROVED';
+  reviewedAt: string;
+  severity: ClinicalSeverity;
+  reason: string;
+  evidence: MedicationSafetyEvidence[];
+};
+
+export type ApprovedInteractionRule = {
+  id: string;
+  ingredientAIds: string[];
+  ingredientBIds: string[];
+  ingredientANames: string[];
+  ingredientBNames: string[];
+  severity: ClinicalSeverity;
+  sourceSeverity: string;
+  title: ClinicalText;
+  detail: ClinicalText;
+  recommendation: ClinicalText;
+  source: ClinicalText;
+  sourceUrl?: string;
+  reviewedAt: string;
+  evidence: MedicationSafetyEvidence[];
+};
+
+export type ApprovedSafetyRuleApplicability = {
+  ingredientIds?: string[];
+  maxEgfrExclusive?: number;
+  minEgfrInclusive?: number;
+  minAgeInclusive?: number;
+  maxAgeExclusive?: number;
+  conditionNameIncludes?: string[];
+  severity?: ClinicalSeverity;
+};
+
+export type ApprovedSafetyRule = {
+  id: string;
+  ingredientId: string | null;
+  productId: string | null;
+  ruleType: string;
+  conditionCode: string | null;
+  title: ClinicalText;
+  detail: ClinicalText;
+  recommendation: ClinicalText;
+  applicability: ApprovedSafetyRuleApplicability | null;
+  reviewedAt: string;
+  evidence: MedicationSafetyEvidence[];
+};
+
+export type ApprovedMedicationKnowledge = {
+  loaded: boolean;
+  interactions: ApprovedInteractionRule[];
+  safetyRules: ApprovedSafetyRule[];
+  ingredientIdByAlias: Record<string, string[]>;
+  ingredientNameById: Record<string, string>;
+  approvedIngredientCount: number;
+  approvedProductCount: number;
+  approvedBrandCount: number;
+  approvedEvidenceCount: number;
+  approvedInteractionCount: number;
+  approvedSafetyRuleCount: number;
+  pendingInteractionCandidateCount: number;
+  pendingSafetyRuleCandidateCount: number;
+  excludedInteractionCount: number;
+  excludedSafetyRuleCount: number;
+  warnings: ClinicalText[];
+};
+
 export type MedicationSafetyCheck = {
   key: string;
-  type: 'ALLERGY' | 'DUPLICATE' | 'INTERACTION' | 'RENAL';
+  type: 'ALLERGY' | 'DUPLICATE' | 'INTERACTION' | 'RENAL' | 'SAFETY_RULE';
   severity: ClinicalSeverity;
   title: ClinicalText;
   detail: ClinicalText;
@@ -193,6 +278,7 @@ export type MedicationSafetyCheck = {
   source: ClinicalText;
   sourceUrl?: string;
   medications: string[];
+  knowledge?: MedicationSafetyKnowledgeMeta;
 };
 
 export type MedicationSafetyReport = {
@@ -201,17 +287,27 @@ export type MedicationSafetyReport = {
   allergyMatches: number;
   duplicateGroups: number;
   interactionMatches: number;
+  safetyRuleMatches: number;
   renalFlags: number;
   egfr: { value: number; stage: string; date: string | null } | null;
   coverage: {
     interactionRuleCount: number;
+    approvedSafetyRuleCount: number;
+    approvedEvidenceCount: number;
+    approvedCatalogIngredientCount: number;
+    approvedCatalogProductCount: number;
+    pendingCandidateCount: number;
+    excludedUnapprovedRuleCount: number;
+    knowledgeLoaded: boolean;
+    insufficientCoverage: true;
     comprehensive: false;
     label: ClinicalText;
     disclaimer: ClinicalText;
+    warnings: ClinicalText[];
   };
 };
 
-export type ClinicalAlertCategory = 'ALLERGY' | 'DUPLICATE' | 'INTERACTION' | 'RENAL' | 'LAB' | 'GAP' | 'RISK';
+export type ClinicalAlertCategory = 'ALLERGY' | 'DUPLICATE' | 'INTERACTION' | 'RENAL' | 'SAFETY_RULE' | 'LAB' | 'GAP' | 'RISK';
 
 export type ClinicalAlert = {
   key: string;
