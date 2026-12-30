@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
     '@nabd/core',
     '@nabd/db',
   ],
+  outputFileTracingExcludes: {
+    '*': ['./public/downloads/**/*'],
+  },
   experimental: {
     optimizePackageImports: ['lucide-react', 'recharts'],
     serverActions: { bodySizeLimit: '4mb' },

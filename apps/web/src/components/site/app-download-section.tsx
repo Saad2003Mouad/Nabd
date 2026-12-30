@@ -12,8 +12,7 @@ import {
 } from 'lucide-react';
 import type { Locale } from '@/lib/i18n';
 
-const APK_URL =
-  'https://github.com/Saad2003Mouad/Nabd/releases/download/nabd-android-preview/nabd-android-preview.apk';
+const APK_URL = '/downloads/nabd-android-preview.apk';
 
 const FEATURES = [
   { icon: CalendarCheck2, ar: 'مواعيدك وحجزك في مكان واحد', en: 'Appointments and booking in one place' },
@@ -97,6 +96,7 @@ export function AppDownloadSection({ locale, compact = false }: { locale: Locale
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
               href={APK_URL}
+              download="nabd-android-preview.apk"
               className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-navy-950 px-6 py-3 text-sm font-extrabold text-white shadow-[0_24px_60px_-28px_rgba(7,31,51,0.9)] transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             >
               <ArrowDownToLine className="h-4 w-4" aria-hidden />
