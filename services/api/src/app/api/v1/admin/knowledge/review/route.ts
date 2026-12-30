@@ -15,11 +15,12 @@ import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 /**
  * Platform-only clinical knowledge review endpoint.
  *
- * Clinical approvals require an explicit, reasoned human decision by a
- * SUPER_ADMIN or COMPLIANCE platform user. Nothing here auto-approves: every
- * call is a deliberate reviewer action, gated by the shared review workflow
- * (evidence + source version + operationally allowed licence) and recorded in
- * the tamper-evident review history chain plus the platform audit log.
+ * Administrative triage (submitting, rejecting, expiring) is available to
+ * SUPER_ADMIN / COMPLIANCE platform users. Approval decisions are additionally
+ * gated inside reviewKnowledgeEntity: the reviewer must hold an active,
+ * verified, unexpired physician or pharmacist credential verified by another
+ * user. Nothing here auto-approves; every decision is recorded in the
+ * tamper-evident review history chain plus the platform audit log.
  */
 const REVIEWER_ROLES = new Set(['SUPER_ADMIN', 'COMPLIANCE']);
 
@@ -33,12 +34,16 @@ const reviewSchema = z.object({
 
 const PENDING_MODELS: Record<string, { model: string; label: string }> = {
   ActiveIngredient: { model: 'activeIngredient', label: 'canonicalName' },
-  DrugProduct: { model: 'drugProduct', label: 'name' },
+  DrugProduct: { model: 'drugProduct', label: 'canonicalName' },
   DrugBrand: { model: 'drugBrand', label: 'name' },
   DrugInteraction: { model: 'drugInteraction', label: 'id' },
   DrugSafetyRule: { model: 'drugSafetyRule', label: 'title' },
+  AllergyCrossReactivity: { model: 'allergyCrossReactivity', label: 'relationship' },
+  DoseGuideline: { model: 'doseGuideline', label: 'indicationText' },
+  LaboratoryTest: { model: 'laboratoryTest', label: 'canonicalName' },
+  LaboratoryReferenceRange: { model: 'laboratoryReferenceRange', label: 'notes' },
   ClinicalCalculatorVersion: { model: 'clinicalCalculatorVersion', label: 'version' },
-  GuidelineRecommendation: { model: 'guidelineRecommendation', label: 'title' },
+  GuidelineRecommendation: { model: 'guidelineRecommendation', label: 'text' },
   ClinicalEvidenceRecord: { model: 'clinicalEvidenceRecord', label: 'title' },
 };
 
@@ -80,33 +85,48 @@ export async function GET(request: Request) {
       return ok(provenance);
     }
 
-    // Pending-review queue across all reviewable knowledge types.
+    // Pending-review queue across all reviewable knowledge types. One failing
+    // entity type must not hide the rest of the queue; per-type failures are
+    // reported explicitly instead.
     const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 25), 1), 100);
     const queue: Record<string, { total: number; items: { id: string; label: string | null; reviewStatus: string }[] }> = {};
+    const errors: { entityType: string; code: string }[] = [];
     for (const entityTypeKey of SUPPORTED_REVIEW_ENTITY_TYPES) {
       const spec = PENDING_MODELS[entityTypeKey];
-      const delegate = (prisma as unknown as Record<string, any>)[spec.model];
-      if (!delegate?.findMany) continue;
-      const where = { reviewStatus: { in: ['IMPORTED', 'PENDING_REVIEW'] } };
-      const [total, rows] = await Promise.all([
-        delegate.count ? delegate.count({ where }) : Promise.resolve(0),
-        delegate.findMany({
-          where,
-          orderBy: { createdAt: 'asc' },
-          take: limit,
-          select: { id: true, [spec.label]: true, reviewStatus: true },
-        }),
-      ]);
-      queue[entityTypeKey] = {
-        total: Number(total ?? 0),
-        items: (rows ?? []).map((row: any) => ({
-          id: row.id,
-          label: typeof row[spec.label] === 'string' ? row[spec.label] : null,
-          reviewStatus: row.reviewStatus,
-        })),
-      };
+      if (!spec) {
+        errors.push({ entityType: entityTypeKey, code: 'QUEUE_SPEC_MISSING' });
+        continue;
+      }
+      try {
+        const delegate = (prisma as unknown as Record<string, any>)[spec.model];
+        if (!delegate?.findMany) {
+          errors.push({ entityType: entityTypeKey, code: 'MODEL_UNAVAILABLE' });
+          continue;
+        }
+        const where = { reviewStatus: { in: ['IMPORTED', 'PENDING_REVIEW'] } };
+        const [total, rows] = await Promise.all([
+          delegate.count ? delegate.count({ where }) : Promise.resolve(0),
+          delegate.findMany({
+            where,
+            orderBy: { createdAt: 'asc' },
+            take: limit,
+            select: { id: true, [spec.label]: true, reviewStatus: true },
+          }),
+        ]);
+        queue[entityTypeKey] = {
+          total: Number(total ?? 0),
+          items: (rows ?? []).map((row: any) => ({
+            id: row.id,
+            label: typeof row[spec.label] === 'string' ? row[spec.label] : null,
+            reviewStatus: row.reviewStatus,
+          })),
+        };
+      } catch (error) {
+        console.error(`[admin/knowledge/review] pending queue query failed for ${entityTypeKey}`, error);
+        errors.push({ entityType: entityTypeKey, code: 'QUEUE_QUERY_FAILED' });
+      }
     }
-    return ok({ supportedEntityTypes: SUPPORTED_REVIEW_ENTITY_TYPES, pending: queue });
+    return ok({ supportedEntityTypes: SUPPORTED_REVIEW_ENTITY_TYPES, pending: queue, errors });
   } catch (error) {
     return handleError(error);
   }
@@ -150,6 +170,8 @@ export async function POST(request: Request) {
         decision: input.decision,
         reviewStatus: result.reviewStatus,
         reviewerRole: user.platformRole,
+        reviewerCredentialId: result.reviewer.credentialId ?? null,
+        reviewerCredentialType: result.reviewer.credentialType ?? null,
         historyId: result.history?.id ?? null,
         entryHash: result.history?.entryHash ?? null,
       },
@@ -168,6 +190,7 @@ export async function POST(request: Request) {
         id: result.history?.id ?? null,
         entryHash: result.history?.entryHash ?? null,
         previousHash: result.history?.previousHash ?? null,
+        reviewerCredentialId: result.history?.reviewerCredentialId ?? null,
       },
     });
   } catch (error) {

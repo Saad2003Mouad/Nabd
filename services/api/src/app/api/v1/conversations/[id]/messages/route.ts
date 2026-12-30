@@ -1,7 +1,7 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
 import { writeAudit } from '@nabd/core';
-import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { clientIp, enforceRateLimit, fail, handleError, ok, readJson } from '@/lib/http';
 import { requireActiveUser } from '@/lib/storage/authorization';
 import { readFormString, readMultipartForm, validateFormFile } from '@/lib/storage/multipart';
 import { assertSupabaseStorageEnabled, discardManagedFile, stageManagedFile } from '@/lib/storage/service';
@@ -47,7 +47,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!body && !file) return fail(422, 'EMPTY_MESSAGE', 'أدخل نصًا أو أرفق ملفًا');
     if (body.length > 4000) return fail(422, 'MESSAGE_TOO_LONG', 'النص أطول من الحد المسموح');
     if (file) {
-      rateLimit(`message-attachment:${user.id}`, 30, 60 * 60_000);
+      await enforceRateLimit({ key: `message-attachment:${user.id}`, limit: 30, windowMs: 60 * 60_000 });
       assertSupabaseStorageEnabled();
     }
 

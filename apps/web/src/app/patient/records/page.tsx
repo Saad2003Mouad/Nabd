@@ -1,4 +1,4 @@
-import {
+﻿import {
   Activity,
   AlertTriangle,
   ClipboardList,
@@ -66,12 +66,12 @@ export default async function PatientRecordsPage() {
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
                   <div>
                     <p className="text-[11px] font-bold text-rose-900">{item.substance}</p>
-                    <p className="text-[9px] text-rose-600">{[item.reaction, item.severity].filter(Boolean).join(' · ') || (ar ? 'مسجلة' : 'Recorded')}</p>
+                    <p className="text-[9px] text-rose-700">{[item.reaction, item.severity].filter(Boolean).join(' · ') || (ar ? 'مسجلة' : 'Recorded')}</p>
                   </div>
                 </li>
               ))}
             </ul>
-          ) : <p className="py-4 text-center text-[10px] text-slate-400">{ar ? 'لا توجد حساسية مسجلة' : 'No recorded allergies'}</p>}
+          ) : <p className="py-4 text-center text-[10px] text-slate-600">{ar ? 'لا توجد حساسية مسجلة' : 'No recorded allergies'}</p>}
         </Panel>
         <Panel title={ar ? 'الأمراض المزمنة' : 'Conditions'}>
           {chart.conditions.length ? (
@@ -83,7 +83,7 @@ export default async function PatientRecordsPage() {
                 </li>
               ))}
             </ul>
-          ) : <p className="py-4 text-center text-[10px] text-slate-400">{ar ? 'لا توجد أمراض مسجلة' : 'No recorded conditions'}</p>}
+          ) : <p className="py-4 text-center text-[10px] text-slate-600">{ar ? 'لا توجد أمراض مسجلة' : 'No recorded conditions'}</p>}
         </Panel>
         <Panel title={ar ? 'الأدوية الحالية' : 'Current medications'}>
           {chart.medications.length ? (
@@ -91,11 +91,11 @@ export default async function PatientRecordsPage() {
               {chart.medications.map((item) => (
                 <li key={item.id} className="rounded-xl border border-slate-100 p-2.5">
                   <p className="text-[11px] font-bold text-navy-900">{item.name}</p>
-                  <p className="text-[9px] text-slate-500">{[item.dose, item.frequency, item.route].filter(Boolean).join(' · ') || (ar ? 'بدون تفاصيل' : 'No details')}</p>
+                  <p className="text-[9px] text-slate-600">{[item.dose, item.frequency, item.route].filter(Boolean).join(' · ') || (ar ? 'بدون تفاصيل' : 'No details')}</p>
                 </li>
               ))}
             </ul>
-          ) : <p className="py-4 text-center text-[10px] text-slate-400">{ar ? 'لا توجد أدوية مسجلة' : 'No recorded medications'}</p>}
+          ) : <p className="py-4 text-center text-[10px] text-slate-600">{ar ? 'لا توجد أدوية مسجلة' : 'No recorded medications'}</p>}
         </Panel>
       </div>
 
@@ -108,7 +108,7 @@ export default async function PatientRecordsPage() {
                   <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><Stethoscope className="h-4 w-4" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold text-navy-900">{encounter.doctorProfile.user.name}</p>
-                    <p className="text-[9px] text-slate-500">{encounter.organization.name} · {encounter.signedAt ? formatDateInZone(encounter.signedAt, timeZone, locale) : ''}</p>
+                    <p className="text-[9px] text-slate-600">{encounter.organization.name} · {encounter.signedAt ? formatDateInZone(encounter.signedAt, timeZone, locale) : ''}</p>
                   </div>
                   <StatusBadge status={encounter.status} locale={locale} />
                 </summary>
@@ -120,7 +120,7 @@ export default async function PatientRecordsPage() {
                     { label: ar ? 'التشخيص' : 'Diagnosis', value: encounter.diagnoses.map((item) => item.description).join(' · ') },
                   ].map((field) => field.value ? (
                     <div key={field.label} className="rounded-lg bg-white p-2.5 ring-1 ring-slate-100">
-                      <p className="text-[9px] font-bold text-slate-400">{field.label}</p>
+                      <p className="text-[9px] font-bold text-slate-600">{field.label}</p>
                       <p className="mt-1 leading-6 text-navy-800">{field.value}</p>
                     </div>
                   ) : null)}
@@ -143,7 +143,7 @@ export default async function PatientRecordsPage() {
                     <p className="text-[11px] font-bold text-navy-900">{prescription.organization.name}</p>
                     <StatusBadge status={prescription.status} locale={locale} />
                   </div>
-                  <p className="text-[9px] text-slate-400">{formatDateInZone(prescription.createdAt, timeZone, locale)}</p>
+                  <p className="text-[9px] text-slate-600">{formatDateInZone(prescription.createdAt, timeZone, locale)}</p>
                   <ul className="mt-2 space-y-1">
                     {prescription.items.map((item) => (
                       <li key={item.id} className="flex items-center gap-1.5 text-[10px] text-slate-600"><Pill className="h-3 w-3 text-violet-400" />{item.medicationName}{item.dose ? ` · ${item.dose}` : ''}{item.frequency ? ` · ${item.frequency}` : ''}</li>
@@ -163,14 +163,14 @@ export default async function PatientRecordsPage() {
                   <p className="flex items-center gap-1.5 text-[11px] font-bold text-navy-900"><FlaskConical className="h-3.5 w-3.5 text-blue-500" />{lab.organization.name}</p>
                   <StatusBadge status={lab.status} locale={locale} />
                 </div>
-                <p className="text-[9px] text-slate-400">{formatDateInZone(lab.orderedAt, timeZone, locale)}</p>
+                <p className="text-[9px] text-slate-600">{formatDateInZone(lab.orderedAt, timeZone, locale)}</p>
                 {lab.results.length ? (
                   <ul className="mt-1.5 space-y-1">
                     {lab.results.map((result) => (
                       <li key={result.id} className="flex justify-between gap-2 text-[10px]"><span className="text-slate-600">{result.testName}</span><span className="font-bold text-navy-800">{result.value} {result.unit}</span></li>
                     ))}
                   </ul>
-                ) : <p className="mt-1 text-[9px] text-slate-400">{ar ? 'بانتظار النتيجة' : 'Awaiting result'}</p>}
+                ) : <p className="mt-1 text-[9px] text-slate-600">{ar ? 'بانتظار النتيجة' : 'Awaiting result'}</p>}
               </div>
             ))}
             {chart.imaging.map((image) => (
@@ -179,8 +179,8 @@ export default async function PatientRecordsPage() {
                   <p className="flex items-center gap-1.5 text-[11px] font-bold text-navy-900"><ScanLine className="h-3.5 w-3.5 text-amber-500" />{image.modality} · {image.bodyPart}</p>
                   <StatusBadge status={image.status} locale={locale} />
                 </div>
-                <p className="text-[9px] text-slate-400">{image.organization.name} · {formatDateInZone(image.orderedAt, timeZone, locale)}</p>
-                {image.results[0] ? <p className="mt-1 text-[10px] leading-5 text-slate-600">{image.results[0].impression || image.results[0].findings}</p> : <p className="mt-1 text-[9px] text-slate-400">{ar ? 'بانتظار التقرير' : 'Awaiting report'}</p>}
+                <p className="text-[9px] text-slate-600">{image.organization.name} · {formatDateInZone(image.orderedAt, timeZone, locale)}</p>
+                {image.results[0] ? <p className="mt-1 text-[10px] leading-5 text-slate-600">{image.results[0].impression || image.results[0].findings}</p> : <p className="mt-1 text-[9px] text-slate-600">{ar ? 'بانتظار التقرير' : 'Awaiting report'}</p>}
               </div>
             ))}
             {!chart.labs.length && !chart.imaging.length ? <EmptyState icon={<ClipboardList className="h-5 w-5" />} title={ar ? 'لا توجد طلبات مختبر أو أشعة' : 'No lab or imaging orders'} /> : null}
@@ -188,7 +188,7 @@ export default async function PatientRecordsPage() {
         </Panel>
       </div>
 
-      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[10px] text-slate-500">
+      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[10px] text-slate-600">
         <Activity className="h-3.5 w-3.5 text-blue-500" />
         {ar
           ? 'هذا السجل يعرض البيانات المحفوظة فعليًا. الموافقات تتحكم في مشاركة السجل مع مؤسسة أخرى.'

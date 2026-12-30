@@ -3,7 +3,8 @@ import { createAppointmentSchema } from '@nabd/contracts';
 import { requireSession } from '@nabd/auth';
 import { createAppointment } from '@nabd/core';
 import { writeAudit } from '@nabd/core';
-import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { clientIp, enforceRateLimit, fail, handleError, ok, readJson } from '@/lib/http';
+import { withIdempotency } from '@/lib/idempotency';
 import { bookingErrorResponse } from '@/lib/booking-errors';
 
 export async function GET(request: Request) {
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
     if (!user.patientProfileId) return fail(403, 'NOT_A_PATIENT', 'هذا الحساب ليس حساب مريض');
 
     const ip = clientIp(request);
-    rateLimit(`booking:patient:${user.id}`, 10, 60 * 60_000);
+    await enforceRateLimit({ key: `booking:patient:${user.id}`, limit: 10, windowMs: 60 * 60_000 });
     const input = createAppointmentSchema.parse(await readJson(request));
 
     const startAt = new Date(input.startAt);
@@ -86,30 +87,44 @@ export async function POST(request: Request) {
       }));
 
     try {
-      const appointment = await createAppointment({
-        organizationId: input.organizationId,
-        branchId: input.branchId,
-        doctorProfileId: input.doctorProfileId,
-        organizationPatientId: organizationPatient.id,
-        serviceId: input.serviceId,
-        startAt: input.startAt,
-        type: input.type,
-        reason: input.reason,
-        createdById: user.id,
-      });
+      const { data: appointment, replayed } = await withIdempotency(
+        request,
+        {
+          userId: user.id,
+          organizationId: input.organizationId,
+          endpoint: 'POST:/api/v1/appointments',
+          payload: input,
+        },
+        async () => {
+          const created = await createAppointment({
+            organizationId: input.organizationId,
+            branchId: input.branchId,
+            doctorProfileId: input.doctorProfileId,
+            organizationPatientId: organizationPatient.id,
+            serviceId: input.serviceId,
+            startAt: input.startAt,
+            type: input.type,
+            reason: input.reason,
+            createdById: user.id,
+          });
+          await writeAudit({
+            organizationId: input.organizationId,
+            actorUserId: user.id,
+            action: 'appointment.created',
+            entity: 'Appointment',
+            entityId: created.id,
+            metadata: { reference: created.reference, startAt: created.startAt.toISOString() },
+            ip,
+            userAgent: request.headers.get('user-agent'),
+          });
+          return created;
+        },
+      );
 
-      await writeAudit({
-        organizationId: input.organizationId,
-        actorUserId: user.id,
-        action: 'appointment.created',
-        entity: 'Appointment',
-        entityId: appointment.id,
-        metadata: { reference: appointment.reference, startAt: appointment.startAt.toISOString() },
-        ip,
-        userAgent: request.headers.get('user-agent'),
+      return ok(appointment, {
+        status: replayed ? 200 : 201,
+        ...(replayed ? { headers: { 'x-idempotent-replay': 'true' } } : {}),
       });
-
-      return ok(appointment, { status: 201 });
     } catch (error) {
       const mapped = bookingErrorResponse(error);
       if (mapped) return mapped;

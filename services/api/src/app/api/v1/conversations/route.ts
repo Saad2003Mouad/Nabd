@@ -1,7 +1,7 @@
 import { prisma, Prisma } from '@nabd/db';
 import { writeAudit } from '@nabd/core';
 import { z } from 'zod';
-import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { clientIp, enforceRateLimit, fail, handleError, ok, readJson } from '@/lib/http';
 import { requireDoctorPatientPractice } from '@/lib/clinical';
 import { requireActiveUser } from '@/lib/storage/authorization';
 
@@ -82,7 +82,7 @@ const conversationInclude: Prisma.ConversationInclude = {
 export async function POST(request: Request) {
   try {
     const user = await requireActiveUser(request);
-    rateLimit(`conversation:create:${user.id}`, 12, 60_000);
+    await enforceRateLimit({ key: `conversation:create:${user.id}`, limit: 12, windowMs: 60_000 });
     const input = schema.parse(await readJson(request));
 
     const practice = await prisma.organizationPatient.findUnique({

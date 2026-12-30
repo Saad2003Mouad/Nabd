@@ -1,6 +1,6 @@
 import { prisma } from '@nabd/db';
 import { writeAudit } from '@nabd/core';
-import { clientIp, fail, handleError, ok, rateLimit } from '@/lib/http';
+import { clientIp, enforceRateLimit, fail, handleError, ok } from '@/lib/http';
 import { requireActiveUser } from '@/lib/storage/authorization';
 import { readFormString, readSingleFileForm, validateFormFile } from '@/lib/storage/multipart';
 import { discardManagedFile, stageManagedFile } from '@/lib/storage/service';
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireActiveUser(request);
     if (!user.doctorProfileId) return fail(403, 'NOT_A_DOCTOR', 'هذه الخدمة مخصصة لحساب الطبيب');
-    rateLimit(`storage-upload:${user.id}`, 30, 60 * 60_000);
+    await enforceRateLimit({ key: `storage-upload:${user.id}`, limit: 30, windowMs: 60 * 60_000 });
     const maxUploadBytes = storageUploadLimit('doctor-verification');
     const upload = await readSingleFileForm(request, maxUploadBytes);
     const type = readFormString(upload.form, 'type', 'OTHER');

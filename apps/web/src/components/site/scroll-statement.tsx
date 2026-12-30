@@ -68,11 +68,11 @@ export function ScrollStatement({
             'inline-block transition-[color,opacity,text-shadow] duration-500 ease-out',
             word.accent
               ? index < lit
-                ? 'text-coral-500 drop-shadow-[0_10px_30px_rgba(255,107,107,0.25)]'
-                : 'text-coral-500/15'
+                ? 'text-[#d93848] drop-shadow-[0_10px_30px_rgba(217,56,72,0.22)]'
+                : 'text-red-700/85'
               : index < lit
                 ? 'text-navy-900'
-                : 'text-navy-900/12',
+                : 'text-navy-900/75',
           )}
         >
           {word.text}

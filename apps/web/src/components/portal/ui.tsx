@@ -14,7 +14,7 @@ export function PageHeader({
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-navy-900">{title}</h1>
-        {subtitle ? <p className="mt-1 text-xs leading-6 text-slate-500">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-1 text-xs leading-6 text-slate-600">{subtitle}</p> : null}
       </div>
       {action}
     </div>
@@ -46,11 +46,11 @@ export function StatCard({
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 rtl:tracking-normal">{label}</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600 rtl:tracking-normal">{label}</p>
         {icon ? <span className={cn('grid h-8 w-8 place-items-center rounded-xl', tones[tone])}>{icon}</span> : null}
       </div>
       <p className="mt-2 text-2xl font-extrabold tabular-nums text-navy-900">{value}</p>
-      {hint ? <p className="mt-1 text-[10px] leading-5 text-slate-400">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-[11px] leading-5 text-slate-600">{hint}</p> : null}
     </div>
   );
 }
@@ -92,9 +92,9 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-10 text-center">
-      {icon ? <span className="grid h-10 w-10 place-items-center rounded-2xl bg-white text-slate-400 ring-1 ring-slate-200">{icon}</span> : null}
+      {icon ? <span className="grid h-10 w-10 place-items-center rounded-2xl bg-white text-slate-600 ring-1 ring-slate-200">{icon}</span> : null}
       <p className="text-xs font-bold text-navy-800">{title}</p>
-      {body ? <p className="max-w-sm text-[10px] leading-5 text-slate-500">{body}</p> : null}
+      {body ? <p className="max-w-sm text-[10px] leading-5 text-slate-600">{body}</p> : null}
       {action}
     </div>
   );
@@ -156,8 +156,8 @@ export function StatusBadge({ status, locale }: { status: string; locale: 'ar' |
 export function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-slate-100 py-2 last:border-0">
-      <span className="text-[10px] font-semibold text-slate-400">{label}</span>
-      <span className="text-end text-[11px] font-semibold text-navy-800">{value}</span>
+      <span className="text-[11px] font-semibold text-slate-600">{label}</span>
+      <span className="text-end text-xs font-semibold text-navy-900">{value}</span>
     </div>
   );
 }

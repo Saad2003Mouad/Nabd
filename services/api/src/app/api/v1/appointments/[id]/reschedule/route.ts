@@ -3,7 +3,7 @@ import { rescheduleAppointmentSchema } from '@nabd/contracts';
 import { requireSession } from '@nabd/auth';
 import { rescheduleAppointment, writeAudit, type RescheduleActor } from '@nabd/core';
 import { bookingErrorResponse } from '@/lib/booking-errors';
-import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { clientIp, enforceRateLimit, fail, handleError, ok, readJson } from '@/lib/http';
 
 function hasAppointmentsWrite(permissions: string[]) {
   return permissions.some(
@@ -19,7 +19,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const user = await requireSession(request);
     const { id } = await params;
-    rateLimit(`reschedule:user:${user.id}`, 20, 60 * 60_000);
+    await enforceRateLimit({ key: `reschedule:user:${user.id}`, limit: 20, windowMs: 60 * 60_000 });
     const input = rescheduleAppointmentSchema.parse(await readJson(request));
 
     const appointment = await prisma.appointment.findUnique({

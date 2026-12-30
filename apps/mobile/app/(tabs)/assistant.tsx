@@ -24,6 +24,7 @@ export default function PatientAssistantScreen() {
   const { token } = useAuth();
   const { ar, locale } = useLocale();
   const [consent, setConsent] = useState(false);
+  const [consentBusy, setConsentBusy] = useState(false);
   const [draft, setDraft] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>(initialSuggestions[ar ? 'ar' : 'en']);
@@ -43,6 +44,41 @@ export default function PatientAssistantScreen() {
     if (turns.length) requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
   }, [turns]);
 
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    void apiRequest<{ granted: boolean }>('/api/v1/ai/consent?scope=CHAT', { token })
+      .then((status) => {
+        if (!cancelled && status.granted) setConsent(true);
+      })
+      .catch(() => {
+        // Fail closed: keep the local notice until the server status loads.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  async function acceptConsent() {
+    if (consentBusy) return;
+    setConsentBusy(true);
+    setError('');
+    try {
+      await apiRequest<{ granted: boolean }>('/api/v1/ai/consent', {
+        token,
+        method: 'POST',
+        body: { scope: 'CHAT', accepted: true },
+      });
+      setConsent(true);
+    } catch (caught) {
+      setError(caught instanceof ApiError
+        ? caught.message
+        : ar ? 'تعذر تسجيل الموافقة على الخادم. حاول مرة أخرى.' : 'Could not record consent on the server. Please try again.');
+    } finally {
+      setConsentBusy(false);
+    }
+  }
+
   async function send(raw = draft) {
     const message = raw.trim();
     if (!message || busy || !consent) return;
@@ -61,7 +97,6 @@ export default function PatientAssistantScreen() {
           surface: 'patient',
           locale,
           history: turns.slice(-10).map(({ role, content }) => ({ role, content })),
-          patientDataConsent: true,
         },
       });
       setTurns((current) => [...current, { id: `${Date.now()}-assistant`, role: 'assistant', content: response.answer, mode: response.mode }]);
@@ -107,10 +142,11 @@ export default function PatientAssistantScreen() {
                     ? 'يمكن للمساعد الاطلاع على ملخص سجلك ومواعيدك للإجابة عن أسئلتك. إذا كان نموذج خارجي مفعّلًا، قد تُرسل رسالتك وهذا الملخص إلى مزود الذكاء الاصطناعي. لا يشخّص ولا يوصي بجرعات.'
                     : 'The assistant may use a summary of your records and appointments. If an external model is enabled, your message and that summary may be sent to its provider. It does not diagnose or recommend doses.'}
                 </Text>
-                <Pressable onPress={() => setConsent(true)} style={({ pressed }) => [styles.consentButton, pressed && styles.pressed]}>
-                  <Text style={styles.consentButtonText}>{ar ? 'أوافق وأبدأ المحادثة' : 'I agree and continue'}</Text>
+                <Pressable disabled={consentBusy} onPress={() => void acceptConsent()} style={({ pressed }) => [styles.consentButton, pressed && styles.pressed, consentBusy && styles.sendDisabled]}>
+                  <Text style={styles.consentButtonText}>{consentBusy ? (ar ? 'جارٍ تسجيل الموافقة…' : 'Recording consent…') : ar ? 'أوافق وأبدأ المحادثة' : 'I agree and continue'}</Text>
                   <Ionicons name={ar ? 'arrow-back' : 'arrow-forward'} size={16} color={colors.white} />
                 </Pressable>
+                {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
                 <Text style={[styles.emergency, ar && styles.rtl]}>{ar ? 'في حالة طارئة، اتصل بالطوارئ أو راجع أقرب منشأة صحية.' : 'For an emergency, contact emergency services or go to the nearest care facility.'}</Text>
               </View>
             ) : (

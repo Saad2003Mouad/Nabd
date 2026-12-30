@@ -1,4 +1,5 @@
 import type {
+  ApprovedLabKnowledge,
   ApprovedMedicationKnowledge,
   ClinicalAlert,
   ClinicalChartInput,
@@ -228,8 +229,14 @@ export function buildClinicalIntelligence(input: {
   patient: PatientDemographics;
   chart: ClinicalChartInput;
   knowledge?: ApprovedMedicationKnowledge;
+  labKnowledge?: ApprovedLabKnowledge;
+  organizationId?: string | null;
 }): ClinicalIntelligence {
-  const labs = buildLabIntelligence(input.chart.labs);
+  const labs = buildLabIntelligence(input.chart.labs, {
+    patient: input.patient,
+    labKnowledge: input.labKnowledge,
+    organizationId: input.organizationId,
+  });
   const medicationSafety = buildMedicationSafety({
     patient: input.patient,
     allergies: input.chart.allergies,

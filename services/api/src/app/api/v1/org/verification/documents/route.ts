@@ -1,6 +1,6 @@
 import { prisma } from '@nabd/db';
 import { writeAudit } from '@nabd/core';
-import { clientIp, fail, handleError, ok, rateLimit } from '@/lib/http';
+import { clientIp, enforceRateLimit, fail, handleError, ok } from '@/lib/http';
 import { hasOrganizationPermission, requireActiveUser, requireOrganizationPermission } from '@/lib/storage/authorization';
 import { readFormString, readSingleFileForm, validateFormFile } from '@/lib/storage/multipart';
 import { discardManagedFile, stageManagedFile } from '@/lib/storage/service';
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const organization = await prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
     if (!organization) return fail(404, 'ORGANIZATION_NOT_FOUND', 'المؤسسة غير موجودة');
 
-    rateLimit(`storage-upload:${user.id}`, 30, 60 * 60_000);
+    await enforceRateLimit({ key: `storage-upload:${user.id}`, limit: 30, windowMs: 60 * 60_000 });
     const maxUploadBytes = storageUploadLimit('organization-documents');
     const upload = await readSingleFileForm(request, maxUploadBytes);
     const type = readFormString(upload.form, 'type', 'OTHER');

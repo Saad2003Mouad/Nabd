@@ -1,5 +1,8 @@
 import { HttpError } from '@nabd/auth';
+import { getCircuitBreaker } from '../circuit-breaker';
 import type { StorageBucket } from './validation';
+
+const storageBreaker = getCircuitBreaker('supabase-storage', { failureThreshold: 5, cooldownMs: 30_000 });
 
 export class StorageProviderError extends HttpError {
   constructor(code = 'STORAGE_PROVIDER_ERROR') {
@@ -59,8 +62,11 @@ function objectUrl(endpoint: 'upload' | 'authenticated' | 'info' | 'sign', bucke
 
 async function storageFetch(url: URL, init: RequestInit = {}) {
   const { secretKey } = storageConfig();
+  if (!storageBreaker.canExecute()) {
+    throw new StorageProviderError('STORAGE_CIRCUIT_OPEN');
+  }
   try {
-    return await fetch(url, {
+    const res = await fetch(url, {
       ...init,
       signal: init.signal ?? AbortSignal.timeout(30_000),
       headers: {
@@ -70,7 +76,11 @@ async function storageFetch(url: URL, init: RequestInit = {}) {
       },
       cache: 'no-store',
     });
+    if (res.status >= 500) storageBreaker.recordFailure();
+    else storageBreaker.recordSuccess();
+    return res;
   } catch {
+    storageBreaker.recordFailure();
     throw new StorageProviderError('STORAGE_UNAVAILABLE');
   }
 }

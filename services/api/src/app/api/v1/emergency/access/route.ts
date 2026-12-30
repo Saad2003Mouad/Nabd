@@ -2,7 +2,7 @@ import { prisma } from '@nabd/db';
 import { requireSession } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { z } from 'zod';
-import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { clientIp, enforceRateLimit, fail, handleError, ok, readJson } from '@/lib/http';
 import {
   canReviewEmergencyAccess,
   EMERGENCY_ACCESS_MINUTES,
@@ -85,7 +85,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const user = await requireSession(request);
-    rateLimit(`emergency:access:${user.id}`, 8, 10 * 60_000);
+    await enforceRateLimit({ key: `emergency:access:${user.id}`, limit: 8, windowMs: 10 * 60_000, failPolicy: 'closed' });
     const input = schema.parse(await readJson(request));
 
     const practice = await prisma.organizationPatient.findUnique({

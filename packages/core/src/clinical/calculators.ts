@@ -1082,6 +1082,40 @@ export function computeCalculator(id: string, rawInputs: unknown): CalculatorRes
   };
 }
 
+export type CalculatorRegistryVersionLike = {
+  reviewStatus?: string | null;
+  reviewedAt?: Date | string | null;
+  publishedAt?: Date | string | null;
+  effectiveAt?: Date | string | null;
+  expiresAt?: Date | string | null;
+};
+
+/**
+ * A registry calculator version may only be presented or used clinically when
+ * it is explicitly APPROVED by a qualified reviewer, has a review timestamp,
+ * is published (publishedAt <= now), and is within its effective/expiry window.
+ * Fails closed on missing or invalid timestamps.
+ */
+export function calculatorRegistryVersionUsable(
+  version: CalculatorRegistryVersionLike | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!version || version.reviewStatus !== 'APPROVED' || !version.reviewedAt || !version.publishedAt) return false;
+  const reviewedAt = new Date(version.reviewedAt);
+  const publishedAt = new Date(version.publishedAt);
+  if (Number.isNaN(reviewedAt.getTime()) || Number.isNaN(publishedAt.getTime())) return false;
+  if (publishedAt.getTime() > now.getTime()) return false;
+  if (version.effectiveAt) {
+    const effectiveAt = new Date(version.effectiveAt);
+    if (Number.isNaN(effectiveAt.getTime()) || effectiveAt.getTime() > now.getTime()) return false;
+  }
+  if (version.expiresAt) {
+    const expiresAt = new Date(version.expiresAt);
+    if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= now.getTime()) return false;
+  }
+  return true;
+}
+
 export function calculatorCategories(): { id: CalculatorCategory; label: ClinicalText }[] {
   return [
     { id: 'vitals', label: text('المؤشرات الحيوية', 'Vital signs') },

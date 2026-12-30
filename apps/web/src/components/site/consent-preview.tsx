@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { useState } from 'react';
@@ -58,7 +58,7 @@ export function ConsentPreview({ locale }: { locale: Locale }) {
               <p className="text-xs font-bold text-navy-900">
                 {locale === 'ar' ? 'موافقاتي النشطة' : 'My active consents'}
               </p>
-              <p className="text-[9px] text-slate-400">
+              <p className="text-[9px] text-slate-600">
                 {locale === 'ar' ? 'معاينة تفاعلية' : 'Interactive preview'}
               </p>
             </div>
@@ -82,16 +82,16 @@ export function ConsentPreview({ locale }: { locale: Locale }) {
                 <span
                   className={cn(
                     'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors',
-                    item.active ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-400',
+                    item.active ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600',
                   )}
                 >
                   <Icon className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className={cn('truncate text-[11px] font-bold', item.active ? 'text-navy-900' : 'text-slate-400')}>
+                  <p className={cn('truncate text-[11px] font-bold', item.active ? 'text-navy-900' : 'text-slate-600')}>
                     {locale === 'ar' ? item.ar : item.en}
                   </p>
-                  <p className="truncate text-[9px] text-slate-400">
+                  <p className="truncate text-[9px] text-slate-600">
                     {locale === 'ar' ? item.arScope : item.enScope}
                   </p>
                 </div>
@@ -129,7 +129,7 @@ export function ConsentPreview({ locale }: { locale: Locale }) {
 
         <Link
           href="/patient/consent"
-          className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold text-navy-800 transition hover:text-blue-600"
+          className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold text-navy-800 transition hover:text-blue-700"
         >
           {locale === 'ar' ? 'إدارة الموافقات' : 'Manage consents'}
           <Arrow className="h-3 w-3" />

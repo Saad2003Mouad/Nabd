@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -108,30 +108,30 @@ export function PublicDoctorDirectory({
       <div className="rounded-[26px] border border-line bg-white p-3 shadow-card sm:p-4">
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_170px_170px_auto_auto]">
           <label className="relative block sm:col-span-2 lg:col-span-1">
-            <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={ar ? 'ابحث باسم الطبيب أو التخصص…' : 'Search doctor or specialty…'} aria-label={ar ? 'بحث' : 'Search'} className="h-11 w-full rounded-full border border-line bg-sand-50/50 ps-10 pe-4 text-xs outline-none transition placeholder:text-slate-400 focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-500/10" />
+            <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={ar ? 'ابحث باسم الطبيب أو التخصص…' : 'Search doctor or specialty…'} aria-label={ar ? 'بحث' : 'Search'} className="h-11 w-full rounded-full border border-line bg-sand-50/50 ps-10 pe-4 text-xs outline-none transition placeholder:text-slate-600 focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-500/10" />
           </label>
           <label className="relative block">
-            <MapPin className="pointer-events-none absolute start-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <MapPin className="pointer-events-none absolute start-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
             <select value={city} onChange={(event) => setCity(event.target.value)} aria-label={ar ? 'المدينة' : 'City'} className="h-11 w-full appearance-none rounded-full border border-line bg-white ps-9 pe-3 text-[11px] font-semibold text-navy-800 outline-none focus:border-sky-300">
               <option value="">{ar ? 'كل المدن' : 'All cities'}</option>
               {cities.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
           <label className="relative block">
-            <SlidersHorizontal className="pointer-events-none absolute start-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <SlidersHorizontal className="pointer-events-none absolute start-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
             <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label={ar ? 'الترتيب' : 'Sort'} className="h-11 w-full appearance-none rounded-full border border-line bg-white ps-9 pe-3 text-[11px] font-semibold text-navy-800 outline-none focus:border-sky-300">
               <option value="recommended">{ar ? 'الأنسب' : 'Recommended'}</option>
               <option value="experience">{ar ? 'الأكثر خبرة' : 'Most experienced'}</option>
               <option value="name">{ar ? 'الاسم' : 'Name'}</option>
             </select>
           </label>
-          <button type="button" onClick={() => setAvailableToday((value) => !value)} aria-pressed={availableToday} title={ar ? 'يعرض الأطباء الذين لديهم يوم عمل مجدول اليوم؛ تأكد من الأوقات قبل الحجز.' : 'Shows doctors with a scheduled workday today; confirm a specific time before booking.'} className={cn('inline-flex h-11 items-center justify-center gap-2 rounded-full border px-3 text-[10px] font-bold transition', availableToday ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-line bg-white text-slate-500 hover:bg-slate-50')}>
+          <button type="button" onClick={() => setAvailableToday((value) => !value)} aria-pressed={availableToday} title={ar ? 'يعرض الأطباء الذين لديهم يوم عمل مجدول اليوم؛ تأكد من الأوقات قبل الحجز.' : 'Shows doctors with a scheduled workday today; confirm a specific time before booking.'} className={cn('inline-flex h-11 items-center justify-center gap-2 rounded-full border px-3 text-[10px] font-bold transition', availableToday ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-line bg-white text-slate-600 hover:bg-slate-50')}>
             <span className={cn('h-1.5 w-1.5 rounded-full', availableToday ? 'bg-emerald-500' : 'bg-slate-300')} />{ar ? 'جدول اليوم' : 'Scheduled today'}
           </button>
           <div className="flex items-center justify-center rounded-full border border-line bg-sand-50/60 p-0.5 sm:justify-start">
-            <button type="button" aria-label={ar ? 'عرض قائمة' : 'List view'} aria-pressed={view === 'list'} onClick={() => setView('list')} className={cn('grid h-9 w-10 place-items-center rounded-full transition', view === 'list' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-400 hover:text-navy-900')}><List className="h-4 w-4" /></button>
-            <button type="button" aria-label={ar ? 'عرض شبكي' : 'Grid view'} aria-pressed={view === 'grid'} onClick={() => setView('grid')} className={cn('grid h-9 w-10 place-items-center rounded-full transition', view === 'grid' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-400 hover:text-navy-900')}><Grid2X2 className="h-4 w-4" /></button>
+            <button type="button" aria-label={ar ? 'عرض قائمة' : 'List view'} aria-pressed={view === 'list'} onClick={() => setView('list')} className={cn('grid h-9 w-10 place-items-center rounded-full transition', view === 'list' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600 hover:text-navy-900')}><List className="h-4 w-4" /></button>
+            <button type="button" aria-label={ar ? 'عرض شبكي' : 'Grid view'} aria-pressed={view === 'grid'} onClick={() => setView('grid')} className={cn('grid h-9 w-10 place-items-center rounded-full transition', view === 'grid' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600 hover:text-navy-900')}><Grid2X2 className="h-4 w-4" /></button>
           </div>
         </div>
         <div className="mt-3 flex gap-1.5 overflow-x-auto border-t border-line/70 pt-3 pb-0.5 no-scrollbar">
@@ -141,11 +141,11 @@ export function PublicDoctorDirectory({
       </div>
 
       <div className="mb-4 mt-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-600">
           {!directoryAvailable ? (ar ? 'تعذر الاتصال بدليل الأطباء مؤقتًا' : 'Doctor directory is temporarily unavailable') : <><span className="tabular font-bold text-navy-900">{filtered.length}</span> {ar ? 'طبيبًا مطابقًا' : 'matching doctors'}{query ? <> · «{query}»</> : null}</>}
         </p>
         <div className="flex items-center gap-3">
-          {hasFilters ? <button type="button" onClick={reset} className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 transition hover:text-red-500"><X className="h-3.5 w-3.5" />{ar ? 'إعادة الضبط' : 'Reset filters'}</button> : null}
+          {hasFilters ? <button type="button" onClick={reset} className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 transition hover:text-red-500"><X className="h-3.5 w-3.5" />{ar ? 'إعادة الضبط' : 'Reset filters'}</button> : null}
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[9px] font-bold text-emerald-700 ring-1 ring-emerald-100"><BadgeCheck className="h-3.5 w-3.5" />{ar ? 'أطباء موثقون' : 'Verified doctors'}</span>
         </div>
       </div>
@@ -161,7 +161,7 @@ export function PublicDoctorDirectory({
                 ? ar ? 'دليل الأطباء غير متاح الآن' : 'Doctor directory is unavailable'
                 : ar ? 'لا يوجد أطباء مطابقون للبحث حاليًا' : 'No matching bookable doctors right now'}
             </h2>
-            <p className="mx-auto mt-1 max-w-md text-[11px] leading-6 text-slate-500">
+            <p className="mx-auto mt-1 max-w-md text-[11px] leading-6 text-slate-600">
               {!directoryAvailable
                 ? ar ? 'تعذر جلب البيانات من قاعدة البيانات. أعد المحاولة بعد قليل.' : 'The database could not be reached. Please try again shortly.'
                 : ar
@@ -227,7 +227,7 @@ export function PublicDoctorCard({
     <>
       <div className="flex flex-wrap items-center gap-2">
         <Link href={doctorHref} className="truncate text-[16px] font-extrabold text-navy-950 transition hover:text-blue-700">{name}</Link>
-        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
           <BadgeCheck className="h-3.5 w-3.5 text-sky-600" />{ar ? 'طبيب موثق على نبض' : 'NABD-verified doctor'}
         </span>
       </div>
@@ -236,7 +236,7 @@ export function PublicDoctorCard({
           <span key={item} className="rounded-full border border-slate-100 bg-slate-50 px-2.5 py-1 text-[9px] font-semibold text-slate-600">{item}</span>
         ))}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-500">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-600">
         <span className="inline-flex items-center gap-1.5"><CalendarClock className="h-3.5 w-3.5 text-sky-600" />{doctor.yearsOfExperience} {ar ? 'سنة خبرة' : 'years experience'}</span>
         {doctor.languages.length ? <span className="inline-flex items-center gap-1.5"><Languages className="h-3.5 w-3.5 text-sky-600" />{doctor.languages.join(' · ')}</span> : null}
       </div>
@@ -245,8 +245,8 @@ export function PublicDoctorCard({
   const practiceCard = (practice: BookingDoctor['practices'][number]) => (
     <div key={practice.key} className="rounded-2xl border border-slate-100 bg-slate-50/70 px-3.5 py-3">
       <p className="flex items-center gap-2 text-[11px] font-bold text-navy-900"><Building2 className="h-3.5 w-3.5 shrink-0 text-sky-600" /><span className="truncate">{practice.organizationName}</span></p>
-      <p className="mt-1.5 flex items-center gap-2 text-[10px] text-slate-500"><MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="truncate">{practice.branchName}{practice.branchCity ? ` · ${practice.branchCity}` : ''}</span></p>
-      {practice.availableDays.length ? <p className="mt-1.5 text-[9px] text-slate-400">{dayList(practice.availableDays, locale)}</p> : null}
+      <p className="mt-1.5 flex items-center gap-2 text-[10px] text-slate-600"><MapPin className="h-3.5 w-3.5 shrink-0 text-slate-600" /><span className="truncate">{practice.branchName}{practice.branchCity ? ` · ${practice.branchCity}` : ''}</span></p>
+      {practice.availableDays.length ? <p className="mt-1.5 text-[9px] text-slate-600">{dayList(practice.availableDays, locale)}</p> : null}
     </div>
   );
 
@@ -258,11 +258,11 @@ export function PublicDoctorCard({
           <div className="min-w-0 flex-1">
             {identity}
             <div className="mt-4 grid gap-2 sm:max-w-xl">{locations.slice(0, 2).map(practiceCard)}</div>
-            {doctor.practices.length > locations.length ? <p className="mt-2 text-[9px] text-slate-400">+{doctor.practices.length - locations.length} {ar ? 'مواقع عمل أخرى' : 'more practice locations'}</p> : null}
+            {doctor.practices.length > locations.length ? <p className="mt-2 text-[9px] text-slate-600">+{doctor.practices.length - locations.length} {ar ? 'مواقع عمل أخرى' : 'more practice locations'}</p> : null}
           </div>
           <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:w-44 sm:flex-col sm:items-stretch sm:justify-center sm:border-s-0 sm:border-t-0 sm:border-e sm:pe-1 sm:pt-0">
             <div className="text-start sm:text-center">
-              <p className="text-[9px] font-semibold text-slate-400">{ar ? 'رسوم الزيارة' : 'Visit fee'}</p>
+              <p className="text-[9px] font-semibold text-slate-600">{ar ? 'رسوم الزيارة' : 'Visit fee'}</p>
               <p className="mt-1 text-base font-extrabold text-navy-950">{fee ? formatMoney(fee.price, fee.currency, locale) : ar ? 'تُحدد عند الحجز' : 'Shown at booking'}</p>
             </div>
             <Link href={doctorHref} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-navy-900 px-5 text-[11px] font-bold text-white transition hover:bg-blue-700">
@@ -286,10 +286,10 @@ export function PublicDoctorCard({
         </div>
       </div>
       <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500"><span>{doctor.yearsOfExperience} {ar ? 'سنة خبرة' : 'years experience'}</span><span>{doctor.languages.join(' · ')}</span></div>
+        <div className="flex items-center justify-between gap-2 text-[10px] text-slate-600"><span>{doctor.yearsOfExperience} {ar ? 'سنة خبرة' : 'years experience'}</span><span>{doctor.languages.join(' · ')}</span></div>
         {firstPractice ? <div className="mt-3">{practiceCard(firstPractice)}</div> : null}
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-          <div><p className="text-[9px] text-slate-400">{ar ? 'رسوم الزيارة' : 'Visit fee'}</p><p className="mt-0.5 text-sm font-extrabold text-navy-950">{fee ? formatMoney(fee.price, fee.currency, locale) : ar ? 'تُحدد عند الحجز' : 'Shown at booking'}</p></div>
+          <div><p className="text-[9px] text-slate-600">{ar ? 'رسوم الزيارة' : 'Visit fee'}</p><p className="mt-0.5 text-sm font-extrabold text-navy-950">{fee ? formatMoney(fee.price, fee.currency, locale) : ar ? 'تُحدد عند الحجز' : 'Shown at booking'}</p></div>
           <Link href={doctorHref} className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-navy-900 px-4 text-[10px] font-bold text-white transition hover:bg-blue-700"><CalendarClock className="h-3.5 w-3.5" />{ar ? 'احجز' : 'Book'}</Link>
         </div>
       </div>

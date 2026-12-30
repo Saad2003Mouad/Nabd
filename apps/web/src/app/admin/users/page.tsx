@@ -42,6 +42,6 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         })}</tbody></table></div> : <EmptyState icon={<UserRound className="h-5 w-5" />} title={ar ? 'لا توجد حسابات مطابقة' : 'No matching accounts'} body={ar ? 'تظهر هنا الحسابات المسجلة في المنصة.' : 'Accounts registered on the platform will appear here.'} />}
     </Panel>
     {users.length === 100 ? <p className="text-[9px] text-slate-400">{ar ? 'يعرض أحدث 100 حساب.' : 'Showing the latest 100 accounts.'}</p> : null}
-    <p className="text-[9px] leading-5 text-slate-400">{ar ? 'لا تتوفر حاليًا إعدادات تحقق متعدد العوامل أو تصنيف مخاطر الحسابات.' : 'Multi-factor authentication management and account risk scoring are not currently available.'}</p>
+    <p className="text-[10px] leading-5 text-slate-600">{ar ? 'يمكن إدارة والتحقق من عوامل TOTP MFA من صفحة الأمان والامتثال.' : 'Manage and enroll TOTP MFA factors in Security & compliance.'}</p>
   </div>;
 }

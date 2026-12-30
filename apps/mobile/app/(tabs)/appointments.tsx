@@ -49,7 +49,7 @@ export default function AppointmentsScreen() {
     <Screen title={ar ? 'مواعيدي' : 'My appointments'} subtitle={ar ? 'مواعيدك الحقيقية مع الأطباء والمنشآت.' : 'Your appointments with doctors and care locations.'} refreshing={refreshing} onRefresh={() => void refresh(true)}>
       <PrimaryButton label={ar ? 'ابحث عن موعد جديد' : 'Book a new visit'} icon="add-outline" onPress={() => router.push('/book')} tone="navy" />
       {loading ? <LoadingView label={ar ? 'جارٍ تحميل مواعيدك…' : 'Loading your appointments…'} /> : null}
-      <ErrorBanner message={error} />
+      <ErrorBanner message={error} onRetry={() => void refresh(true)} ar={ar} />
       {!loading && !error && appointments.length === 0 ? <Card><EmptyState title={ar ? 'لا توجد مواعيد بعد' : 'No appointments yet'} body={ar ? 'ستظهر هنا المواعيد التي تحجزها أو تشاركها معك منشأتك.' : 'Visits you book or receive from your provider will appear here.'} icon="calendar-outline" /></Card> : null}
       {appointments.map((appointment) => {
         const cancellable = ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(appointment.status);
@@ -57,11 +57,11 @@ export default function AppointmentsScreen() {
         const tone = ['CANCELLED', 'NO_SHOW'].includes(appointment.status) ? 'danger' : appointment.status === 'COMPLETED' ? 'success' : isPast ? 'warning' : 'soft';
         return (
           <Card key={appointment.id} style={styles.card}>
-            <View style={styles.topLine}>
+            <View style={[styles.topLine, !ar && styles.ltrRow]}>
               <Badge label={statusLabel(appointment.status, ar)} tone={tone} />
               <Text style={styles.reference}>{appointment.reference}</Text>
             </View>
-            <View style={styles.providerLine}>
+            <View style={[styles.providerLine, !ar && styles.ltrRow]}>
               <View style={styles.providerIcon}><Ionicons name="medical-outline" size={18} color={colors.navy} /></View>
               <View style={styles.providerText}>
                 <Text style={[styles.doctor, ar && styles.rtl]}>{appointment.doctorProfile.user.name}</Text>
@@ -91,6 +91,7 @@ export default function AppointmentsScreen() {
 const styles = StyleSheet.create({
   card: { gap: space[3] },
   topLine: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
+  ltrRow: { flexDirection: 'row' },
   reference: { fontSize: 10, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   providerLine: { flexDirection: 'row-reverse', alignItems: 'center', gap: space[2] },
   providerIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.blueMist, alignItems: 'center', justifyContent: 'center' },

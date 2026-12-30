@@ -201,7 +201,17 @@ export function OrgFinance({
               </div>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                <p className="text-[8px] text-slate-400">{invoice.dueAtLabel ? `${ar ? 'الاستحقاق' : 'Due'} ${invoice.dueAtLabel}` : ''}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[8px] text-slate-400">{invoice.dueAtLabel ? `${ar ? 'الاستحقاق' : 'Due'} ${invoice.dueAtLabel}` : ''}</p>
+                  <a
+                    href={`/api/v1/org/invoices/${invoice.id}/pdf`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[9px] font-bold text-navy-800 transition hover:border-blue-300 hover:text-blue-700"
+                  >
+                    <FileText className="h-3 w-3" /> {ar ? 'تنزيل PDF' : 'Download PDF'}
+                  </a>
+                </div>
                 {remaining > 0 ? (
                   <button type="button" onClick={() => { setPayFor(payFor === invoice.id ? null : invoice.id); setPayment({ amount: String(remaining), method: 'CASH', reference: '' }); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-[9px] font-bold text-emerald-700">
                     <CreditCard className="h-3 w-3" /> {ar ? 'تسجيل دفعة' : 'Record payment'}

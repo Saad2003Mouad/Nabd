@@ -1,4 +1,4 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
@@ -92,7 +92,7 @@ export default async function DoctorDashboard() {
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <Panel
           title={ar ? `جدول اليوم (${today.length})` : `Today's schedule (${today.length})`}
-          action={<Link href="/doctor/schedule" className="text-[10px] font-bold text-blue-600">{ar ? 'الجدول الكامل' : 'Full schedule'}</Link>}
+          action={<Link href="/doctor/schedule" className="text-[10px] font-bold text-blue-700">{ar ? 'الجدول الكامل' : 'Full schedule'}</Link>}
         >
           {today.length ? (
             <div className="space-y-2">
@@ -100,11 +100,11 @@ export default async function DoctorDashboard() {
                 <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 p-3">
                   <div className="w-14 shrink-0 rounded-lg bg-slate-50 py-1.5 text-center">
                     <p className="text-[11px] font-extrabold tabular-nums text-navy-900">{formatTimeInZone(item.startAt, item.organization.timezone, locale)}</p>
-                    <p className="text-[8px] text-slate-400">{item.service.durationMinutes ?? ''}</p>
+                    <p className="text-[8px] text-slate-600">{item.service.durationMinutes ?? ''}</p>
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[11px] font-bold text-navy-900">{item.organizationPatient.patientProfile.user.name}</p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[9px] text-slate-500">
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[9px] text-slate-600">
                       <span className="inline-flex items-center gap-1"><Building2 className="h-3 w-3" />{item.organization.name}</span>
                       <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{item.branch.name}</span>
                       <span>{item.service.name}</span>
@@ -112,7 +112,7 @@ export default async function DoctorDashboard() {
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusBadge status={item.status} locale={locale} />
-                    <Link href={`/doctor/patients/${item.organizationPatient.patientProfileId}?organization=${item.organizationId}`} className="text-[9px] font-bold text-blue-600">
+                    <Link href={`/doctor/patients/${item.organizationPatient.patientProfileId}?organization=${item.organizationId}`} className="text-[9px] font-bold text-blue-700">
                       {ar ? 'الملف' : 'Chart'}
                     </Link>
                   </div>
@@ -134,17 +134,17 @@ export default async function DoctorDashboard() {
               <div className="space-y-2">
                 {upcoming.slice(0, 4).map((item) => (
                   <div key={item.id} className="flex items-start gap-2.5 rounded-xl border border-slate-100 p-2.5">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600"><CalendarDays className="h-4 w-4" /></span>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><CalendarDays className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[10px] font-bold text-navy-900">{item.organizationPatient.patientProfile.user.name}</p>
-                      <p className="mt-0.5 text-[9px] text-slate-500">{formatDateInZone(item.startAt, item.organization.timezone, locale)} · {formatTimeInZone(item.startAt, item.organization.timezone, locale)}</p>
-                      <p className="mt-0.5 truncate text-[8px] text-slate-400">{item.organization.name} · {item.branch.name}</p>
+                      <p className="mt-0.5 text-[9px] text-slate-600">{formatDateInZone(item.startAt, item.organization.timezone, locale)} · {formatTimeInZone(item.startAt, item.organization.timezone, locale)}</p>
+                      <p className="mt-0.5 truncate text-[8px] text-slate-600">{item.organization.name} · {item.branch.name}</p>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="py-4 text-center text-[10px] text-slate-400">{ar ? 'لا مواعيد قادمة' : 'Nothing upcoming'}</p>
+              <p className="py-4 text-center text-[10px] text-slate-600">{ar ? 'لا مواعيد قادمة' : 'Nothing upcoming'}</p>
             )}
           </Panel>
 
@@ -152,7 +152,7 @@ export default async function DoctorDashboard() {
             <div className="grid gap-2">
               {[
                 { href: '/doctor/encounters', icon: FileHeart, label: ar ? `الزيارات الموقعة (${encounters.length})` : `Signed encounters (${encounters.length})`, tone: 'bg-emerald-50 text-emerald-600' },
-                { href: '/doctor/patients', icon: Users, label: ar ? `${patientIds.size} مريض في نطاق مواعيدك` : `${patientIds.size} patients in your schedule`, tone: 'bg-blue-50 text-blue-600' },
+                { href: '/doctor/patients', icon: Users, label: ar ? `${patientIds.size} مريض في نطاق مواعيدك` : `${patientIds.size} patients in your schedule`, tone: 'bg-blue-50 text-blue-700' },
                 { href: '/doctor/availability', icon: Clock, label: ar ? 'تعديل أوقات العمل' : 'Edit availability', tone: 'bg-amber-50 text-amber-600' },
                 { href: '/doctor/messages', icon: Stethoscope, label: ar ? `الوصفات هذا الشهر (${prescriptions})` : `Prescriptions this month (${prescriptions})`, tone: 'bg-violet-50 text-violet-600' },
               ].map((item) => (
@@ -168,7 +168,7 @@ export default async function DoctorDashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title={ar ? 'آخر الزيارات الموقعة' : 'Recent signed encounters'} action={<Link href="/doctor/encounters" className="text-[10px] font-bold text-blue-600">{ar ? 'عرض الكل' : 'View all'}</Link>}>
+        <Panel title={ar ? 'آخر الزيارات الموقعة' : 'Recent signed encounters'} action={<Link href="/doctor/encounters" className="text-[10px] font-bold text-blue-700">{ar ? 'عرض الكل' : 'View all'}</Link>}>
           {encounters.length ? (
             <div className="space-y-2">
               {encounters.map((encounter) => (
@@ -176,8 +176,8 @@ export default async function DoctorDashboard() {
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><CheckCircle2 className="h-4 w-4" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[11px] font-bold text-navy-900">{encounter.organizationPatient.patientProfile.user.name}</p>
-                    <p className="mt-0.5 text-[9px] text-slate-500">{encounter.organization.name} · {encounter.signedAt ? formatDateInZone(encounter.signedAt, encounter.organization.timezone, locale) : ''}</p>
-                    <p className="mt-1 line-clamp-1 text-[9px] text-slate-400">{encounter.diagnoses.map((item) => item.description).join(' · ') || encounter.chiefComplaint || (ar ? 'زيارة موقعة' : 'Signed visit')}</p>
+                    <p className="mt-0.5 text-[9px] text-slate-600">{encounter.organization.name} · {encounter.signedAt ? formatDateInZone(encounter.signedAt, encounter.organization.timezone, locale) : ''}</p>
+                    <p className="mt-1 line-clamp-1 text-[9px] text-slate-600">{encounter.diagnoses.map((item) => item.description).join(' · ') || encounter.chiefComplaint || (ar ? 'زيارة موقعة' : 'Signed visit')}</p>
                   </div>
                 </div>
               ))}
@@ -190,17 +190,17 @@ export default async function DoctorDashboard() {
         <Panel title={ar ? 'النتائج المعلقة' : 'Pending results'}>
           <div className="grid gap-2 sm:grid-cols-2">
             <Link href="/doctor/encounters?tab=labs" className="rounded-xl border border-slate-100 p-3 transition hover:border-blue-200">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-600"><FlaskConical className="h-4 w-4" /></span>
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-700"><FlaskConical className="h-4 w-4" /></span>
               <p className="mt-2 text-lg font-extrabold text-navy-900">{pendingLabs}</p>
-              <p className="text-[9px] text-slate-500">{ar ? 'طلبات مختبر مفتوحة' : 'Open lab orders'}</p>
+              <p className="text-[9px] text-slate-600">{ar ? 'طلبات مختبر مفتوحة' : 'Open lab orders'}</p>
             </Link>
             <Link href="/doctor/encounters?tab=imaging" className="rounded-xl border border-slate-100 p-3 transition hover:border-blue-200">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-50 text-amber-600"><ScanLine className="h-4 w-4" /></span>
               <p className="mt-2 text-lg font-extrabold text-navy-900">{pendingImaging}</p>
-              <p className="text-[9px] text-slate-500">{ar ? 'طلبات أشعة مفتوحة' : 'Open imaging orders'}</p>
+              <p className="text-[9px] text-slate-600">{ar ? 'طلبات أشعة مفتوحة' : 'Open imaging orders'}</p>
             </Link>
           </div>
-          <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-[9px] leading-5 text-slate-500">
+          <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-[9px] leading-5 text-slate-600">
             {ar ? 'المواعيد القادمة تشمل ' + remaining.length + ' موعدًا متبقيًا اليوم.' : `${remaining.length} more appointment(s) remain today.`}
           </div>
         </Panel>

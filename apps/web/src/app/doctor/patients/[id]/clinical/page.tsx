@@ -22,9 +22,11 @@ import { prisma } from '@nabd/db';
 import {
   buildClinicalIntelligence,
   calculatorCategories,
+  calculatorRegistryVersionUsable,
   formatDateInZone,
   getPatientChart,
   listCalculators,
+  loadApprovedLabKnowledge,
   loadApprovedMedicationKnowledge,
   writeAudit,
   type ClinicalAlert,
@@ -36,6 +38,7 @@ import { requireDoctor } from '@/lib/portal';
 import { EmptyState, InfoRow, Panel, StatCard } from '@/components/portal/ui';
 import { ClinicalWorkbench, type SavedCalculationView } from '@/components/portal/clinical-workbench';
 import { MedicationSafetyCheck } from '@/components/portal/medication-safety-check';
+import { LabTrendChart } from '@/components/portal/charts';
 
 const severityTone = {
   high: 'border-rose-200 bg-rose-50',
@@ -57,6 +60,12 @@ const categoryLabel = {
   INTERACTION: { ar: 'تفاعل', en: 'Interaction' },
   SAFETY_RULE: { ar: 'قاعدة سلامة', en: 'Safety rule' },
   RENAL: { ar: 'كلى', en: 'Renal' },
+  HEPATIC: { ar: 'كبد', en: 'Hepatic' },
+  PREGNANCY: { ar: 'حمل', en: 'Pregnancy' },
+  LACTATION: { ar: 'رضاعة', en: 'Lactation' },
+  PEDIATRIC: { ar: 'أطفال', en: 'Pediatric' },
+  DOSE_LIMIT: { ar: 'حد الجرعة', en: 'Dose limit' },
+  CONTRAINDICATION: { ar: 'مانع استعمال', en: 'Contraindication' },
   LAB: { ar: 'مختبر', en: 'Lab' },
   GAP: { ar: 'توثيق', en: 'Documentation' },
   RISK: { ar: 'خطورة', en: 'Risk' },
@@ -131,7 +140,7 @@ export default async function DoctorPatientClinicalPage({
   });
   if (!hasRelationship) notFound();
 
-  const [chart, savedRows, knowledge] = await Promise.all([
+  const [chart, savedRows, knowledge, labKnowledge, approvedCalculatorVersions] = await Promise.all([
     getPatientChart(id, practice.organizationId, user.id),
     prisma.clinicalCalculation.findMany({
       where: { patientProfileId: id, organizationId: practice.organizationId },
@@ -150,6 +159,19 @@ export default async function DoctorPatientClinicalPage({
       },
     }),
     loadApprovedMedicationKnowledge(prisma),
+    loadApprovedLabKnowledge(prisma),
+    prisma.clinicalCalculatorVersion.findMany({
+      where: { reviewStatus: 'APPROVED', reviewedAt: { not: null }, publishedAt: { not: null } },
+      select: {
+        version: true,
+        reviewStatus: true,
+        reviewedAt: true,
+        publishedAt: true,
+        effectiveAt: true,
+        expiresAt: true,
+        calculator: { select: { code: true } },
+      },
+    }),
   ]);
 
   await writeAudit({
@@ -178,11 +200,20 @@ export default async function DoctorPatientClinicalPage({
       encounters: chart.encounters,
     },
     knowledge,
+    labKnowledge,
+    organizationId: practice.organizationId,
   });
 
-  const calculators = listCalculators();
-  const categories = calculatorCategories();
-  const titleFor = new Map(calculators.map((calculator) => [calculator.id, calculator.title]));
+  const approvedCalculatorKeys = new Set(
+    approvedCalculatorVersions
+      .filter((row) => row.calculator?.code && calculatorRegistryVersionUsable(row))
+      .map((row) => `${row.calculator.code}:${row.version}`),
+  );
+  const allCalculators = listCalculators();
+  const calculators = allCalculators.filter((calculator) => approvedCalculatorKeys.has(`${calculator.id}:${calculator.version}`));
+  const availableCategories = new Set(calculators.map((calculator) => calculator.category));
+  const categories = calculatorCategories().filter((category) => availableCategories.has(category.id));
+  const titleFor = new Map(allCalculators.map((calculator) => [calculator.id, calculator.title]));
 
   const saved: SavedCalculationView[] = savedRows.map((row) => ({
     id: row.id,
@@ -418,9 +449,13 @@ export default async function DoctorPatientClinicalPage({
                       ) : null}
                     </div>
                     {trend.points.length > 1 ? (
-                      <p className="mt-1.5 truncate text-[8px] text-slate-400">
-                        {trend.points.map((point) => `${point.value}`).join(' → ')}
-                      </p>
+                      <LabTrendChart
+                        points={trend.points}
+                        unit={trend.unit}
+                        range={trend.range}
+                        testName={trend.testName}
+                        locale={locale}
+                      />
                     ) : null}
                     {trend.newAbnormal || trend.markedChange ? (
                       <p className="mt-1 text-[8px] font-semibold text-amber-700">

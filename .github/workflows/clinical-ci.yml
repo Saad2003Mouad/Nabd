@@ -58,8 +58,14 @@ jobs:
       - name: Storage validation, authorization, and provider tests
         run: npm run test:storage
 
+      - name: AI safety, PDF rendering, and distributed security unit tests
+        run: npm run test:ai && npm run test:pdf && npm run test:distributed
+
       - name: Clinical importer and core unit tests (no live DB required)
         run: npm run clinical:test:ci
+
+      - name: Mobile TypeScript verification
+        run: npm run typecheck:mobile
 
       - name: Database schema validation
         env:

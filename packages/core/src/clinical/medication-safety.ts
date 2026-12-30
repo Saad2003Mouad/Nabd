@@ -110,23 +110,56 @@ function arabicIngredientKey(token: string): string {
 
 const GENERIC_ALIASES: Record<string, string> = {
   acetaminophen: 'paracetamol',
-  'amoxicillin/clavulanate': 'amoxicillin',
-  'amoxicillin-clavulanate': 'amoxicillin',
-  'co-amoxiclav': 'amoxicillin',
+  'clavulanic acid': 'clavulanic acid',
+  clavulanate: 'clavulanic acid',
   penicillins: 'penicillin',
-  'nsaids': 'nsaid',
+  nsaids: 'nsaid',
   'nonsteroidal anti-inflammatory drugs': 'nsaid',
   'ace inhibitors': 'acei',
   'angiotensin converting enzyme inhibitors': 'acei',
   'angiotensin receptor blockers': 'arb',
-  'arbs': 'arb',
-  'statins': 'statin',
-  'ssris': 'ssri',
+  arbs: 'arb',
+  statins: 'statin',
+  ssris: 'ssri',
   'sodium valproate': 'valproate',
   'valproate sodium': 'valproate',
   'ferrous sulfate': 'ferrous',
   'ferrous fumarate': 'ferrous',
   'ferrous gluconate': 'ferrous',
+};
+
+/**
+ * Multi-ingredient products and combination generics mapped explicitly to ALL of
+ * their constituent active ingredients. Combination drugs must never be
+ * collapsed down to the first ingredient alone.
+ */
+const COMBINATION_ALIASES: Record<string, string[]> = {
+  'amoxicillin/clavulanate': ['amoxicillin', 'clavulanic acid'],
+  'amoxicillin-clavulanate': ['amoxicillin', 'clavulanic acid'],
+  'amoxicillin clavulanate': ['amoxicillin', 'clavulanic acid'],
+  'amoxicillin/clavulanic acid': ['amoxicillin', 'clavulanic acid'],
+  'amoxicillin clavulanic acid': ['amoxicillin', 'clavulanic acid'],
+  'co-amoxiclav': ['amoxicillin', 'clavulanic acid'],
+  coamoxiclav: ['amoxicillin', 'clavulanic acid'],
+  augmentin: ['amoxicillin', 'clavulanic acid'],
+  اوجمنتين: ['amoxicillin', 'clavulanic acid'],
+  أوجمنتين: ['amoxicillin', 'clavulanic acid'],
+  'trimethoprim/sulfamethoxazole': ['trimethoprim', 'sulfamethoxazole'],
+  'trimethoprim-sulfamethoxazole': ['trimethoprim', 'sulfamethoxazole'],
+  'trimethoprim sulfamethoxazole': ['trimethoprim', 'sulfamethoxazole'],
+  'sulfamethoxazole/trimethoprim': ['sulfamethoxazole', 'trimethoprim'],
+  'co-trimoxazole': ['trimethoprim', 'sulfamethoxazole'],
+  cotrimoxazole: ['trimethoprim', 'sulfamethoxazole'],
+  bactrim: ['trimethoprim', 'sulfamethoxazole'],
+  septrin: ['trimethoprim', 'sulfamethoxazole'],
+  كوتريموكسازول: ['trimethoprim', 'sulfamethoxazole'],
+  'piperacillin/tazobactam': ['piperacillin', 'tazobactam'],
+  'piperacillin-tazobactam': ['piperacillin', 'tazobactam'],
+  tazocin: ['piperacillin', 'tazobactam'],
+  'paracetamol/caffeine': ['paracetamol', 'caffeine'],
+  'panadol extra': ['paracetamol', 'caffeine'],
+  'losartan/hydrochlorothiazide': ['losartan', 'hydrochlorothiazide'],
+  'hydrochlorothiazide/losartan': ['losartan', 'hydrochlorothiazide'],
 };
 
 const SALT_SUFFIXES = new Set([
@@ -185,30 +218,185 @@ const CLASS_MEMBERS: Record<string, string[]> = {
   ssri: ['fluoxetine', 'sertraline', 'citalopram', 'escitalopram', 'paroxetine', 'fluvoxamine'],
 };
 
-export function normalizeDrugName(name: string): string {
-  let value = name
+function normalizeSingleIngredientSegment(raw: string): string[] {
+  let value = raw
+    .trim()
     .toLowerCase()
-    .replace(/[\u064B-\u0652]/g, '')
-    .replace(/\([^)]*\)/g, ' ')
-    .replace(/\b\d+(?:\.\d+)?\s*(?:mg|g|mcg|µg|ug|ml|iu|%|mg\/ml|mg\/5ml|mg\/dose)\b/gi, ' ')
-    .replace(/[^a-z0-9\u0600-\u06FF\s/-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/\s+/g, ' ');
+  if (!value) return [];
 
-  for (const [alias, canonical] of Object.entries(GENERIC_ALIASES)) {
+  const comboDirect = COMBINATION_ALIASES[value] ?? COMBINATION_ALIASES[arabicIngredientKey(value)];
+  if (comboDirect) return [...comboDirect];
+
+  for (const [alias, components] of Object.entries(COMBINATION_ALIASES)) {
     if (value === alias || value.startsWith(`${alias} `)) {
-      value = `${canonical}${value.slice(alias.length)}`;
-      break;
+      return [...components];
     }
   }
 
-  const tokens = value.split(/[^a-z0-9\u0600-\u06FF]+/).filter(Boolean);
-  const filtered = tokens.filter((token) => !SALT_SUFFIXES.has(token) && !NON_INGREDIENT_WORDS.has(token));
-  const first = filtered[0] ?? tokens[0] ?? '';
-  if (/[\u0600-\u06FF]/.test(first)) {
-    return ARABIC_TO_GENERIC[arabicIngredientKey(first)] ?? first;
+  for (const [alias, canonical] of Object.entries(GENERIC_ALIASES)) {
+    if (value === alias || value.startsWith(`${alias} `)) {
+      return [canonical];
+    }
   }
-  return BRAND_TO_GENERIC[first] ?? GENERIC_ALIASES[first] ?? first;
+
+  const tokens = value.split(/[^a-z0-9\u0600-\u06FF-]+/).filter(Boolean);
+  const filtered = tokens.filter((token) => !SALT_SUFFIXES.has(token) && !NON_INGREDIENT_WORDS.has(token));
+  if (!filtered.length && !tokens.length) return [];
+
+  const joined = filtered.join(' ');
+  if (GENERIC_ALIASES[joined]) return [GENERIC_ALIASES[joined]];
+
+  const first = filtered[0] ?? tokens[0] ?? '';
+  if (!first) return [];
+  if (/[\u0600-\u06FF]/.test(first)) {
+    const arKey = arabicIngredientKey(first);
+    if (COMBINATION_ALIASES[arKey]) return [...COMBINATION_ALIASES[arKey]];
+    return [ARABIC_TO_GENERIC[arKey] ?? first];
+  }
+  if (COMBINATION_ALIASES[first]) return [...COMBINATION_ALIASES[first]];
+  return [BRAND_TO_GENERIC[first] ?? GENERIC_ALIASES[first] ?? first];
+}
+
+/**
+ * Extract ALL constituent active ingredients from a medication or product string.
+ * Supports multi-ingredient combination products separated by `/`, `+`, `&`, `,`,
+ * `and`, `with`, or known combination product aliases.
+ */
+export function extractDrugIngredients(name: string): string[] {
+  const cleaned = String(name ?? '')
+    .toLowerCase()
+    .replace(/[\u064B-\u0652]/g, '')
+    .replace(/\(([^)]*)\)/g, ' $1 ')
+    // Strip compound strengths such as "500mg/125mg", "400mg/57mg/5ml", "500/125 mg", "5 mg" BEFORE splitting combinations.
+    .replace(/\b\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?:[.,]\d+)?)*\s*(?:mg|g|mcg|µg|ug|ml|iu|units?|%|mg\/ml|mg\/5ml|mg\/dose)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned) return [];
+
+  const wholeWithoutForms = cleaned
+    .replace(/[^a-z0-9\u0600-\u06FF\s/+\-&,]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (COMBINATION_ALIASES[wholeWithoutForms]) {
+    return [...new Set(COMBINATION_ALIASES[wholeWithoutForms])];
+  }
+  for (const [alias, components] of Object.entries(COMBINATION_ALIASES)) {
+    if (wholeWithoutForms === alias || wholeWithoutForms.startsWith(`${alias} `)) {
+      return [...new Set(components)];
+    }
+  }
+
+  // Split on combination delimiters only when they look like ingredient separators.
+  const segments = wholeWithoutForms
+    .split(/\s*(?:\/|\+|&|,|\band\b|\bwith\b|\s+مع\s+)\s*/i)
+    .map((segment) => segment.replace(/[^a-z0-9\u0600-\u06FF\s-]+/g, ' ').replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+  const out: string[] = [];
+  for (const segment of segments.length ? segments : [wholeWithoutForms]) {
+    for (const ing of normalizeSingleIngredientSegment(segment)) {
+      if (ing && !out.includes(ing)) out.push(ing);
+    }
+  }
+  return out;
+}
+
+export function normalizeDrugName(name: string): string {
+  return extractDrugIngredients(name)[0] ?? '';
+}
+
+const PRODUCT_FORM_WORDS = new Set<string>([
+  ...NON_INGREDIENT_WORDS,
+  'film',
+  'coated',
+  'effervescent',
+  'chewable',
+  'dispersible',
+  'orodispersible',
+  'oral',
+  'vial',
+  'vials',
+  'ampoule',
+  'ampoules',
+  'sachet',
+  'sachets',
+  'suppository',
+  'suppositories',
+  'inhaler',
+  'spray',
+  'gel',
+  'ophthalmic',
+  'otic',
+  'nasal',
+  'topical',
+  'injectable',
+  'extended',
+  'release',
+  'modified',
+  'delayed',
+  'sustained',
+  'powder',
+  'granules',
+  'lozenge',
+  'patch',
+  'emulsion',
+  'tube',
+  'bottle',
+  'pack',
+  'packs',
+  'box',
+  'blister',
+]);
+
+const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const EXTENDED_ARABIC_INDIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+
+function productAliasTokens(name: string): string[] {
+  const value = String(name ?? '')
+    .toLowerCase()
+    .replace(/[\u064B-\u0652]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\u066B/g, '.')
+    .replace(/\u066C/g, ',')
+    .replace(/[٠-٩]/g, (char) => String(ARABIC_INDIC_DIGITS.indexOf(char)))
+    .replace(/[۰-۹]/g, (char) => String(EXTENDED_ARABIC_INDIC_DIGITS.indexOf(char)))
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/(\d+(?:[.,]\d+)?)\s*(mg|g|mcg|µg|ug|ml|iu|units?|%)(?=\b|\/)/g, (_match, rawNumber: string, rawUnit: string) => {
+      const number = rawNumber.replace(',', '.').replace(/^0+(?=\d)/, '');
+      const unit = rawUnit === 'unit' || rawUnit === 'units' ? 'iu' : rawUnit;
+      return `${number}${unit}`;
+    });
+
+  return value
+    .replace(/[^a-z0-9\u0600-\u06FF./%]+/g, ' ')
+    .split(/\s+/)
+    .map((token) => token.replace(/^\.+|\.+$/g, ''))
+    .filter(Boolean)
+    .filter((token) => !/^[./%]+$/.test(token))
+    .filter((token) => !PRODUCT_FORM_WORDS.has(token))
+    .map((token) => (/[\u0600-\u06FF]/.test(token) ? token.replace(/^ال/, '') : token))
+    .filter(Boolean);
+}
+
+/**
+ * Normalize a product name/brand into a deterministic alias key used only for
+ * exact product-level matching. Unlike normalizeDrugName(), this preserves
+ * brand and strength tokens so a brand product is never confused with the
+ * generic ingredient (e.g. "Concor 5 mg" must not resolve to the ingredient
+ * alias "bisoprolol").
+ */
+export function normalizeProductAlias(name: string): string {
+  return [...new Set(productAliasTokens(name))].sort().join(' ');
+}
+
+/** Strength/unit tokens (e.g. "5mg", "500mg/5ml") extracted from a product name. */
+export function productStrengthTokens(name: string): string[] {
+  return [...new Set(productAliasTokens(name).filter((token) => /^\d/.test(token)))];
 }
 
 function ageFromDob(dateOfBirth?: Date | string | null): number | null {
@@ -240,8 +428,36 @@ type Therapy = {
   id: string;
   name: string;
   ingredient: string;
+  ingredients: string[];
+  productKey: string;
+  doseMg: number | null;
+  dosesPerDay: number | null;
   detail: string;
 };
+
+function parseSingleDoseMg(text?: string | null): number | null {
+  if (!text) return null;
+  const normalized = String(text).trim().toLowerCase().replace(',', '.');
+  // Unambiguous single-ingredient mass dose only (never guess mixed combinations or unknown units).
+  const match = normalized.match(/^\s*(\d+(?:\.\d+)?)\s*(mg|g|mcg|µg|ug)\b/);
+  if (!match) return null;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const unit = match[2];
+  if (unit === 'g') return value * 1000;
+  if (unit === 'mg') return value;
+  return value / 1000;
+}
+
+function parseDosesPerDay(text?: string | null): number | null {
+  if (!text) return null;
+  const normalized = String(text).trim().toLowerCase();
+  if (/\b(?:once|qd|od|daily|q24h)\b|مرة يومياً|مرة واحدة/.test(normalized)) return 1;
+  if (/\b(?:twice|bid|q12h|2x)\b|مرتين/.test(normalized)) return 2;
+  if (/\b(?:tid|thrice|three times|q8h|3x)\b|3 مرات|ثلاث مرات/.test(normalized)) return 3;
+  if (/\b(?:qid|four times|q6h|4x)\b|4 مرات|أربع مرات/.test(normalized)) return 4;
+  return null;
+}
 
 function buildTherapies(
   medications: MedicationRecord[],
@@ -255,14 +471,18 @@ function buildTherapies(
       const end = medication.endDate instanceof Date ? medication.endDate : new Date(medication.endDate);
       if (!Number.isNaN(end.getTime()) && end.getTime() < now.getTime()) continue;
     }
-    const ingredient = normalizeDrugName(medication.name);
-    if (!ingredient) continue;
+    const ingredients = extractDrugIngredients(medication.name);
+    if (!ingredients.length) continue;
     therapies.push({
       key: `medication:${medication.id}`,
       kind: 'medication',
       id: medication.id,
       name: medication.name,
-      ingredient,
+      ingredient: ingredients[0],
+      ingredients,
+      productKey: normalizeProductAlias(medication.name),
+      doseMg: ingredients.length === 1 ? parseSingleDoseMg(medication.dose ?? medication.name.match(/\b\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|µg|ug)\b/i)?.[0]) : null,
+      dosesPerDay: parseDosesPerDay(medication.frequency),
       detail: [medication.dose, medication.frequency, medication.route].filter(Boolean).join(' · '),
     });
   }
@@ -270,14 +490,18 @@ function buildTherapies(
   for (const prescription of prescriptions) {
     for (const item of prescription.items) {
       if (!therapyActive(prescription, item.durationDays, now)) continue;
-      const ingredient = normalizeDrugName(item.medicationName);
-      if (!ingredient) continue;
+      const ingredients = extractDrugIngredients(item.medicationName);
+      if (!ingredients.length) continue;
       therapies.push({
         key: `prescription:${prescription.id}:${item.id}`,
         kind: 'prescription',
         id: item.id,
         name: item.medicationName,
-        ingredient,
+        ingredient: ingredients[0],
+        ingredients,
+        productKey: normalizeProductAlias(item.medicationName),
+        doseMg: ingredients.length === 1 ? parseSingleDoseMg(item.dose ?? item.medicationName.match(/\b\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|µg|ug)\b/i)?.[0]) : null,
+        dosesPerDay: parseDosesPerDay(item.frequency),
         detail: [item.dose, item.frequency, item.durationDays ? `${item.durationDays} days` : null].filter(Boolean).join(' · '),
       });
     }
@@ -286,19 +510,33 @@ function buildTherapies(
   return therapies;
 }
 
-function allergyMatches(allergy: AllergyRecord, therapy: Therapy): boolean {
-  const allergyKey = normalizeDrugName(allergy.substance);
-  if (!allergyKey) return false;
-  if (therapy.ingredient === allergyKey || therapy.ingredient.includes(allergyKey) || allergyKey.includes(therapy.ingredient)) return true;
-  return CLASS_MEMBERS[allergyKey]?.includes(therapy.ingredient) ?? false;
+function matchedAllergyIngredient(allergy: AllergyRecord, therapy: Therapy): string | null {
+  const allergyKeys = extractDrugIngredients(allergy.substance);
+  if (!allergyKeys.length) return null;
+  for (const allergyKey of allergyKeys) {
+    for (const ing of therapy.ingredients) {
+      if (ing === allergyKey || (allergyKey.length >= 4 && ing.includes(allergyKey)) || (ing.length >= 4 && allergyKey.includes(ing))) {
+        return ing;
+      }
+      if (CLASS_MEMBERS[allergyKey]?.includes(ing)) return ing;
+    }
+  }
+  return null;
 }
 
 const EMPTY_APPROVED_KNOWLEDGE: ApprovedMedicationKnowledge = {
   loaded: false,
+  loadStatus: 'unavailable',
+  loadError: null,
   interactions: [],
   safetyRules: [],
+  crossReactivities: [],
+  doseGuidelines: [],
   ingredientIdByAlias: {},
   ingredientNameById: {},
+  productIdByAlias: {},
+  productIngredientIdsByProductId: {},
+  ambiguousProductAliasCount: 0,
   approvedIngredientCount: 0,
   approvedProductCount: 0,
   approvedBrandCount: 0,
@@ -312,12 +550,17 @@ const EMPTY_APPROVED_KNOWLEDGE: ApprovedMedicationKnowledge = {
   warnings: [],
 };
 
-function normalizedSeverity(value: string | null | undefined): ClinicalSeverity {
-  const text = String(value ?? '').toLowerCase();
+/**
+ * Map an explicit severity; unknown/unrecognized severities return null and
+ * the rule is skipped. Unknown severity is never coerced to "moderate".
+ */
+function normalizedSeverity(value: string | null | undefined): ClinicalSeverity | null {
+  const text = String(value ?? '').trim().toLowerCase();
   if (text === 'high' || text === 'major' || text === 'contraindicated' || text === 'contraindication') return 'high';
   if (text === 'moderate') return 'moderate';
   if (text === 'low' || text === 'minor') return 'low';
-  return 'moderate';
+  if (text === 'info') return 'info';
+  return null;
 }
 
 function severityRankOf(value: ClinicalSeverity | string): number {
@@ -334,10 +577,32 @@ function uniqueEvidence(evidence: MedicationSafetyEvidence[] | undefined): Medic
   });
 }
 
+function resolveTherapyProductIds(therapy: Therapy, knowledge: ApprovedMedicationKnowledge): string[] {
+  if (!knowledge.loaded || !therapy.productKey) return [];
+  const ids = knowledge.productIdByAlias?.[therapy.productKey];
+  return Array.isArray(ids) ? ids : [];
+}
+
 function resolveTherapyIngredientIds(therapy: Therapy, knowledge: ApprovedMedicationKnowledge): string[] {
   if (!knowledge.loaded) return [];
-  const ids = knowledge.ingredientIdByAlias[therapy.ingredient];
-  return Array.isArray(ids) ? ids : [];
+  const productIds = resolveTherapyProductIds(therapy, knowledge);
+  const fromExactProduct = new Set<string>();
+  for (const productId of productIds) {
+    const productIngs = knowledge.productIngredientIdsByProductId?.[productId];
+    if (Array.isArray(productIngs)) {
+      for (const id of productIngs) fromExactProduct.add(id);
+    }
+  }
+  if (fromExactProduct.size > 0) return [...fromExactProduct];
+
+  const ids = new Set<string>();
+  for (const ing of therapy.ingredients) {
+    const matched = knowledge.ingredientIdByAlias?.[ing];
+    if (Array.isArray(matched)) {
+      for (const id of matched) ids.add(id);
+    }
+  }
+  return [...ids];
 }
 
 export function buildMedicationSafety(input: {
@@ -353,12 +618,13 @@ export function buildMedicationSafety(input: {
   const therapies = buildTherapies(input.medications, input.prescriptions, now);
   const checks: MedicationSafetyCheck[] = [];
 
-  const allergyGroups = new Map<string, { allergy: AllergyRecord; therapies: Therapy[] }>();
+  const allergyGroups = new Map<string, { allergy: AllergyRecord; matchedIngredient: string; therapies: Therapy[] }>();
   for (const allergy of input.allergies) {
     for (const therapy of therapies) {
-      if (!allergyMatches(allergy, therapy)) continue;
-      const key = `${normalizeDrugName(allergy.substance)}::${therapy.ingredient}`;
-      const group = allergyGroups.get(key) ?? { allergy, therapies: [] };
+      const matched = matchedAllergyIngredient(allergy, therapy);
+      if (!matched) continue;
+      const key = `${normalizeDrugName(allergy.substance)}::${matched}`;
+      const group = allergyGroups.get(key) ?? { allergy, matchedIngredient: matched, therapies: [] };
       if (!group.therapies.some((item) => item.key === therapy.key)) group.therapies.push(therapy);
       allergyGroups.set(key, group);
     }
@@ -366,16 +632,14 @@ export function buildMedicationSafety(input: {
 
   for (const [key, group] of allergyGroups) {
     const names = group.therapies.map((therapy) => therapy.name);
-    const severityWord = (group.allergy.severity ?? '').toLowerCase();
-    const isSevere = /severe|anaphyl|critical|high/.test(severityWord);
     checks.push({
       key: `allergy:${key}`,
       type: 'ALLERGY',
-      severity: isSevere ? 'high' : 'high',
+      severity: 'high',
       title: { ar: 'تعارض مع حساسية مسجلة', en: 'Recorded allergy conflict' },
       detail: {
-        ar: `الحساسية المسجلة ضد «${group.allergy.substance}» تتطابق مع: ${names.join('، ')}${group.allergy.reaction ? ` — التفاعل المسجل: ${group.allergy.reaction}` : ''}.`,
-        en: `The recorded allergy to “${group.allergy.substance}” matches: ${names.join(', ')}${group.allergy.reaction ? ` — recorded reaction: ${group.allergy.reaction}` : ''}.`,
+        ar: `الحساسية المسجلة ضد «${group.allergy.substance}» تتطابق مع (${group.matchedIngredient}) في: ${names.join('، ')}${group.allergy.reaction ? ` — التفاعل المسجل: ${group.allergy.reaction}` : ''}.`,
+        en: `The recorded allergy to “${group.allergy.substance}” matches (${group.matchedIngredient}) in: ${names.join(', ')}${group.allergy.reaction ? ` — recorded reaction: ${group.allergy.reaction}` : ''}.`,
       },
       recommendation: {
         ar: 'لا تستمر في وصف الدواء المطابق. تحقق من الحساسية واختر بديلًا آمنًا ووثّق القرار.',
@@ -388,9 +652,11 @@ export function buildMedicationSafety(input: {
 
   const ingredientGroups = new Map<string, Therapy[]>();
   for (const therapy of therapies) {
-    const list = ingredientGroups.get(therapy.ingredient) ?? [];
-    list.push(therapy);
-    ingredientGroups.set(therapy.ingredient, list);
+    for (const ingredient of therapy.ingredients) {
+      const list = ingredientGroups.get(ingredient) ?? [];
+      if (!list.some((item) => item.key === therapy.key)) list.push(therapy);
+      ingredientGroups.set(ingredient, list);
+    }
   }
 
   let duplicateGroups = 0;
@@ -426,8 +692,18 @@ export function buildMedicationSafety(input: {
     ingredientIdsByTherapy.set(therapy.key, ids);
     return ids;
   };
+  const productIdsByTherapy = new Map<string, string[]>();
+  const therapyProductIds = (therapy: Therapy): string[] => {
+    const cached = productIdsByTherapy.get(therapy.key);
+    if (cached) return cached;
+    const ids = resolveTherapyProductIds(therapy, knowledge);
+    productIdsByTherapy.set(therapy.key, ids);
+    return ids;
+  };
   const seenInteractions = new Set<string>();
   for (const rule of knowledge.interactions) {
+    const severity = normalizedSeverity(rule.severity);
+    if (!severity) continue;
     const sideA = therapies.filter((therapy) => therapyIngredientIds(therapy).some((id) => rule.ingredientAIds.includes(id)));
     const sideB = therapies.filter((therapy) => therapyIngredientIds(therapy).some((id) => rule.ingredientBIds.includes(id)));
     if (!sideA.length || !sideB.length) continue;
@@ -442,7 +718,6 @@ export function buildMedicationSafety(input: {
         seenInteractions.add(key);
         interactionMatches += 1;
         const evidence = uniqueEvidence(rule.evidence);
-        const severity = normalizedSeverity(rule.severity);
         checks.push({
           key: `interaction:${key}`,
           type: 'INTERACTION',
@@ -496,9 +771,23 @@ export function buildMedicationSafety(input: {
         ...(Array.isArray(applicability.ingredientIds) ? applicability.ingredientIds : []),
         ...(rule.ingredientId ? [rule.ingredientId] : []),
       ];
-      if (!ingredientIds.length || rule.productId) continue;
-      const matchedTherapies = therapies.filter((therapy) => therapyIngredientIds(therapy).some((id) => ingredientIds.includes(id)));
+      const productIds = rule.productId ? [rule.productId] : [];
+      if (!ingredientIds.length && !productIds.length) continue;
+      const matchedTherapies = therapies.filter((therapy) => {
+        if (productIds.length) {
+          // Product-specific rules apply only to therapies with an exact,
+          // unambiguous approved product match; if the rule also names an
+          // ingredient, the matched product must contain that ingredient.
+          if (!therapyProductIds(therapy).some((id) => productIds.includes(id))) return false;
+          if (ingredientIds.length && !therapyIngredientIds(therapy).some((id) => ingredientIds.includes(id))) return false;
+          return true;
+        }
+        return therapyIngredientIds(therapy).some((id) => ingredientIds.includes(id));
+      });
       if (!matchedTherapies.length) continue;
+
+      const severity = normalizedSeverity(applicability.severity ?? null);
+      if (!severity) continue;
 
       const hasRenalCriteria = rule.ruleType === 'RENAL_RESTRICTION'
         || applicability.maxEgfrExclusive !== undefined
@@ -520,13 +809,26 @@ export function buildMedicationSafety(input: {
       const key = `safety-rule:${rule.id}`;
       if (seenSafetyRules.has(key)) continue;
       seenSafetyRules.add(key);
-      const severity = normalizedSeverity(applicability.severity ?? (rule.ruleType === 'CONTRAINDICATION' ? 'high' : 'moderate'));
-      if (rule.ruleType === 'RENAL_RESTRICTION') renalFlags += 1;
+      const checkType: MedicationSafetyCheck['type'] =
+        rule.ruleType === 'RENAL_RESTRICTION'
+          ? 'RENAL'
+          : rule.ruleType === 'HEPATIC_RESTRICTION'
+            ? 'HEPATIC'
+            : rule.ruleType === 'PREGNANCY'
+              ? 'PREGNANCY'
+              : rule.ruleType === 'LACTATION'
+                ? 'LACTATION'
+                : rule.ruleType === 'CONTRAINDICATION'
+                  ? 'CONTRAINDICATION'
+                  : rule.ruleType === 'AGE_RESTRICTION' && applicability.maxAgeExclusive !== undefined && applicability.maxAgeExclusive <= 18
+                    ? 'PEDIATRIC'
+                    : 'SAFETY_RULE';
+      if (checkType === 'RENAL') renalFlags += 1;
       else safetyRuleMatches += 1;
       const evidence = uniqueEvidence(rule.evidence);
       checks.push({
         key,
-        type: rule.ruleType === 'RENAL_RESTRICTION' ? 'RENAL' : 'SAFETY_RULE',
+        type: checkType,
         severity,
         title: rule.title,
         detail: rule.detail,
@@ -548,12 +850,203 @@ export function buildMedicationSafety(input: {
         },
       });
     }
+
+    // Approved AllergyCrossReactivity rules
+    const seenCrossReactivities = new Set<string>();
+    for (const cross of knowledge.crossReactivities ?? []) {
+      const evidence = uniqueEvidence(cross.evidence);
+      const crossSeverity = normalizedSeverity(cross.severity);
+      if (!crossSeverity || !evidence.length) continue;
+      for (const allergy of input.allergies) {
+        const allergyIngIds = new Set<string>();
+        for (const ingName of extractDrugIngredients(allergy.substance)) {
+          for (const id of knowledge.ingredientIdByAlias?.[ingName] ?? []) allergyIngIds.add(id);
+        }
+        const allergyOnA = allergyIngIds.has(cross.ingredientAId);
+        const allergyOnB = allergyIngIds.has(cross.ingredientBId);
+        if (!allergyOnA && !allergyOnB) continue;
+        const targetId = allergyOnA ? cross.ingredientBId : cross.ingredientAId;
+        const matched = therapies.filter((therapy) => therapyIngredientIds(therapy).includes(targetId));
+        if (!matched.length) continue;
+        const crossKey = `cross-allergy:${cross.id}:${allergy.id}`;
+        if (seenCrossReactivities.has(crossKey)) continue;
+        seenCrossReactivities.add(crossKey);
+        safetyRuleMatches += 1;
+        checks.push({
+          key: crossKey,
+          type: 'ALLERGY',
+          severity: crossSeverity,
+          title: { ar: `حساسية متصالبة: ${cross.ingredientAName} ↔ ${cross.ingredientBName}`, en: `Allergy cross-reactivity: ${cross.ingredientAName} ↔ ${cross.ingredientBName}` },
+          detail: {
+            ar: `الحساسية المسجلة ضد «${allergy.substance}» تحمل تفاعلاً متصالبًا (${cross.relationship}) مع: ${matched.map((t) => t.name).join('، ')}. ${cross.clinicalNotes.ar}`,
+            en: `Allergy to “${allergy.substance}” has approved cross-reactivity (${cross.relationship}) with: ${matched.map((t) => t.name).join(', ')}. ${cross.clinicalNotes.en}`,
+          },
+          recommendation: {
+            ar: 'تحقق من شدة الحساسية السابقة وقيّم البدائل قبل الاستمرار.',
+            en: 'Review prior reaction history and consider an alternative without cross-reactivity.',
+          },
+          source: {
+            ar: evidence[0]?.sourceName ?? 'قاعدة حساسية متصالبة معتمدة',
+            en: evidence[0]?.sourceName ?? 'Approved allergy cross-reactivity rule',
+          },
+          sourceUrl: evidence.find((item) => item.url)?.url ?? undefined,
+          medications: [...new Set(matched.map((item) => item.name))],
+          knowledge: {
+            kind: 'AllergyCrossReactivity',
+            id: cross.id,
+            reviewStatus: 'APPROVED',
+            reviewedAt: cross.reviewedAt,
+            severity: crossSeverity,
+            reason: cross.clinicalNotes.en,
+            evidence,
+          },
+        });
+      }
+    }
+
+    // Approved DoseGuidelines & Organ/Condition DoseAdjustments (hepatic, pregnancy, lactation, pediatric, dose limits)
+    const conditionText = (input.conditions ?? []).map((c) => `${c.name} ${c.code ?? ''}`.toLowerCase()).join(' | ');
+    const hasHepaticCondition = /hepat|liver|cirrho|jaundice|alt|ast|كبد|تليف/.test(conditionText);
+    const hasPregnancy = /pregnan|gestat|trimester|gravid|حمل|حامل/.test(conditionText);
+    const hasLactation = /lactat|breastfeed|nursing|رضاعة|مرضع/.test(conditionText);
+    for (const guideline of knowledge.doseGuidelines ?? []) {
+      const evidence = uniqueEvidence(guideline.evidence);
+      if (!evidence.length) continue;
+      const matched = therapies.filter((therapy) => {
+        if (guideline.productId) return therapyProductIds(therapy).includes(guideline.productId);
+        return guideline.ingredientId ? therapyIngredientIds(therapy).includes(guideline.ingredientId) : false;
+      });
+      if (!matched.length) continue;
+
+      if (guideline.patientGroup === 'PEDIATRIC' && (age === null || age >= 18)) continue;
+      if (guideline.patientGroup === 'PREGNANCY' && !hasPregnancy) continue;
+      if (guideline.patientGroup === 'LACTATION' && !hasLactation) continue;
+
+      const guidelineSev = normalizedSeverity(guideline.severity);
+      if (guidelineSev) {
+        const ageViolated =
+          (guideline.minimumAge !== null && age !== null && age < guideline.minimumAge)
+          || (guideline.maximumAge !== null && age !== null && age >= guideline.maximumAge);
+        const doseExceeded = matched.some((t) => {
+          if (t.doseMg === null) return false;
+          const singleOk = guideline.doseUnitCode?.toLowerCase() === 'mg' && guideline.doseMaximum !== null
+            ? t.doseMg <= guideline.doseMaximum
+            : true;
+          const dailyMg = t.dosesPerDay !== null ? t.doseMg * t.dosesPerDay : null;
+          const dailyOk = dailyMg !== null && guideline.maximumDailyUnitCode?.toLowerCase() === 'mg' && guideline.maximumDailyDose !== null
+            ? dailyMg <= guideline.maximumDailyDose
+            : true;
+          return !singleOk || !dailyOk;
+        });
+
+        if (doseExceeded || ageViolated) {
+          const gKey = `dose-guideline:${guideline.id}`;
+          if (!seenSafetyRules.has(gKey)) {
+            seenSafetyRules.add(gKey);
+            safetyRuleMatches += 1;
+            checks.push({
+              key: gKey,
+              type: doseExceeded ? 'DOSE_LIMIT' : 'PEDIATRIC',
+              severity: guidelineSev,
+              title: doseExceeded
+                ? { ar: 'تجاوز حد الجرعة المعتمد', en: 'Approved dose limit check' }
+                : { ar: 'تنبيه عمر المريض للجرعة المعتمدة', en: 'Approved age limit dosing alert' },
+              detail: {
+                ar: guideline.warnings || `تحقق من الجرعة أو الفئة العمرية (${guideline.patientGroup}) للأدوية: ${matched.map((t) => t.name).join('، ')}.`,
+                en: guideline.warnings || `Verify dose/age parameters (${guideline.patientGroup}) for: ${matched.map((t) => t.name).join(', ')}.`,
+              },
+              recommendation: {
+                ar: 'راجع الجرعة المفردة واليومية مقابل الدليل المعتمد قبل الاستمرار.',
+                en: 'Verify single and total daily dose against the approved guideline before continuing.',
+              },
+              source: {
+                ar: evidence[0]?.sourceName ?? 'دليل جرعات سريري معتمد',
+                en: evidence[0]?.sourceName ?? 'Approved clinical dose guideline',
+              },
+              sourceUrl: evidence.find((item) => item.url)?.url ?? undefined,
+              medications: [...new Set(matched.map((item) => item.name))],
+              knowledge: {
+                kind: 'DoseGuideline',
+                id: guideline.id,
+                reviewStatus: 'APPROVED',
+                reviewedAt: guideline.reviewedAt,
+                severity: guidelineSev,
+                reason: guideline.warnings ?? `Guideline check (${guideline.patientGroup})`,
+                evidence,
+              },
+            });
+          }
+        }
+      }
+
+      for (const adj of guideline.adjustments ?? []) {
+        const adjSev = normalizedSeverity(adj.severity);
+        if (!adjSev) continue;
+        if (adj.organ === 'RENAL') {
+          if (!egfr) continue;
+          if (adj.maxEgfrExclusive !== null && adj.maxEgfrExclusive !== undefined && !(egfr.value < adj.maxEgfrExclusive)) continue;
+          if (adj.minEgfrInclusive !== null && adj.minEgfrInclusive !== undefined && !(egfr.value >= adj.minEgfrInclusive)) continue;
+        } else if (adj.organ === 'HEPATIC' && !hasHepaticCondition) {
+          continue;
+        } else if (adj.organ === 'PREGNANCY' && !hasPregnancy) {
+          continue;
+        } else if (adj.organ === 'LACTATION' && !hasLactation) {
+          continue;
+        } else if (!['RENAL', 'HEPATIC', 'PREGNANCY', 'LACTATION'].includes(adj.organ)) {
+          continue;
+        }
+
+        const adjKey = `dose-adj:${guideline.id}:${adj.id}`;
+        if (seenSafetyRules.has(adjKey)) continue;
+        seenSafetyRules.add(adjKey);
+        const adjType: MedicationSafetyCheck['type'] =
+          adj.organ === 'RENAL'
+            ? 'RENAL'
+            : adj.organ === 'HEPATIC'
+              ? 'HEPATIC'
+              : adj.organ === 'PREGNANCY'
+                ? 'PREGNANCY'
+                : 'LACTATION';
+        if (adjType === 'RENAL') renalFlags += 1;
+        else safetyRuleMatches += 1;
+        checks.push({
+          key: adjKey,
+          type: adjType,
+          severity: adjSev,
+          title: { ar: `تعديل جرعة معتمد (${adj.organ})`, en: `Approved ${adj.organ.toLowerCase()} dose adjustment` },
+          detail: { ar: adj.description, en: adj.description },
+          recommendation: {
+            ar: 'طبّق تعديل الجرعة المعتمد بناءً على حالة المريض ووظائف الأعضاء.',
+            en: 'Review approved dose adjustment requirements before prescribing or dispensing.',
+          },
+          source: {
+            ar: evidence[0]?.sourceName ?? 'دليل تعديل الجرعات المعتمد',
+            en: evidence[0]?.sourceName ?? 'Approved dose adjustment guideline',
+          },
+          sourceUrl: evidence.find((item) => item.url)?.url ?? undefined,
+          medications: [...new Set(matched.map((item) => item.name))],
+          knowledge: {
+            kind: 'DoseGuideline',
+            id: guideline.id,
+            reviewStatus: 'APPROVED',
+            reviewedAt: guideline.reviewedAt,
+            severity: adjSev,
+            reason: adj.description,
+            evidence,
+          },
+        });
+      }
+    }
   }
 
   const severityRank: Record<string, number> = { high: 0, moderate: 1, low: 2, info: 3 };
   checks.sort((a, b) => severityRankOf(a.severity) - severityRankOf(b.severity));
 
-  const approvedRuleCount = knowledge.interactions.length + knowledge.safetyRules.length;
+  const approvedRuleCount =
+    knowledge.interactions.length
+    + knowledge.safetyRules.length
+    + (knowledge.crossReactivities?.length ?? 0)
+    + (knowledge.doseGuidelines?.length ?? 0);
   const warnings: ClinicalText[] = [
     ...knowledge.warnings,
     {
@@ -580,6 +1073,8 @@ export function buildMedicationSafety(input: {
       pendingCandidateCount: knowledge.pendingInteractionCandidateCount + knowledge.pendingSafetyRuleCandidateCount,
       excludedUnapprovedRuleCount: knowledge.excludedInteractionCount + knowledge.excludedSafetyRuleCount,
       knowledgeLoaded: knowledge.loaded,
+      knowledgeLoadStatus: knowledge.loadStatus ?? (knowledge.loaded ? 'loaded' : 'unavailable'),
+      knowledgeLoadError: knowledge.loadError ?? null,
       insufficientCoverage: true,
       comprehensive: false,
       label: approvedRuleCount > 0

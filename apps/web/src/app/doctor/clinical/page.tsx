@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Calculator, FlaskConical, HeartPulse, Info, ShieldCheck, Sparkles, Stethoscope, Users } from 'lucide-react';
 import { prisma } from '@nabd/db';
-import { calculatorCategories, listCalculators } from '@nabd/core';
+import { calculatorCategories, calculatorRegistryVersionUsable, listCalculators } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
 import { requireDoctor } from '@/lib/portal';
 import { Panel } from '@/components/portal/ui';
@@ -11,8 +11,19 @@ export default async function DoctorClinicalHubPage() {
   const ar = locale === 'ar';
   const { doctorProfileId } = await requireDoctor('/doctor/clinical');
 
-  const [calculators, appointments] = await Promise.all([
-    Promise.resolve(listCalculators()),
+  const [approvedVersions, appointments] = await Promise.all([
+    prisma.clinicalCalculatorVersion.findMany({
+      where: { reviewStatus: 'APPROVED', reviewedAt: { not: null }, publishedAt: { not: null } },
+      select: {
+        version: true,
+        reviewStatus: true,
+        reviewedAt: true,
+        publishedAt: true,
+        effectiveAt: true,
+        expiresAt: true,
+        calculator: { select: { code: true } },
+      },
+    }),
     prisma.appointment.findMany({
       where: { doctorProfileId },
       orderBy: { startAt: 'desc' },
@@ -31,7 +42,15 @@ export default async function DoctorClinicalHubPage() {
     }),
   ]);
 
-  const categories = calculatorCategories();
+  const allCalculators = listCalculators();
+  const approvedKeys = new Set(
+    approvedVersions
+      .filter((row) => row.calculator?.code && calculatorRegistryVersionUsable(row))
+      .map((row) => `${row.calculator.code}:${row.version}`),
+  );
+  const calculators = allCalculators.filter((calculator) => approvedKeys.has(`${calculator.id}:${calculator.version}`));
+  const availableCategories = new Set(calculators.map((calculator) => calculator.category));
+  const categories = calculatorCategories().filter((category) => availableCategories.has(category.id));
   const uniquePatients = new Map<string, { patientProfileId: string; organizationId: string; name: string; organization: string; lastAt: Date }>();
   for (const appointment of appointments) {
     const key = `${appointment.organizationPatient.patientProfileId}:${appointment.organizationPatient.organizationId}`;
@@ -63,7 +82,7 @@ export default async function DoctorClinicalHubPage() {
             <Users className="h-3.5 w-3.5" /> {ar ? 'اختر مريضًا' : 'Choose a patient'}
           </Link>
           <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-semibold text-slate-500">
-            <Calculator className="h-3.5 w-3.5 text-blue-600" /> {calculators.length} {ar ? 'حاسبة موثقة' : 'documented calculators'}
+            <Calculator className="h-3.5 w-3.5 text-blue-600" /> {calculators.length} {ar ? 'حاسبة معتمدة ومنشورة' : 'approved & published calculators'}
           </span>
         </div>
       </div>

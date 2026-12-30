@@ -25,18 +25,39 @@ type ApiEnvelope<T> = {
 
 export async function apiRequest<T>(
   path: string,
-  options: { token?: string | null; method?: string; body?: unknown; signal?: AbortSignal } = {},
+  options: { token?: string | null; method?: string; body?: unknown; signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<T> {
-  const { token, method = 'GET', body, signal } = options;
-  const response = await fetch(`${API_URL}${path}`, {
-    method,
-    headers: {
-      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal,
-  });
+  const { token, method = 'GET', body, signal, timeoutMs = 20_000 } = options;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', () => controller.abort(), { once: true });
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (caught) {
+    clearTimeout(timer);
+    const timedOut = caught instanceof Error && caught.name === 'AbortError';
+    throw new ApiError(
+      0,
+      timedOut ? 'REQUEST_TIMEOUT' : 'NETWORK_UNAVAILABLE',
+      timedOut
+        ? 'انتهت مهلة الاتصال بالخادم. تحقق من الشبكة وحاول مجددًا.'
+        : 'تعذر الاتصال بالخادم. تأكد من اتصال الإنترنت ثم أعد المحاولة.',
+    );
+  }
+  clearTimeout(timer);
 
   const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
   if (!response.ok) {

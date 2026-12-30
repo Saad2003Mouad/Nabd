@@ -2,8 +2,9 @@ import { prisma } from '@nabd/db';
 import { z } from 'zod';
 import { requireSession } from '@nabd/auth';
 import { getPatientChart, writeAudit } from '@nabd/core';
-import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
-import { externalAiAllowed } from '@/lib/ai/config';
+import { clientIp, enforceRateLimit, fail, handleError, ok, readJson } from '@/lib/http';
+import { externalAiAllowed, getAiConfig } from '@/lib/ai/config';
+import { hasActiveAiPhiConsent } from '@/lib/ai/consent';
 import { runGroqSingleTurn } from '@/lib/ai/groq';
 import {
   DOCUMENTATION_PROMPT_VERSION,
@@ -43,7 +44,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const user = await requireSession(request);
     if (!user.doctorProfileId) return fail(403, 'NOT_A_DOCTOR', 'هذا الحساب ليس حساب طبيب');
-    rateLimit(`ai:documentation:${user.id}`, 10, 60_000);
+    await enforceRateLimit({ key: `ai:documentation:${user.id}`, limit: 10, windowMs: 60_000 });
 
     const { id } = await params;
     const input = schema.parse(await readJson(request));
@@ -70,11 +71,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return fail(409, 'ALREADY_SIGNED', 'لا يمكن توليد مسودة لزيارة موقعة. أنشئ زيارة جديدة للتعديل.');
     }
 
-    if (!externalAiAllowed('doctor')) {
+    const consentGranted = await hasActiveAiPhiConsent(user.id, 'DOCUMENTATION');
+    if (!externalAiAllowed('doctor', consentGranted)) {
+      const config = getAiConfig();
+      const consentMissing = config.featureEnabled && config.configured && config.phiAllowed && !consentGranted;
       return fail(
         503,
-        'AI_NOT_AVAILABLE',
-        'المسودة بالذكاء الاصطناعي غير متاحة في هذه البيئة. يمكنك كتابة الزيارة يدويًا، ولم يُرسل أي محتوى سريري.',
+        consentMissing ? 'AI_PHI_CONSENT_REQUIRED' : 'AI_NOT_AVAILABLE',
+        consentMissing
+          ? 'تتطلب المسودة بالذكاء الاصطناعي موافقة موثقة على إرسال بيانات الزيارة إلى مزود خارجي. فعّل الموافقة من إعدادات المساعد أو اكتب الزيارة يدويًا؛ لم يُرسل أي محتوى سريري.'
+          : 'المسودة بالذكاء الاصطناعي غير متاحة في هذه البيئة. يمكنك كتابة الزيارة يدويًا، ولم يُرسل أي محتوى سريري.',
       );
     }
 
@@ -193,6 +199,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         promptVersion: DOCUMENTATION_PROMPT_VERSION,
         locale: input.locale,
         usedUnsavedForm: Boolean(input.current),
+        phiConsentSource: 'server-store',
+        phiConsentGranted: true,
       },
       ip: clientIp(request),
       userAgent: request.headers.get('user-agent'),

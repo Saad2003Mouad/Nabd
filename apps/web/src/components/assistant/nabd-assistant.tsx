@@ -254,7 +254,9 @@ export function NabdAssistant({
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [patientDataConsent, setPatientDataConsent] = useState(false);
+  const [phiConsentGranted, setPhiConsentGranted] = useState(false);
+  const [phiConsentBusy, setPhiConsentBusy] = useState(false);
+  const [phiAllowed, setPhiAllowed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -289,6 +291,52 @@ export function NabdAssistant({
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, loading, open]);
 
+  useEffect(() => {
+    if (!open || !signedIn || effectiveSurface === 'public') return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch('/api/v1/ai/consent?scope=CHAT', { cache: 'no-store' });
+        const payload = (await response.json().catch(() => null)) as
+          | { ok?: boolean; data?: { granted?: boolean; phiAllowed?: boolean } }
+          | null;
+        if (cancelled || !response.ok || !payload?.ok) return;
+        setPhiConsentGranted(Boolean(payload.data?.granted));
+        setPhiAllowed(Boolean(payload.data?.phiAllowed));
+      } catch {
+        if (!cancelled) setPhiConsentGranted(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, signedIn, effectiveSurface]);
+
+  async function togglePhiConsent(next: boolean) {
+    if (phiConsentBusy) return;
+    setPhiConsentBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(next ? '/api/v1/ai/consent' : '/api/v1/ai/consent?scope=CHAT', {
+        method: next ? 'POST' : 'DELETE',
+        headers: next ? { 'content-type': 'application/json' } : undefined,
+        body: next ? JSON.stringify({ scope: 'CHAT', accepted: true }) : undefined,
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { ok?: boolean; error?: { message?: string } }
+        | null;
+      if (!response.ok || !payload?.ok) {
+        throw new Error(payload?.error?.message || (locale === 'ar' ? 'تعذر تحديث موافقة الذكاء الاصطناعي.' : 'Could not update AI consent.'));
+      }
+      setPhiConsentGranted(next);
+    } catch (consentError) {
+      const message = consentError instanceof Error ? consentError.message : '';
+      setError(message || (locale === 'ar' ? 'تعذر تحديث موافقة الذكاء الاصطناعي.' : 'Could not update AI consent.'));
+    } finally {
+      setPhiConsentBusy(false);
+    }
+  }
+
   async function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || loading || signedOut) return;
@@ -315,7 +363,6 @@ export function NabdAssistant({
           surface: effectiveSurface,
           locale,
           history,
-          patientDataConsent: effectiveSurface === 'patient' && patientDataConsent,
         }),
       });
       const payload = (await response.json()) as {
@@ -580,18 +627,27 @@ export function NabdAssistant({
           </div>
 
           <footer className="border-t border-line/70 bg-white/95 p-2.5">
-            {effectiveSurface === 'patient' && !signedOut && (
+            {effectiveSurface !== 'public' && !signedOut && (
               <label className="mb-2.5 flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 py-2 text-[8.5px] leading-[1.6] text-slate-600">
                 <input
                   type="checkbox"
-                  checked={patientDataConsent}
-                  onChange={(event) => setPatientDataConsent(event.target.checked)}
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#d51d38]"
+                  checked={phiConsentGranted}
+                  disabled={phiConsentBusy}
+                  onChange={(event) => void togglePhiConsent(event.target.checked)}
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#d51d38] disabled:opacity-50"
                 />
                 <span>
                   {locale === 'ar'
-                    ? 'أوافق على استخدام مواعيدي وسجلاتي وأدويتي وموافقاتي المسجلة لدى نبض لتخصيص الإجابة عبر مزود ذكاء اصطناعي خارجي. عند إيقاف الخيار لا يُرسل سياق حسابي إلى المزود.'
-                    : 'I agree to use my NABD appointments, records, medications, and consent data to personalize answers through an external AI provider. When off, my account context is not sent to the provider.'}
+                    ? phiConsentBusy
+                      ? 'جارٍ تحديث الموافقة المحفوظة على الخادم…'
+                      : phiAllowed
+                        ? 'أوافق على إرسال سياق حسابي المصرح به إلى مزود ذكاء اصطناعي خارجي؛ تُسجَّل الموافقة على الخادم ويمكن سحبها في أي وقت. عند إيقاف الخيار تبقى الإجابات مبنية على مصادر نبض الداخلية فقط.'
+                        : 'المزود الخارجي معطّل من إعدادات المنصة حاليًا، لذا تبقى الإجابات مبنية على مصادر نبض الداخلية. يمكنك تسجيل موافقتك على الخادم لاستخدامها عند تفعيل المزود.'
+                    : phiConsentBusy
+                      ? 'Updating your server-recorded consent…'
+                      : phiAllowed
+                        ? 'I consent to sending my authorized account context to an external AI provider. Consent is recorded on the server and can be withdrawn at any time. When off, answers stay grounded in NABD sources only.'
+                        : 'The external provider is currently disabled by the platform. Answers stay grounded in NABD sources. You may record server-side consent for use if the provider is enabled.'}
                 </span>
               </label>
             )}
@@ -638,7 +694,7 @@ export function NabdAssistant({
         aria-expanded={open}
         aria-label={open
           ? (locale === 'ar' ? 'إغلاق محادثة نبض' : 'Close NABD chat')
-          : (locale === 'ar' ? 'فتح محادثة نبض' : 'Open NABD chat')}
+          : undefined}
         className={cn(
           'group relative h-16 w-16 rounded-full outline-none transition duration-300 hover:scale-[1.04] focus-visible:ring-4 focus-visible:ring-blue-300/60 active:scale-95',
           !open && 'nabd-mascot-bob',
@@ -662,7 +718,7 @@ export function NabdAssistant({
               <span className="block text-[11px] font-extrabold text-navy-950">
                 {locale === 'ar' ? 'تحدث مع نبض' : 'Talk to NABD'}
               </span>
-              <span className="mt-0.5 flex items-center gap-1.5 text-[9px] font-medium text-slate-500">
+              <span className="mt-0.5 flex items-center gap-1.5 text-[9px] font-medium text-slate-600">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 {locale === 'ar' ? 'مساعدك الصحي' : 'Your health companion'}
               </span>

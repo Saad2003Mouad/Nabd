@@ -21,9 +21,22 @@ export type AuditInput = {
   ip?: string | null;
   userAgent?: string | null;
   requestId?: string | null;
+  /** Mandatory security/clinical actions fail loudly if the audit event cannot be saved. */
+  mandatory?: boolean;
 };
 
+const MANDATORY_AUDIT_PREFIXES = [
+  'clinical.knowledge.',
+  'clinical.reviewer_credential.',
+  'emergency.',
+  'consent.',
+  'ai.phi_consent',
+  'auth.mfa',
+  'admin.',
+];
+
 export async function writeAudit(input: AuditInput) {
+  const isMandatory = input.mandatory ?? MANDATORY_AUDIT_PREFIXES.some((prefix) => input.action.startsWith(prefix));
   try {
     await prisma.auditLog.create({
       data: {
@@ -39,7 +52,15 @@ export async function writeAudit(input: AuditInput) {
       },
     });
   } catch (error) {
-    console.error('[audit] failed to persist audit event', error);
+    console.error('[audit] failed to persist audit event', {
+      action: input.action,
+      entity: input.entity,
+      mandatory: isMandatory,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    if (isMandatory) {
+      throw new Error(`MANDATORY_AUDIT_FAILED:${input.action}`);
+    }
   }
 }
 
@@ -600,6 +621,8 @@ export * from './clinical/knowledge-review';
 export * from './clinical/medication-safety-knowledge';
 export * from './clinical/cds';
 export * from './clinical/calculators';
+export * from './outbox';
+export * from './clinical/reference-library';
 export * from './clinical/hospital-flow';
 export * from './clinical/quality-safety';
 export * from './flow-data';

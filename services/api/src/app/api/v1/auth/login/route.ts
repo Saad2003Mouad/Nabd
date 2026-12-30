@@ -8,14 +8,14 @@ import {
   verifyPassword,
 } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
-import { clientIp, fail, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { clientIp, enforceRateLimit, fail, handleError, ok, readJson } from '@/lib/http';
 
 export async function POST(request: Request) {
   try {
     const ip = clientIp(request);
-    rateLimit(`login:ip:${ip ?? 'unknown'}`, 30, 15 * 60_000);
+    await enforceRateLimit({ key: `login:ip:${ip ?? 'unknown'}`, limit: 30, windowMs: 15 * 60_000, failPolicy: 'closed' });
     const input = loginSchema.parse(await readJson(request));
-    rateLimit(`login:email:${input.email}`, 8, 15 * 60_000);
+    await enforceRateLimit({ key: `login:email:${input.email}`, limit: 8, windowMs: 15 * 60_000, failPolicy: 'closed' });
 
     const user = await prisma.user.findUnique({
       where: { email: input.email },

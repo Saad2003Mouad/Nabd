@@ -1,4 +1,7 @@
 import { getAiConfig } from './config';
+import { getCircuitBreaker } from '@/lib/circuit-breaker';
+
+const aiBreaker = getCircuitBreaker('groq-ai', { failureThreshold: 5, cooldownMs: 30_000 });
 
 export type GroqToolDefinition = {
   type: 'function';
@@ -105,15 +108,35 @@ async function callCompletion(input: {
     body.response_format = { type: 'json_object' };
   }
 
-  const response = await fetch(GROQ_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${input.key}`,
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(25_000),
-  });
+  if (!aiBreaker.canExecute()) {
+    return {
+      ok: false as const,
+      status: 503,
+      error: 'AI provider circuit breaker open after repeated failures; using grounded fallback',
+      retryable: false,
+    };
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(GROQ_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${input.key}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25_000),
+    });
+  } catch (error) {
+    aiBreaker.recordFailure();
+    return {
+      ok: false as const,
+      status: 503,
+      error: error instanceof Error ? error.message : 'AI provider network error',
+      retryable: true,
+    };
+  }
 
   let payload: GroqResponse | null = null;
   try {
@@ -123,6 +146,7 @@ async function callCompletion(input: {
   }
 
   if (!response.ok) {
+    if (response.status >= 500 || response.status === 429) aiBreaker.recordFailure();
     return {
       ok: false as const,
       status: response.status,
@@ -133,6 +157,7 @@ async function callCompletion(input: {
 
   const message = payload?.choices?.[0]?.message;
   if (!message) {
+    aiBreaker.recordFailure();
     return {
       ok: false as const,
       status: 502,
@@ -141,6 +166,7 @@ async function callCompletion(input: {
     };
   }
 
+  aiBreaker.recordSuccess();
   return { ok: true as const, message };
 }
 

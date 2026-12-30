@@ -1,43 +1,28 @@
 # NABD product readiness review
 
-**Reviewed:** 2026-12-16  
-**Scope:** the clinical, operational, mobile distribution, advertising, editorial, and broadcast-notification capabilities requested for NABD.
+**Reviewed:** 2026-12-30  
+**Scope:** clinical safety, knowledge governance, medical reference library & RAG, AI privacy, storage, distributed systems & security, UI/UX, mobile, and operational workflows.
 
-This is a code and configuration review, not a clinical validation, penetration test, or production-load certification. A feature is marked partial when code exists but a data source, workflow, operational control, or external validation is missing.
+This is a code, database, and live local E2E review — not a clinical certification, third-party penetration test, or high-scale production benchmark. Features remain marked `Partial` or `Blocked` wherever live human clinical review, external credentials, or external infrastructure remain incomplete.
 
-## Capability status
+## Capability status matrix
 
-| Capability | Status | What exists | Main gap before production use |
+| Capability | Status | What exists and is verified | Main gap before full production reliance |
 | --- | --- | --- | --- |
-| Clinical decision support | Partial | Deterministic alerts from recorded allergies, medications, diagnoses, and selected lab findings; shown in the doctor workflow. | Narrow rules and incomplete chart interoperability; no validated clinical governance or comprehensive content source. |
-| Medication safety | Partial | Allergy/duplicate checks, renal flags, and seven starter interaction rules. | Not a complete interaction or dosing database; limited ingredient matching; no liver, pregnancy, pediatric, or comprehensive contraindication coverage. Needs licensed, maintained content and pharmacist/clinical review. |
-| Lab intelligence | Partial | Numeric results, reference flags, and per-test trend charts. | Results are grouped by test name and normalized unit; unlike units are not converted, and lab-specific methods/ranges are not harmonized. No validated derived-marker catalog. |
-| Clinical calculators | Partial | A catalog of selected calculators with input validation, references, and limitations. | The requested risk scores and dosing calculators are not a complete, clinically governed catalog. Each formula needs source/version tracking and specialist validation before clinical reliance. |
-| Referral network | Partial | Referral records and organization/patient workflows exist, with status updates. | Validate end-to-end receiving-lab/imaging workflows, result return, consent boundaries, and partner integrations in a real deployment. |
-| Emergency profile | Partial | Limited organization-scoped emergency view, reasoned break-glass access, and audit/review flow. | No verified external emergency identity/QR workflow or cross-institution exchange; needs operational review and incident procedures. |
-| Hospital flow | Partial | Appointment/queue load and waiting indicators. | No bed/ward occupancy or broader admission/discharge flow because those operational records are not modeled. |
-| Clinical documentation AI | Partial | Drafting workflow exists and leaves approval with the clinician. | Requires configured AI provider, privacy/DPA review, retention controls, and clinical evaluation; do not send identifiable health data to an unapproved provider. |
-| Quality and safety | Partial | Six organization-scoped process indicators with numerators, denominators, and visible limitations. | Pilot thresholds are not validated or risk-adjusted and must not be marketed as outcome or accreditation scores. |
-| Advertising | Partial | Campaigns, creatives, review states, and impression/click records, with an explicit restriction against health-data targeting. | No evidence of a complete billing/ad-serving operation or formal review of every medical claim and sponsor disclosure. |
-| Health articles | Partial | Public Arabic/English article pages plus an owner-only editor, source-required review/publish flow, author/reviewer attribution, and audit events. | Needs a clinical editorial board, source review dates, correction/version history, and editorial operations before it becomes a trusted medical library. |
-| Admin notifications to users | Partial | Owner-only campaigns target all active users, patients, or doctors; in-app delivery honors opt-outs, persists idempotently, and resumes in 250-user batches. | Only in-app delivery is implemented. Email, SMS, and background push need providers; campaign batches currently run while an administrator keeps the page open and can be resumed later. |
-| Installable Android app | Preview path | Public `/download` page, ARM64 release build, and a temporary GitHub Actions artifact. | The rolling GitHub release asset still needs external verification. Preview signing is for testing, not Play Store publishing; no iOS install package is provided. |
+| Medication safety | Partial | Combo-product ingredient decomposition (`extractDrugIngredients`), exact `productId` matching, approved allergy cross-reactivity, dose/hepatic/pregnancy/lactation/pediatric limits, fail-closed `loadApprovedMedicationKnowledge` loader, unknown-severity exclusion, and 19 Core unit tests. | **0** approved drug-drug interactions or safety rules in live DB until qualified physician/pharmacist reviewers approve items via `/admin/knowledge`. |
+| Clinical calculators | Partial | 22 calculators in `packages/core`, registry versioning (`ClinicalCalculatorVersion`), 44 stored test cases, `knowledgeVersionId` result provenance, unpublished exclusion in API. | 22/22 calculators remain `PENDING_REVIEW` (`0` approved/published by qualified human reviewers). |
+| Lab intelligence | Partial | Fail-closed numeric parser (`1,5` vs `1,000` ambiguity rejection), `loadApprovedLabKnowledge`, LOINC/unit conversion gating, `CRITICAL`/`ABNORMAL`/`NORMAL`/`UNKNOWN` separation, cross-org comparison warning, Recharts `LabTrendChart`. | Reference ranges and test conversions require qualified human review before clinical reliance. |
+| Clinical governance & credentials | Implemented | 12-entity review queue, `ClinicalReviewerCredential` (`PHYSICIAN`/`PHARMACIST`) with `SELF_VERIFICATION_FORBIDDEN`, SHA-256 tamper-evident `ClinicalReviewHistory`, `/admin/knowledge` console, `PATCH /api/v1/admin/knowledge/evidence` license governance (locking `NON_COMMERCIAL` DDInter/WHO). | Operational platform still needs onboarded credentialed clinicians to populate approved clinical content. |
+| Medical reference library | Partial | PostgreSQL GIN FTS (`websearch_to_tsquery('simple')`) across operationally allowed documents (`17` `openFDA`/`RxNorm` docs / `776` sections enabled; `DDInter` & `WHO` strictly blocked; `4` Yemen MOH docs ready for 1-click owner attestation), page citations, `43` OCR-pending pages tracked. | **43** PDF pages need background OCR worker execution; external S3/R2 object storage keys modeled (`storageProvider`, `objectStorageKey`) without configured external S3/R2 bucket yet. |
+| NABD AI & Health Intelligence | Partial | Server-stored `AiPhiConsent` per-request gating (`NABD_AI_PHI_ALLOWED=false` default-deny), tamper-closed session checks (`/api/v1/ai/chat`), role-isolated context tools including `search_approved_references`, Groq `CircuitBreaker`. | Requires finalized DPA/compliance sign-off before enabling external PHI transmission in production; Doctor RAG cites openFDA only until Yemen guidelines are attested/OCR'd. |
+| Distributed security & platform | Partial | TOTP MFA (`/api/v1/auth/mfa` + UI), Postgres `RateLimitBucket` (`failPolicy: 'closed'` on auth/emergency) + optional `NABD_REDIS_URL`, DB-backed `IdempotencyKey` on bookings/invoices/payments/prescriptions/referrals, `CircuitBreaker`, `OutboxEvent` queue (`/api/v1/internal/outbox/process`), mandatory `writeAudit`, `x-request-id` + `/api/v1/health` latency telemetry, CDN `s-maxage=60` headers on public catalog. | Redis (`NABD_REDIS_URL`), external APM/log sink, and physical PostgreSQL read-replicas/sharding (constrained on single-instance Postgres/Supabase free tier) require infrastructure provisioning. |
+| File storage (`Supabase Storage`) | Blocked by config | Validation, size/MIME/signature checks, tenant/consent access enforcement, 5 private/public buckets checked live in DB (`storage.objects` RLS on). | **Blocked**: `NABD_STORAGE_PROVIDER=disabled` and empty `NABD_SUPABASE_SECRET_KEY`; malware scanning (`ClamAV`) not wired; streaming/resumable DICOM deferred. |
+| Web UI, charts & accessibility | Implemented / Audited | `@nabd/design-tokens` alignment, live notification bell, Recharts analytics (`org/reports`) & lab charts, TanStack Table (`org/patients`), bilingual RTL (`nabd_locale=ar`) & LTR (`nabd_locale=en`), Playwright + `@axe-core/playwright` verification. | Public directory & hospital operations remain pilot-scoped until live facilities/staff onboard; inpatient bed/ward modeling not implemented. |
+| Mobile application (`apps/mobile`) | Partial | Expo Router UI, timeout/offline error/retry handling, bilingual RTL parity, accessible `44–48dp` targets, `typecheck:mobile` clean. | No push notifications (FCM/APNs), offline local cache queue, or Play Store/App Store signing credentials (`Expo EAS`) yet. |
+| Invoices & PDFs | Implemented | Native Arabic/English RTL-shaped PDF generation via `pdf-lib` + `fontkit` + `arabic-persian-reshaper` + `bidi-js` (`org/invoices/[id]/pdf`), manual payment ledger & idempotent creation. | No online payment gateway (`Moyasar`/card), refunds, email/SMS delivery, or telemedicine video room provider. |
 
-## Readiness estimate
+## Remaining External Dependencies & Blockers
 
-By capability surface, roughly **70%** of the requested areas have some code or a UI workflow. This is a qualitative estimate based on the feature list above, not a measured completion metric. The share that can responsibly be called production-ready is materially lower: clinical content, delivery providers, editorial governance, scale behavior, and external validation are still missing or unverified.
-
-The application is not yet a clinically validated decision-support product, and the presence of a warning or a quiet result must not be interpreted as comprehensive medication safety.
-
-## External dependencies
-
-- **Medication content:** choose and license a maintained drug-interaction/dosing knowledge base, then approve its intended use, update cadence, and pharmacist review process. DailyMed product labels provide primary product information but are not, by themselves, a comprehensive interaction engine.
-- **Mobile stores:** Google Play Console and Apple Developer/App Store Connect accounts are needed for store distribution; the Android preview APK does not need those accounts.
-- **Push:** Firebase Cloud Messaging for Android plus Apple push credentials for iOS, with server-side token registration and delivery workers.
-- **Email/SMS:** choose providers and configure verified sending domains, sender identities, and country coverage.
-- **AI drafting:** choose a provider and deployment policy only after privacy, retention, and health-data terms are reviewed; keep credentials server-side.
-- **Articles and broadcasts:** the approved data models and additive migration are implemented; the migration was applied to the database configured in `.env.local`.
-
-## Migration and delivery notes
-
-Migration `20261216010000_health_articles_notification_campaigns` adds the article and notification campaign records without removing existing data. The web deployment must use the same database. Campaign fan-out is resumable and idempotent in bounded batches, but it is not yet a detached job worker; unattended campaigns at very large scale need a managed queue/worker.
+1. **Qualified Human Clinical Review:** Approved rules in live DB = `0` (medication interactions, safety rules, calculators, lab ranges). Requires independent verification of a physician/pharmacist credential (`ClinicalReviewerCredential`) followed by human approval in `/admin/knowledge`.
+2. **Runtime Secrets & Storage Activation:** Configure `NABD_STORAGE_PROVIDER=supabase` and server-only `NABD_SUPABASE_SECRET_KEY` (plus optional `NABD_REDIS_URL`, `NABD_EMAIL_API_KEY`, `NABD_SMS_API_KEY`, `NABD_PAYMENT_*`, `NABD_TELEMED_*`, S3/R2 for large PDFs).
+3. **Document OCR & Licensing Attestation:** `43` PDF pages (`ocrNeeded=true`) require OCR worker processing; `4` Yemen MOH documents can be owner-attested from `/admin/knowledge -> Sources & Licenses`, while `DDInter` and `WHO ATC/DDD` remain non-commercial until commercial licenses are acquired.

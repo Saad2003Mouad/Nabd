@@ -113,7 +113,7 @@ export function HowItWorks({ locale }: { locale: Locale }) {
             <p className="text-[11px] font-bold text-navy-900">
               {locale === 'ar' ? 'تم تأكيد الموعد' : 'Appointment confirmed'}
             </p>
-            <p className="mt-0.5 truncate text-[10px] text-slate-500">
+            <p className="mt-0.5 truncate text-[10px] text-slate-600">
               {locale === 'ar' ? 'اليوم · ٤:٣٠ م · د. سارة العبسي' : 'Today · 4:30 PM · Dr. Sara Alabsi'}
             </p>
           </div>
@@ -155,7 +155,7 @@ export function HowItWorks({ locale }: { locale: Locale }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-3">
-                      <p className={cn('text-[11px] font-bold tracking-wide', isActive ? 'text-blue-700' : 'text-slate-400')}>
+                      <p className={cn('text-[11px] font-bold tracking-wide', isActive ? 'text-blue-700' : 'text-slate-600')}>
                         {stepCopy.kicker}
                       </p>
                       <Arrow
@@ -188,7 +188,7 @@ export function HowItWorks({ locale }: { locale: Locale }) {
                               style={{ animationDuration: `${STEP_DURATION_MS}ms` }}
                             />
                           </span>
-                          <span className="tabular text-[9px] font-bold text-slate-400">
+                          <span className="tabular text-[9px] font-bold text-slate-600">
                             {index + 1} / {steps.length}
                           </span>
                         </span>

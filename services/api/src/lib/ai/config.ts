@@ -2,6 +2,8 @@ export type AiSurface = 'public' | 'patient' | 'doctor' | 'org' | 'admin';
 export type AiLocale = 'ar' | 'en';
 
 export const AI_SURFACES: AiSurface[] = ['public', 'patient', 'doctor', 'org', 'admin'];
+export const AI_PHI_CONSENT_VERSION = 'nabd-ai-phi-consent-v1';
+export const AI_PHI_CONSENT_TTL_DAYS = 180;
 
 export type AiConfig = {
   featureEnabled: boolean;
@@ -42,17 +44,20 @@ export function getAiConfig(): AiConfig {
 
 /**
  * Public questions never contain patient data, so they can use the external
- * model as soon as the feature is enabled. Portal surfaces require an explicit
- * PHI decision because their grounded context can contain clinical data.
+ * model as soon as the feature is enabled. Every authenticated surface carries
+ * protected health context and therefore requires BOTH:
+ *  1. the operator flag `NABD_AI_PHI_ALLOWED=true`, and
+ *  2. `serverPhiConsentGranted` — a live record read from the server-side
+ *     `AiPhiConsent` store for the authenticated user. A client-supplied
+ *     boolean can never satisfy this argument.
  */
-export function externalAiAllowed(surface: AiSurface, patientDataConsent = false) {
+export function externalAiAllowed(surface: AiSurface, serverPhiConsentGranted = false) {
   const config = getAiConfig();
   if (!config.featureEnabled || !config.configured) return false;
   if (surface === 'public') return true;
-  if (surface === 'patient') return config.phiAllowed && patientDataConsent;
-  return config.phiAllowed;
+  return config.phiAllowed && serverPhiConsentGranted === true;
 }
 
-export function aiMode(surface: AiSurface, patientDataConsent = false): 'external-ai' | 'grounded' {
-  return externalAiAllowed(surface, patientDataConsent) ? 'external-ai' : 'grounded';
+export function aiMode(surface: AiSurface, serverPhiConsentGranted = false): 'external-ai' | 'grounded' {
+  return externalAiAllowed(surface, serverPhiConsentGranted) ? 'external-ai' : 'grounded';
 }

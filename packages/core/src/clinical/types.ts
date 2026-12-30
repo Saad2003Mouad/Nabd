@@ -157,9 +157,55 @@ export type LabPoint = {
 
 export type LabTrendStatus = 'LOW' | 'HIGH' | 'CRITICAL' | 'NORMAL' | 'UNKNOWN';
 
+export type ApprovedLabReferenceRange = {
+  id: string;
+  unitCode: string;
+  organizationId: string | null;
+  specimenCode: string | null;
+  methodCode: string | null;
+  sex: string | null;
+  pregnancyTrimester: number | null;
+  ageMinimumYears: number | null;
+  ageMaximumYears: number | null;
+  lowerLimit: number | null;
+  upperLimit: number | null;
+  criticalLow: number | null;
+  criticalHigh: number | null;
+  sourceName: string | null;
+  notes: string | null;
+};
+
+export type ApprovedLabUnitConversion = {
+  fromUnitCode: string;
+  toUnitCode: string;
+  multiplier: number;
+  offset: number;
+};
+
+export type ApprovedLabTest = {
+  id: string;
+  code: string;
+  canonicalName: string;
+  normalizedName: string;
+  category: string;
+  loincCode: string | null;
+  aliases: string[];
+  preferredUnitCode: string | null;
+  referenceRanges: ApprovedLabReferenceRange[];
+  conversions: ApprovedLabUnitConversion[];
+};
+
+export type ApprovedLabKnowledge = {
+  loaded: boolean;
+  tests: ApprovedLabTest[];
+  byAlias: Record<string, ApprovedLabTest>;
+};
+
 export type LabTrend = {
   key: string;
   testName: string;
+  canonicalTestName?: string | null;
+  loincCode?: string | null;
   unit?: string | null;
   points: LabPoint[];
   latest: LabPoint;
@@ -169,6 +215,12 @@ export type LabTrend = {
   direction: 'UP' | 'DOWN' | 'STABLE' | 'UNKNOWN';
   referenceRange?: string | null;
   range?: { low?: number; high?: number } | null;
+  criticalRange?: { low?: number; high?: number } | null;
+  rangeSource?: string | null;
+  interpretationBasis?: 'LAB_FLAG' | 'RESULT_RANGE' | 'CATALOG_RANGE' | 'UNKNOWN';
+  uninterpretableReason?: ClinicalText | null;
+  mixedOrganizations?: boolean;
+  organizations?: string[];
   status: LabTrendStatus;
   newAbnormal: boolean;
   markedChange: boolean;
@@ -179,6 +231,14 @@ export type LabIntelligenceSummary = {
   numericResults: number;
   abnormal: number;
   critical: number;
+  unknown?: number;
+  uninterpretableResults?: Array<{
+    id: string;
+    testName: string;
+    raw: string | null;
+    reason: ClinicalText;
+    at: string;
+  }>;
   trends: LabTrend[];
   newAbnormalities: LabTrend[];
 };
@@ -199,12 +259,59 @@ export type MedicationSafetyEvidence = {
 };
 
 export type MedicationSafetyKnowledgeMeta = {
-  kind: 'DrugInteraction' | 'DrugSafetyRule';
+  kind: 'DrugInteraction' | 'DrugSafetyRule' | 'AllergyCrossReactivity' | 'DoseGuideline';
   id: string;
   reviewStatus: 'APPROVED';
   reviewedAt: string;
   severity: ClinicalSeverity;
   reason: string;
+  evidence: MedicationSafetyEvidence[];
+};
+
+export type ApprovedCrossReactivityRule = {
+  id: string;
+  ingredientAId: string;
+  ingredientBId: string;
+  ingredientAName: string;
+  ingredientBName: string;
+  relationship: string;
+  estimatedRisk: string | null;
+  severity: ClinicalSeverity;
+  clinicalNotes: ClinicalText;
+  reviewedAt: string;
+  evidence: MedicationSafetyEvidence[];
+};
+
+export type ApprovedDoseAdjustment = {
+  id: string;
+  organ: 'RENAL' | 'HEPATIC' | 'PREGNANCY' | 'LACTATION' | 'PEDIATRIC' | 'GERIATRIC' | string;
+  conditionCode: string | null;
+  description: string;
+  severity: ClinicalSeverity;
+  maxEgfrExclusive?: number | null;
+  minEgfrInclusive?: number | null;
+  doseMultiplier?: number | null;
+  maxDailyDose?: number | null;
+  contraindicated?: boolean;
+};
+
+export type ApprovedDoseGuideline = {
+  id: string;
+  ingredientId: string | null;
+  productId: string | null;
+  patientGroup: string;
+  minimumAge: number | null;
+  maximumAge: number | null;
+  ageUnit: string | null;
+  doseMinimum: number | null;
+  doseMaximum: number | null;
+  doseUnitCode: string | null;
+  maximumDailyDose: number | null;
+  maximumDailyUnitCode: string | null;
+  warnings: string | null;
+  severity: ClinicalSeverity;
+  adjustments: ApprovedDoseAdjustment[];
+  reviewedAt: string;
   evidence: MedicationSafetyEvidence[];
 };
 
@@ -249,18 +356,30 @@ export type ApprovedSafetyRule = {
   evidence: MedicationSafetyEvidence[];
 };
 
+export type MedicationKnowledgeLoadStatus = 'loaded' | 'unavailable' | 'error';
+
 export type ApprovedMedicationKnowledge = {
   loaded: boolean;
+  loadStatus: MedicationKnowledgeLoadStatus;
+  loadError: string | null;
   interactions: ApprovedInteractionRule[];
   safetyRules: ApprovedSafetyRule[];
+  crossReactivities?: ApprovedCrossReactivityRule[];
+  doseGuidelines?: ApprovedDoseGuideline[];
   ingredientIdByAlias: Record<string, string[]>;
   ingredientNameById: Record<string, string>;
+  /** Exact approved product aliases mapped only when unambiguous (single product). */
+  productIdByAlias: Record<string, string[]>;
+  productIngredientIdsByProductId?: Record<string, string[]>;
+  ambiguousProductAliasCount: number;
   approvedIngredientCount: number;
   approvedProductCount: number;
   approvedBrandCount: number;
   approvedEvidenceCount: number;
   approvedInteractionCount: number;
   approvedSafetyRuleCount: number;
+  approvedCrossReactivityCount?: number;
+  approvedDoseGuidelineCount?: number;
   pendingInteractionCandidateCount: number;
   pendingSafetyRuleCandidateCount: number;
   excludedInteractionCount: number;
@@ -270,7 +389,18 @@ export type ApprovedMedicationKnowledge = {
 
 export type MedicationSafetyCheck = {
   key: string;
-  type: 'ALLERGY' | 'DUPLICATE' | 'INTERACTION' | 'RENAL' | 'SAFETY_RULE';
+  type:
+    | 'ALLERGY'
+    | 'DUPLICATE'
+    | 'INTERACTION'
+    | 'RENAL'
+    | 'HEPATIC'
+    | 'PREGNANCY'
+    | 'LACTATION'
+    | 'PEDIATRIC'
+    | 'DOSE_LIMIT'
+    | 'CONTRAINDICATION'
+    | 'SAFETY_RULE';
   severity: ClinicalSeverity;
   title: ClinicalText;
   detail: ClinicalText;
@@ -299,6 +429,8 @@ export type MedicationSafetyReport = {
     pendingCandidateCount: number;
     excludedUnapprovedRuleCount: number;
     knowledgeLoaded: boolean;
+    knowledgeLoadStatus: MedicationKnowledgeLoadStatus;
+    knowledgeLoadError: string | null;
     insufficientCoverage: true;
     comprehensive: false;
     label: ClinicalText;
@@ -307,7 +439,21 @@ export type MedicationSafetyReport = {
   };
 };
 
-export type ClinicalAlertCategory = 'ALLERGY' | 'DUPLICATE' | 'INTERACTION' | 'RENAL' | 'SAFETY_RULE' | 'LAB' | 'GAP' | 'RISK';
+export type ClinicalAlertCategory =
+  | 'ALLERGY'
+  | 'DUPLICATE'
+  | 'INTERACTION'
+  | 'RENAL'
+  | 'HEPATIC'
+  | 'PREGNANCY'
+  | 'LACTATION'
+  | 'PEDIATRIC'
+  | 'DOSE_LIMIT'
+  | 'CONTRAINDICATION'
+  | 'SAFETY_RULE'
+  | 'LAB'
+  | 'GAP'
+  | 'RISK';
 
 export type ClinicalAlert = {
   key: string;

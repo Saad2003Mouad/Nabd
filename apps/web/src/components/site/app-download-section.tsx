@@ -1,4 +1,4 @@
-import Image from 'next/image';
+﻿import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowDownToLine,
@@ -86,7 +86,7 @@ export function AppDownloadSection({ locale, compact = false }: { locale: Locale
           <ul className="mt-7 grid max-w-xl gap-x-6 gap-y-3.5 sm:grid-cols-2">
             {FEATURES.map(({ icon: Icon, ar: arLabel, en }) => (
               <li key={en} className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-blue-600 shadow-[0_12px_30px_-18px_rgba(7,31,51,0.55)] ring-1 ring-blue-100">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-blue-700 shadow-[0_12px_30px_-18px_rgba(7,31,51,0.55)] ring-1 ring-blue-100">
                   <Icon className="h-4 w-4" aria-hidden />
                 </span>
                 <span className="text-[12px] font-bold leading-5 text-navy-900">{ar ? arLabel : en}</span>
@@ -111,7 +111,7 @@ export function AppDownloadSection({ locale, compact = false }: { locale: Locale
             </Link>
           </div>
 
-          <p className="mt-5 flex max-w-lg items-start gap-2 text-[10px] leading-5 text-slate-400">
+          <p className="mt-5 flex max-w-lg items-start gap-2 text-[10px] leading-5 text-slate-600">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
             <span>
               {ar

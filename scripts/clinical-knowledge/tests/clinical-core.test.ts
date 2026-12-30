@@ -5,6 +5,7 @@ import {
   KnowledgeReviewError,
   canonicalJson,
   computeReviewEntryHash,
+  evaluateClinicalReviewerCredential,
   evidenceIsOperationallyApproved,
   getKnowledgeProvenance,
   getReviewHistory,
@@ -14,10 +15,18 @@ import {
   verifyReviewChain,
 } from '../../../packages/core/src/clinical/knowledge-review';
 import { loadApprovedMedicationKnowledge } from '../../../packages/core/src/clinical/medication-safety-knowledge';
-import { buildMedicationSafety, normalizeDrugName } from '../../../packages/core/src/clinical/medication-safety';
+import {
+  buildMedicationSafety,
+  extractDrugIngredients,
+  normalizeDrugName,
+  normalizeProductAlias,
+  productStrengthTokens,
+} from '../../../packages/core/src/clinical/medication-safety';
+import { buildLabIntelligence, loadApprovedLabKnowledge, parseNumericLabValue, parseReferenceRange } from '../../../packages/core/src/clinical/labs';
 import { buildClinicalIntelligence } from '../../../packages/core/src/clinical/cds';
 import {
   ClinicalCalculationError,
+  calculatorRegistryVersionUsable,
   computeCalculator,
   getCalculator,
   listCalculators,
@@ -92,15 +101,21 @@ function createFakeDb() {
   const brands = new Map<string, any>();
   const interactions = new Map<string, any>();
   const safetyRules = new Map<string, any>();
+  const crossReactivities = new Map<string, any>();
+  const doseGuidelines = new Map<string, any>();
   const calculatorVersions = new Map<string, any>();
   const guidelines = new Map<string, any>();
   const interactionEvidence: any[] = [];
   const safetyRuleEvidence: any[] = [];
+  const crossReactivityEvidence: any[] = [];
+  const doseGuidelineEvidence: any[] = [];
+  const doseAdjustments: any[] = [];
   const calculatorEvidence: any[] = [];
   const guidelineEvidence: any[] = [];
   const evidenceLinks: any[] = [];
   const reviewHistory: any[] = [];
   const sourceIdentifiers: any[] = [];
+  const reviewerCredentials = new Map<string, any>();
   let historySeq = 0;
 
   const enrichEvidence = (row: Evidence | undefined) => {
@@ -319,6 +334,39 @@ function createFakeDb() {
       return row ? { ...row } : null;
     },
   };
+  const reviewerCredentialModel = {
+    findFirst: async ({ where, orderBy }: any = {}) => {
+      const rows = [...reviewerCredentials.values()].filter((row) => matchesWhere(row, where));
+      if (orderBy) {
+        const keys = Array.isArray(orderBy) ? orderBy : [orderBy];
+        rows.sort((a, b) => {
+          for (const order of keys) {
+            const [field, direction] = Object.entries(order)[0] as [string, string];
+            const time = (value: unknown) => (value ? new Date(value as string | Date).getTime() : 0);
+            const av = field.endsWith('At') ? time(a[field]) : a[field];
+            const bv = field.endsWith('At') ? time(b[field]) : b[field];
+            if (av === bv) continue;
+            return (av < bv ? -1 : 1) * (direction === 'desc' ? -1 : 1);
+          }
+          return 0;
+        });
+      }
+      return rows[0] ? { ...rows[0] } : null;
+    },
+    findMany: async ({ where }: any = {}) =>
+      [...reviewerCredentials.values()].filter((row) => matchesWhere(row, where)).map((row) => ({ ...row })),
+    create: async ({ data }: any) => {
+      const row = { ...data, id: data.id ?? `cred_${reviewerCredentials.size + 1}` };
+      reviewerCredentials.set(row.id, row);
+      return { ...row };
+    },
+    update: async ({ where, data }: any) => {
+      const row = reviewerCredentials.get(where.id);
+      if (!row) throw new Error('credential not found');
+      Object.assign(row, data);
+      return { ...row };
+    },
+  };
   const historyModel = {
     findFirst: async ({ where }: any = {}) => {
       const rows = reviewHistory.filter((row) => matchesWhere(row, where));
@@ -350,6 +398,7 @@ function createFakeDb() {
 
   const db: any = {
     user: userModel,
+    clinicalReviewerCredential: reviewerCredentialModel,
     clinicalReviewHistory: historyModel,
     clinicalEvidenceRecord: model(evidence, 'evidence'),
     activeIngredient: activeIngredientModel,
@@ -379,6 +428,38 @@ function createFakeDb() {
     findMany: safetyRuleModel.findMany,
     count: async ({ where }: any = {}) => [...safetyRules.values()].filter((row) => matchesWhere(row, where)).length,
   };
+  db.allergyCrossReactivity = {
+    findMany: async ({ where }: any = {}) =>
+      [...crossReactivities.values()]
+        .filter((row) => matchesWhere(row, where))
+        .map((row) => ({
+          ...row,
+          ingredientA: ingredients.get(row.ingredientAId) ?? null,
+          ingredientB: ingredients.get(row.ingredientBId) ?? null,
+          evidence: crossReactivityEvidence
+            .filter((link) => link.crossReactivityId === row.id)
+            .map((link) => ({ ...link, evidence: enrichEvidence(evidence.get(link.evidenceId)) })),
+        })),
+    count: async ({ where }: any = {}) => [...crossReactivities.values()].filter((row) => matchesWhere(row, where)).length,
+  };
+  db.doseGuideline = {
+    findMany: async ({ where }: any = {}) =>
+      [...doseGuidelines.values()]
+        .filter((row) => matchesWhere(row, where))
+        .map((row) => ({
+          ...row,
+          ingredient: row.ingredientId ? ingredients.get(row.ingredientId) ?? null : null,
+          product: row.productId ? products.get(row.productId) ?? null : null,
+          adjustments: doseAdjustments.filter((adj) => adj.guidelineId === row.id && adj.reviewStatus === 'APPROVED'),
+          evidence: doseGuidelineEvidence
+            .filter((link) => link.guidelineId === row.id)
+            .map((link) => ({ ...link, evidence: enrichEvidence(evidence.get(link.evidenceId)) })),
+        })),
+    count: async ({ where }: any = {}) => [...doseGuidelines.values()].filter((row) => matchesWhere(row, where)).length,
+  };
+  (fakeStoreAlias => {
+    void fakeStoreAlias;
+  })(crossReactivities);
 
   return {
     db,
@@ -393,15 +474,21 @@ function createFakeDb() {
       brands,
       interactions,
       safetyRules,
+      crossReactivities,
+      doseGuidelines,
       calculatorVersions,
       guidelines,
       interactionEvidence,
       safetyRuleEvidence,
+      crossReactivityEvidence,
+      doseGuidelineEvidence,
+      doseAdjustments,
       calculatorEvidence,
       guidelineEvidence,
       evidenceLinks,
       reviewHistory,
       sourceIdentifiers,
+      reviewerCredentials,
     },
   };
 }
@@ -441,6 +528,26 @@ function seedReviewFixture() {
     email: 'inactive@example.org',
     status: 'SUSPENDED',
     platformRole: 'COMPLIANCE',
+  });
+  stores.users.set('usr_verifier', {
+    id: 'usr_verifier',
+    name: 'Credential Verifier',
+    email: 'verifier@example.org',
+    status: 'ACTIVE',
+    platformRole: 'SUPER_ADMIN',
+  });
+  stores.reviewerCredentials.set('cred_admin', {
+    id: 'cred_admin',
+    userId: 'usr_admin',
+    credentialType: 'PHARMACIST',
+    status: 'VERIFIED',
+    licenseNumber: 'PHARM-2026-001',
+    issuingAuthority: 'National Pharmacy Board',
+    countryCode: 'YE',
+    verifiedAt: new Date('2026-01-05T00:00:00.000Z'),
+    verifiedById: 'usr_verifier',
+    expiresAt: new Date('2030-01-05T00:00:00.000Z'),
+    revokedAt: null,
   });
   stores.licenses.set(ALLOWED_LICENSE.id, { ...ALLOWED_LICENSE });
   stores.licenses.set(BLOCKED_LICENSE.id, { ...BLOCKED_LICENSE });
@@ -592,9 +699,67 @@ test('review hash chain detects missing hash, previous hash mismatch, and conten
 // Review workflow gates
 // ---------------------------------------------------------------------------
 
-test('review workflow enforces reviewer, reason, evidence and license gates', async () => {
+test('reviewer credential eligibility fails closed for missing, invalid, expired and self-verified credentials', () => {
+  const now = new Date('2026-12-29T12:00:00Z');
+  const base = {
+    id: 'cred_1',
+    userId: 'usr_1',
+    credentialType: 'PHARMACIST',
+    status: 'VERIFIED',
+    licenseNumber: 'LIC-1',
+    issuingAuthority: 'Board',
+    verifiedAt: new Date('2026-01-01T00:00:00Z'),
+    verifiedById: 'usr_verifier',
+    expiresAt: new Date('2030-01-01T00:00:00Z'),
+    revokedAt: null,
+  };
+  assert.equal(evaluateClinicalReviewerCredential(base, { userId: 'usr_1', now }).eligible, true);
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, credentialType: 'PHYSICIAN' }, { userId: 'usr_1', now }).eligible, true);
+  assert.equal(evaluateClinicalReviewerCredential(null, { userId: 'usr_1', now }).reason, 'CREDENTIAL_REQUIRED');
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, userId: 'usr_other' }, { userId: 'usr_1', now }).reason, 'CREDENTIAL_REVIEWER_MISMATCH');
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, status: 'PENDING' }, { userId: 'usr_1', now }).reason, 'CREDENTIAL_NOT_VERIFIED');
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, credentialType: 'OTHER' }, { userId: 'usr_1', now }).reason, 'CREDENTIAL_TYPE_NOT_CLINICAL');
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, revokedAt: new Date('2026-06-01T00:00:00Z') }, { userId: 'usr_1', now }).reason, 'CREDENTIAL_REVOKED');
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, licenseNumber: ' ' }, { userId: 'usr_1', now }).reason, 'CREDENTIAL_IDENTIFIERS_REQUIRED');
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, verifiedAt: null }, { userId: 'usr_1', now }).reason, 'CREDENTIAL_NOT_VERIFIED');
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, verifiedById: null }, { userId: 'usr_1', now }).reason, 'CREDENTIAL_VERIFIER_REQUIRED');
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, verifiedById: 'usr_1' }, { userId: 'usr_1', now }).reason, 'CREDENTIAL_SELF_VERIFIED');
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, expiresAt: null }, { userId: 'usr_1', now }).reason, 'CREDENTIAL_EXPIRY_REQUIRED');
+  assert.equal(evaluateClinicalReviewerCredential({ ...base, expiresAt: new Date('2026-12-29T12:00:00Z') }, { userId: 'usr_1', now }).reason, 'CREDENTIAL_EXPIRED');
+});
+
+test('review workflow enforces reviewer, reason, evidence, credential and license gates', async () => {
   const fake = seedReviewFixture();
   const { db, stores } = fake;
+  stores.users.set('usr_admin_no_cred', {
+    id: 'usr_admin_no_cred',
+    name: 'Admin Without Clinical Credential',
+    email: 'admin-nocred@example.org',
+    status: 'ACTIVE',
+    platformRole: 'SUPER_ADMIN',
+  });
+
+  // Administrative platform role alone cannot approve clinical knowledge.
+  await expectReviewError(
+    reviewKnowledgeEntity(db, { entityType: 'DrugInteraction', entityId: 'int_ab', decision: 'APPROVED', reviewerId: 'usr_admin_no_cred', reason: 'valid reason' }),
+    'REVIEWER_CREDENTIAL_REQUIRED',
+  );
+  // Administrative triage (submit/reject/expire) remains allowed without a
+  // clinical credential.
+  const adminSubmit = await reviewKnowledgeEntity(db, { entityType: 'DrugInteraction', entityId: 'int_ab', decision: 'SUBMITTED', reviewerId: 'usr_admin_no_cred' });
+  assert.equal(adminSubmit.reviewStatus, 'PENDING_REVIEW');
+  assert.equal(adminSubmit.reviewer.credentialId, null);
+  // Expired credential cannot approve.
+  stores.users.set('usr_expired_cred', { id: 'usr_expired_cred', name: 'Expired Credential', email: 'expired@example.org', status: 'ACTIVE', platformRole: 'COMPLIANCE' });
+  stores.reviewerCredentials.set('cred_expired', {
+    id: 'cred_expired', userId: 'usr_expired_cred', credentialType: 'PHYSICIAN', status: 'VERIFIED',
+    licenseNumber: 'LIC-EXP', issuingAuthority: 'Board', verifiedAt: new Date('2020-01-01T00:00:00Z'),
+    verifiedById: 'usr_verifier', expiresAt: new Date('2021-01-01T00:00:00Z'), revokedAt: null,
+  });
+  await expectReviewError(
+    reviewKnowledgeEntity(db, { entityType: 'DrugInteraction', entityId: 'int_ab', decision: 'APPROVED', reviewerId: 'usr_expired_cred', reason: 'valid reason' }),
+    'REVIEWER_CREDENTIAL_REQUIRED',
+  );
 
   await expectReviewError(
     reviewKnowledgeEntity(db, { entityType: 'DrugInteraction', entityId: 'int_ab', decision: 'APPROVED', reviewerId: 'usr_admin', reason: 'ok reason' }),
@@ -642,9 +807,13 @@ test('review workflow enforces reviewer, reason, evidence and license gates', as
   });
   assert.equal(evidenceApproval.reviewStatus, 'APPROVED');
   assert.ok(evidenceApproval.reviewedAt);
-  assert.ok(stores.reviewHistory[0].entryHash);
-  assert.equal(stores.reviewHistory[0].previousHash, null);
-  assert.equal(stores.reviewHistory[0].reason, 'Verified against source version 2026-01');
+  assert.equal(evidenceApproval.reviewer.credentialId, 'cred_admin');
+  assert.equal(evidenceApproval.reviewer.credentialType, 'PHARMACIST');
+  const firstApprovalHistory = stores.reviewHistory.find((row) => row.decision === 'APPROVED' && row.entityId === 'ev_ok');
+  assert.ok(firstApprovalHistory?.entryHash);
+  assert.equal(firstApprovalHistory?.previousHash, null);
+  assert.equal(firstApprovalHistory?.reviewerCredentialId, 'cred_admin');
+  assert.equal(firstApprovalHistory?.reason, 'Verified against source version 2026-01');
 
   // Now the interaction can be approved; evidence links remain intact.
   const interactionApproval = await reviewKnowledgeEntity(db, {
@@ -660,8 +829,11 @@ test('review workflow enforces reviewer, reason, evidence and license gates', as
 
   const chain = await verifyEntityReviewChain(db, 'DrugInteraction', 'int_ab');
   assert.equal(chain.verification.valid, true);
-  assert.equal(chain.entries.length, 1);
-  assert.equal(chain.entries[0].reviewer.id, 'usr_admin');
+  assert.equal(chain.entries.length, 2);
+  assert.equal(chain.entries[0].reviewer.id, 'usr_admin_no_cred');
+  assert.equal(chain.entries[0].reviewerCredentialId, null);
+  assert.equal(chain.entries[1].reviewerCredentialId, 'cred_admin');
+  assert.equal(chain.verification.checked, 2);
 
   // ActiveIngredient is approved via the generic clinicalEvidenceLink with SUPPORTS.
   const ingredientApproval = await reviewKnowledgeEntity(db, {
@@ -739,11 +911,13 @@ function seedKnowledgeFixture() {
   stores.brands.set('brand_ok', { id: 'brand_ok', name: 'Coumadin', normalizedName: 'coumadin', reviewStatus: 'APPROVED', reviewedAt });
   stores.brands.set('brand_pending', { id: 'brand_pending', name: 'Aspirin Brand', normalizedName: 'aspirin brand', reviewStatus: 'PENDING_REVIEW', reviewedAt: null });
   stores.products.set('prod_ok', {
-    id: 'prod_ok', name: 'Warfarin 5 mg tablet', reviewStatus: 'APPROVED', reviewedAt, brandId: 'brand_ok',
+    id: 'prod_ok', canonicalName: 'Warfarin 5 mg tablet', normalizedName: 'warfarin 5 mg tablet',
+    reviewStatus: 'APPROVED', reviewedAt, brandId: 'brand_ok',
     ingredientLinks: [{ ingredientId: 'ing_warfarin', ingredientIdRaw: 'ing_warfarin' }],
   });
   stores.products.set('prod_pending_brand', {
-    id: 'prod_pending_brand', name: 'Aspirin 100 mg tablet', reviewStatus: 'APPROVED', reviewedAt, brandId: 'brand_pending',
+    id: 'prod_pending_brand', canonicalName: 'Aspirin 100 mg tablet', normalizedName: 'aspirin 100 mg tablet',
+    reviewStatus: 'APPROVED', reviewedAt, brandId: 'brand_pending',
     ingredientLinks: [{ ingredientId: 'ing_aspirin' }],
   });
 
@@ -834,20 +1008,155 @@ test('approved knowledge loader only accepts approved, evidence- and license-gat
 test('approved knowledge loader fails closed when the database errors or is unavailable', async () => {
   const missing = await loadApprovedMedicationKnowledge({});
   assert.equal(missing.loaded, false);
+  assert.equal(missing.loadStatus, 'unavailable');
+  assert.equal(missing.loadError, 'KNOWLEDGE_MODELS_UNAVAILABLE');
   assert.equal(missing.interactions.length, 0);
   assert.equal(missing.safetyRules.length, 0);
   assert.ok(missing.warnings.length > 0);
 
   const failingDb = {
-    activeIngredient: { findMany: async () => { throw new Error('db down'); } },
+    activeIngredient: { findMany: async () => { throw Object.assign(new Error('db down'), { code: 'P1001' }); } },
     drugInteraction: { findMany: async () => [] },
     drugSafetyRule: { findMany: async () => [] },
   };
   const failed = await loadApprovedMedicationKnowledge(failingDb);
   assert.equal(failed.loaded, false);
+  assert.equal(failed.loadStatus, 'error');
+  assert.equal(failed.loadError, 'P1001');
   assert.equal(failed.interactions.length, 0);
   assert.equal(failed.safetyRules.length, 0);
   assert.ok(failed.warnings[0].en.includes('could not be loaded'));
+});
+
+test('approved knowledge loader excludes unknown or missing severities without coercion', async () => {
+  const fake = seedKnowledgeFixture();
+  const { stores } = fake;
+  const reviewedAt = new Date('2026-01-10T00:00:00Z');
+
+  stores.interactions.set('int_unknown_severity', {
+    id: 'int_unknown_severity', ingredientAId: 'ing_warfarin', ingredientBId: 'ing_aspirin', severity: 'UNKNOWN',
+    description: 'Unknown severity', management: 'Review', reviewStatus: 'APPROVED', reviewedAt,
+  });
+  stores.interactionEvidence.push({ interactionId: 'int_unknown_severity', evidenceId: 'ev_ok', relation: 'SUPPORTS' });
+  stores.safetyRules.set('rule_missing_severity', {
+    id: 'rule_missing_severity', ingredientId: 'ing_warfarin', productId: null, ruleType: 'PRECAUTION',
+    title: 'Missing severity', description: 'No severity', recommendation: 'Review',
+    applicability: { minAgeInclusive: 18 }, reviewStatus: 'APPROVED', reviewedAt,
+  });
+  stores.safetyRuleEvidence.push({ ruleId: 'rule_missing_severity', evidenceId: 'ev_ok', relation: 'SUPPORTS' });
+  stores.safetyRules.set('rule_unknown_severity', {
+    id: 'rule_unknown_severity', ingredientId: 'ing_warfarin', productId: null, ruleType: 'PRECAUTION',
+    title: 'Unknown severity', description: 'Unknown severity', recommendation: 'Review',
+    applicability: { severity: 'unknown' }, reviewStatus: 'APPROVED', reviewedAt,
+  });
+  stores.safetyRuleEvidence.push({ ruleId: 'rule_unknown_severity', evidenceId: 'ev_ok', relation: 'SUPPORTS' });
+
+  const knowledge = await loadApprovedMedicationKnowledge(fake.db);
+  assert.equal(knowledge.loaded, true);
+  assert.equal(knowledge.loadStatus, 'loaded');
+  assert.equal(knowledge.approvedInteractionCount, 1);
+  assert.equal(knowledge.approvedSafetyRuleCount, 1);
+  assert.equal(knowledge.interactions.every((rule) => rule.id !== 'int_unknown_severity'), true);
+  assert.equal(knowledge.safetyRules.every((rule) => rule.id !== 'rule_missing_severity' && rule.id !== 'rule_unknown_severity'), true);
+  assert.equal(knowledge.excludedInteractionCount, 2);
+  assert.equal(knowledge.excludedSafetyRuleCount, 3);
+
+  const report = buildMedicationSafety(safetyInput(knowledge));
+  assert.equal(report.checks.some((check) => check.knowledge?.id === 'int_unknown_severity'), false);
+  assert.equal(report.checks.some((check) => check.knowledge?.id === 'rule_missing_severity'), false);
+
+  // Engine also refuses unknown severity even if knowledge is constructed by hand.
+  const handBuilt = {
+    ...knowledge,
+    interactions: [
+      { ...knowledge.interactions[0], id: 'bad-int', severity: undefined as any, sourceSeverity: 'UNKNOWN' },
+    ],
+    safetyRules: [
+      { ...knowledge.safetyRules[0], id: 'bad-rule', applicability: { ...knowledge.safetyRules[0].applicability, severity: undefined as any } },
+    ],
+  };
+  const hardened = buildMedicationSafety(safetyInput(handBuilt));
+  assert.equal(hardened.interactionMatches, 0);
+  assert.equal(hardened.safetyRuleMatches, 0);
+  assert.equal(hardened.checks.some((check) => check.knowledge?.id === 'bad-int' || check.knowledge?.id === 'bad-rule'), false);
+});
+
+test('product aliases preserve brand/strength and ambiguous aliases are never used for matching', async () => {
+  assert.equal(normalizeProductAlias('Concor 5 mg tablet'), '5mg concor');
+  assert.equal(normalizeProductAlias('Film-coated Warfarin 5mg tablets'), '5mg warfarin');
+  assert.deepEqual(productStrengthTokens('Coumadin 5 mg'), ['5mg']);
+  assert.notEqual(normalizeProductAlias('Concor 5 mg'), normalizeDrugName('Concor 5 mg'));
+
+  const fake = seedKnowledgeFixture();
+  const { stores } = fake;
+  const reviewedAt = new Date('2026-01-10T00:00:00Z');
+  // Second approved product sharing the same canonical alias but a different id.
+  stores.products.set('prod_dup_alias', {
+    id: 'prod_dup_alias', canonicalName: 'Warfarin 5 mg tablet', normalizedName: 'warfarin 5 mg tablet',
+    reviewStatus: 'APPROVED', reviewedAt, brandId: null,
+    ingredientLinks: [{ ingredientId: 'ing_warfarin' }],
+  });
+  stores.safetyRules.set('rule_product_only', {
+    id: 'rule_product_only', ingredientId: null, productId: 'prod_ok', ruleType: 'PRECAUTION',
+    title: 'Product-specific rule', description: 'Only for prod_ok', recommendation: 'Review',
+    applicability: { severity: 'high' }, reviewStatus: 'APPROVED', reviewedAt,
+  });
+  stores.safetyRuleEvidence.push({ ruleId: 'rule_product_only', evidenceId: 'ev_ok', relation: 'SUPPORTS' });
+
+  const knowledge = await loadApprovedMedicationKnowledge(fake.db);
+  assert.equal(knowledge.productIdByAlias['5mg warfarin'], undefined);
+  assert.deepEqual(knowledge.productIdByAlias['5mg coumadin'], ['prod_ok']);
+  assert.equal(knowledge.ambiguousProductAliasCount, 1);
+  assert.ok(knowledge.warnings.some((warning) => /product alias/i.test(warning.en)));
+
+  const ambiguousMed = buildMedicationSafety({
+    ...safetyInput(knowledge),
+    medications: [{ id: 'med_warfarin', name: 'Warfarin 5 mg', isActive: true }],
+  });
+  assert.equal(ambiguousMed.checks.some((check) => check.knowledge?.id === 'rule_product_only'), false);
+
+  const brandMed = buildMedicationSafety({
+    ...safetyInput(knowledge),
+    medications: [{ id: 'med_coumadin', name: 'Coumadin 5 mg', isActive: true }],
+  });
+  assert.equal(brandMed.checks.some((check) => check.knowledge?.id === 'rule_product_only'), true);
+});
+
+test('lab numeric parsing accepts documented formats and rejects ambiguous values', () => {
+  assert.equal(parseNumericLabValue('1.5'), 1.5);
+  assert.equal(parseNumericLabValue('1,5'), 1.5);
+  assert.equal(parseNumericLabValue('1,000'), 1000);
+  assert.equal(parseNumericLabValue('1,234,567'), 1234567);
+  assert.equal(parseNumericLabValue('1.234.567'), 1234567);
+  assert.equal(parseNumericLabValue('1.000,5'), 1000.5);
+  assert.equal(parseNumericLabValue('1,000.5'), 1000.5);
+  assert.equal(parseNumericLabValue('٠٫٥'), 0.5);
+  assert.equal(parseNumericLabValue('١٬٢٣٤٫٥'), 1234.5);
+  assert.equal(parseNumericLabValue('<0.5 mmol/L'), 0.5);
+  assert.equal(parseNumericLabValue('>= 12'), 12);
+  assert.equal(parseNumericLabValue('+5'), 5);
+  assert.equal(parseNumericLabValue('-2.5'), -2.5);
+  assert.equal(parseNumericLabValue('12 mg/dL'), 12);
+  assert.equal(parseNumericLabValue('1.000'), 1);
+
+  for (const ambiguous of ['5 - 10', '5 to 10', '5/10', '1,23,456', '1.2.3', '12abc34', '1,', '', null, undefined, 'abc']) {
+    assert.equal(parseNumericLabValue(ambiguous as any), null, `expected null for ${String(ambiguous)}`);
+  }
+});
+
+test('reference range parsing supports documented ranges and comparators without guessing', () => {
+  assert.deepEqual(parseReferenceRange('70-100 mg/dL'), { low: 70, high: 100 });
+  assert.deepEqual(parseReferenceRange('70 – 100'), { low: 70, high: 100 });
+  assert.deepEqual(parseReferenceRange('٧٠ إلى ١٠٠'), { low: 70, high: 100 });
+  assert.deepEqual(parseReferenceRange('< 5.6'), { high: 5.6 });
+  assert.deepEqual(parseReferenceRange('<=5.6 mmol/L'), { high: 5.6 });
+  assert.deepEqual(parseReferenceRange('≥ 40'), { low: 40 });
+  assert.deepEqual(parseReferenceRange('greater than 40'), { low: 40 });
+  assert.equal(parseReferenceRange('100-70'), null);
+  assert.equal(parseReferenceRange('not a range'), null);
+  assert.equal(parseReferenceRange('5 - 10 - 15'), null);
+  assert.equal(parseReferenceRange('70'), null);
+  assert.equal(parseReferenceRange(null), null);
 });
 
 // ---------------------------------------------------------------------------
@@ -993,6 +1302,27 @@ test('calculator validation rejects missing, invalid, non-numeric and out-of-ran
   );
 });
 
+test('calculator registry versions require explicit approval, publication and validity window', () => {
+  const now = new Date('2026-12-29T12:00:00Z');
+  const approved = {
+    reviewStatus: 'APPROVED',
+    reviewedAt: new Date('2026-12-01T00:00:00Z'),
+    publishedAt: new Date('2026-12-02T00:00:00Z'),
+    effectiveAt: null,
+    expiresAt: null,
+  };
+  assert.equal(calculatorRegistryVersionUsable(approved, now), true);
+  assert.equal(calculatorRegistryVersionUsable({ ...approved, reviewStatus: 'PENDING_REVIEW' }, now), false);
+  assert.equal(calculatorRegistryVersionUsable({ ...approved, reviewStatus: 'IMPORTED' }, now), false);
+  assert.equal(calculatorRegistryVersionUsable({ ...approved, reviewedAt: null }, now), false);
+  assert.equal(calculatorRegistryVersionUsable({ ...approved, publishedAt: null }, now), false);
+  assert.equal(calculatorRegistryVersionUsable({ ...approved, publishedAt: new Date('2027-01-01T00:00:00Z') }, now), false);
+  assert.equal(calculatorRegistryVersionUsable({ ...approved, effectiveAt: new Date('2027-01-01T00:00:00Z') }, now), false);
+  assert.equal(calculatorRegistryVersionUsable({ ...approved, expiresAt: new Date('2026-12-29T12:00:00Z') }, now), false);
+  assert.equal(calculatorRegistryVersionUsable({ ...approved, reviewedAt: new Date('invalid') }, now), false);
+  assert.equal(calculatorRegistryVersionUsable(null, now), false);
+});
+
 test('calculator conversions, boundaries and warnings behave predictably', () => {
   // eGFR unit conversion must produce the same value for equivalent inputs.
   const mgdl = computeCalculator('egfr-ckd-epi-2021', { creatinine: 1, creatinineUnit: 'mgdl', age: 50, sex: 'male' });
@@ -1027,4 +1357,217 @@ test('calculator conversions, boundaries and warnings behave predictably', () =>
   assert.equal(bmiLow.version, '1.0');
   assert.equal(bmiLow.calculatorId, 'bmi');
   assert.ok(bmiLow.computedAt.length > 0);
+});
+
+test('combination products resolve all active ingredients for allergies, duplicates, interactions, cross-reactivity, and dose limits', async () => {
+  assert.deepEqual(extractDrugIngredients('Amoxicillin/Clavulanate 625 mg tablet'), ['amoxicillin', 'clavulanic acid']);
+  assert.deepEqual(extractDrugIngredients('Augmentin 1g'), ['amoxicillin', 'clavulanic acid']);
+  assert.deepEqual(extractDrugIngredients('Trimethoprim + Sulfamethoxazole 160mg/800mg'), ['trimethoprim', 'sulfamethoxazole']);
+  assert.deepEqual(extractDrugIngredients('Co-amoxiclav'), ['amoxicillin', 'clavulanic acid']);
+
+  const fake = seedKnowledgeFixture();
+  const { stores } = fake;
+  const reviewedAt = new Date('2026-01-10T00:00:00Z');
+
+  stores.ingredients.set('ing_amox', {
+    id: 'ing_amox', canonicalName: 'Amoxicillin', normalizedName: 'amoxicillin', reviewStatus: 'APPROVED', reviewedAt, synonyms: [],
+  });
+  stores.ingredients.set('ing_clav', {
+    id: 'ing_clav', canonicalName: 'Clavulanic Acid', normalizedName: 'clavulanic acid', reviewStatus: 'APPROVED', reviewedAt,
+    synonyms: [{ name: 'Clavulanate', normalizedName: 'clavulanate' }],
+  });
+  stores.ingredients.set('ing_penicillin', {
+    id: 'ing_penicillin', canonicalName: 'Penicillin V', normalizedName: 'penicillin', reviewStatus: 'APPROVED', reviewedAt, synonyms: [],
+  });
+  stores.products.set('prod_combo_warfarin_aspirin', {
+    id: 'prod_combo_warfarin_aspirin',
+    canonicalName: 'ComboTest 5 mg/100 mg tablet',
+    normalizedName: 'combotest 5 mg 100 mg tablet',
+    reviewStatus: 'APPROVED',
+    reviewedAt,
+    brandId: null,
+    ingredientLinks: [{ ingredientId: 'ing_warfarin' }, { ingredientId: 'ing_aspirin' }],
+  });
+
+  // Allergy cross-reactivity rule (Penicillin -> Clavulanic Acid tested via approved model)
+  stores.crossReactivities.set('cross_1', {
+    id: 'cross_1',
+    ingredientAId: 'ing_warfarin',
+    ingredientBId: 'ing_amox',
+    relationship: 'BETA_LACTAM_FAMILY_REVIEW',
+    estimatedRisk: 'moderate',
+    clinicalNotes: 'Cross-reactivity check test rule',
+    reviewStatus: 'APPROVED',
+    reviewedAt,
+  });
+  stores.crossReactivityEvidence.push({ crossReactivityId: 'cross_1', evidenceId: 'ev_ok', relation: 'SUPPORTS' });
+
+  // Approved DoseGuideline + hepatic adjustment
+  stores.doseGuidelines.set('dg_1', {
+    id: 'dg_1',
+    ingredientId: 'ing_amox',
+    productId: null,
+    patientGroup: 'ALL',
+    minimumAge: null,
+    maximumAge: null,
+    ageUnit: 'YEARS',
+    doseMinimum: 250,
+    doseMaximum: 1000,
+    doseUnit: { code: 'mg' },
+    maximumDailyDose: 3000,
+    maximumDailyUnit: { code: 'mg' },
+    warnings: 'Max daily dose 3000 mg',
+    applicability: { severity: 'moderate' },
+    reviewStatus: 'APPROVED',
+    reviewedAt,
+  });
+  stores.doseGuidelineEvidence.push({ guidelineId: 'dg_1', evidenceId: 'ev_ok', relation: 'SUPPORTS' });
+  stores.doseAdjustments.push({
+    id: 'adj_hepatic_1',
+    guidelineId: 'dg_1',
+    organ: 'HEPATIC',
+    conditionCode: 'K74',
+    description: 'Monitor liver enzymes and adjust interval in cirrhosis.',
+    adjustment: { severity: 'high' },
+    reviewStatus: 'APPROVED',
+  });
+  // Dose guideline without severity or with unapproved evidence must be excluded cleanly
+  stores.doseGuidelines.set('dg_unrated', {
+    id: 'dg_unrated',
+    ingredientId: 'ing_amox',
+    productId: null,
+    patientGroup: 'ALL',
+    doseMaximum: 10,
+    doseUnit: { code: 'mg' },
+    applicability: null,
+    reviewStatus: 'APPROVED',
+    reviewedAt,
+  });
+  stores.doseGuidelineEvidence.push({ guidelineId: 'dg_unrated', evidenceId: 'ev_ok', relation: 'SUPPORTS' });
+
+  const knowledge = await loadApprovedMedicationKnowledge(fake.db);
+  assert.equal(knowledge.approvedCrossReactivityCount, 1);
+  assert.equal(knowledge.approvedDoseGuidelineCount, 1);
+
+  const report = buildMedicationSafety({
+    patient: { id: 'pat_combo', name: 'Combo Patient', dateOfBirth: '1980-01-01', gender: 'male' },
+    allergies: [
+      { id: 'all_1', substance: 'Clavulanic Acid', reaction: 'Rash' },
+      { id: 'all_2', substance: 'Warfarin', reaction: 'Bleeding' },
+    ],
+    conditions: [{ id: 'cond_1', name: 'Liver cirrhosis', code: 'K74' }],
+    medications: [
+      { id: 'm1', name: 'Amoxicillin/Clavulanate 625 mg', isActive: true },
+      { id: 'm2', name: 'Amoxicillin 2000 mg', dose: '2000 mg', frequency: 'twice daily', isActive: true },
+    ],
+    prescriptions: [],
+    labs: [],
+    knowledge,
+  });
+
+  assert.equal(report.checks.some((c) => c.type === 'ALLERGY' && c.detail.en.includes('clavulanic acid')), true);
+  assert.equal(report.checks.some((c) => c.type === 'DUPLICATE' && c.key === 'duplicate:amoxicillin'), true);
+  assert.equal(report.checks.some((c) => c.type === 'ALLERGY' && c.key.startsWith('cross-allergy:')), true);
+  assert.equal(report.checks.some((c) => c.type === 'DOSE_LIMIT' && c.knowledge?.id === 'dg_1'), true);
+  assert.equal(report.checks.some((c) => c.type === 'HEPATIC' && c.knowledge?.id === 'dg_1'), true);
+  assert.equal(report.checks.some((c) => c.knowledge?.id === 'dg_unrated'), false);
+});
+
+test('lab intelligence applies approved LOINC catalog, unit conversions, critical vs abnormal separation, UNKNOWN status, and cross-org warnings', async () => {
+  const unavail = await loadApprovedLabKnowledge({});
+  assert.equal(unavail.loaded, false);
+
+  const labDb = {
+    laboratoryTest: {
+      findMany: async () => [
+        {
+          id: 'lt_glu',
+          code: 'GLU',
+          canonicalName: 'Fasting Blood Glucose',
+          normalizedName: 'fasting blood glucose',
+          category: 'CHEMISTRY',
+          loincCode: '1558-6',
+          synonyms: [{ name: 'Glucose', normalizedName: 'glucose' }],
+          units: [
+            { isPreferred: true, unit: { code: 'mg/dL' } },
+            { isPreferred: false, unit: { code: 'mmol/L' } },
+          ],
+          conversions: [
+            {
+              reviewStatus: 'APPROVED',
+              fromUnit: { code: 'mmol/L' },
+              toUnit: { code: 'mg/dL' },
+              multiplier: 18.0182,
+              offset: 0,
+            },
+          ],
+          referenceRanges: [
+            {
+              id: 'rr_female',
+              unit: { code: 'mg/dL' },
+              organizationId: 'org_1',
+              specimen: { code: 'SERUM' },
+              method: null,
+              sex: 'FEMALE',
+              pregnancyTrimester: null,
+              ageMinimum: 18,
+              ageMaximum: 120,
+              ageUnit: 'YEARS',
+              lowerLimit: 70,
+              upperLimit: 100,
+              criticalLow: 45,
+              criticalHigh: 400,
+              sourceVersion: { source: { name: 'Lab Manual' }, license: ALLOWED_LICENSE },
+              evidence: [],
+              notes: null,
+            },
+          ],
+        },
+      ],
+    },
+  };
+
+  const labKnowledge = await loadApprovedLabKnowledge(labDb);
+  assert.equal(labKnowledge.loaded, true);
+  assert.equal(labKnowledge.byAlias['glucose']?.loincCode, '1558-6');
+
+  const intel = buildLabIntelligence(
+    [
+      {
+        id: 'ord_1',
+        orderedAt: '2026-12-01T10:00:00Z',
+        organization: { name: 'Clinic A' },
+        results: [{ id: 'r1', testName: 'Glucose', value: '5,0', unit: 'mmol/L', resultedAt: '2026-12-01T12:00:00Z' }],
+      },
+      {
+        id: 'ord_2',
+        orderedAt: '2026-12-10T10:00:00Z',
+        organization: { name: 'Clinic B' },
+        results: [
+          { id: 'r2', testName: 'Fasting Blood Glucose', value: '450', unit: 'mg/dL', resultedAt: '2026-12-10T12:00:00Z' },
+          { id: 'r3', testName: 'Unmapped Test', value: '12', unit: 'U/L', resultedAt: '2026-12-10T12:00:00Z' },
+          { id: 'r4', testName: 'Malformed', value: '5 to 10', unit: 'U/L', resultedAt: '2026-12-10T12:00:00Z' },
+        ],
+      },
+    ],
+    {
+      patient: { id: 'p1', dateOfBirth: '1990-01-01', gender: 'FEMALE' },
+      labKnowledge,
+      organizationId: 'org_1',
+    },
+  );
+
+  const gluTrend = intel.trends.find((t) => t.loincCode === '1558-6');
+  assert.ok(gluTrend);
+  assert.equal(gluTrend.status, 'CRITICAL');
+  assert.equal(gluTrend.mixedOrganizations, true);
+  assert.equal(gluTrend.markedChange, true);
+  assert.equal(gluTrend.points.length, 2);
+  // 5.0 mmol/L converted to ~90.091 mg/dL using approved conversion
+  assert.ok(Math.abs(gluTrend.points[0].value - 90.091) < 0.01);
+
+  const unmapped = intel.trends.find((t) => t.testName === 'Unmapped Test');
+  assert.equal(unmapped?.status, 'UNKNOWN');
+  assert.equal(intel.unknown, 1);
+  assert.equal(intel.uninterpretableResults?.length, 1);
 });

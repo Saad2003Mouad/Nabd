@@ -1,6 +1,11 @@
 import { prisma, Prisma } from '@nabd/db';
 import { requireSession } from '@nabd/auth';
-import { ClinicalCalculationError, computeCalculator, writeAudit } from '@nabd/core';
+import {
+  ClinicalCalculationError,
+  calculatorRegistryVersionUsable,
+  computeCalculator,
+  writeAudit,
+} from '@nabd/core';
 import { z } from 'zod';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 import { requireDoctorPatientAccess } from '@/lib/clinical';
@@ -37,13 +42,33 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
 
     const result = computeCalculator(input.calculatorId, input.inputs);
-    // Link the stored calculation to the exact registry version when the
-    // versioned calculator catalog has been seeded. Absence of a registry row
-    // must not break existing calculator use, so the link stays nullable.
+    // Clinical use requires the exact registry version to be APPROVED by a
+    // qualified reviewer, published, and in date. Unapproved or missing
+    // registry versions fail closed and are never linked as knowledge.
     const registryVersion = await prisma.clinicalCalculatorVersion.findFirst({
       where: { calculator: { code: result.calculatorId }, version: result.version },
-      select: { id: true, reviewStatus: true },
+      select: {
+        id: true,
+        reviewStatus: true,
+        reviewedAt: true,
+        publishedAt: true,
+        effectiveAt: true,
+        expiresAt: true,
+      },
     });
+    if (!registryVersion || !calculatorRegistryVersionUsable(registryVersion)) {
+      return fail(
+        422,
+        'CALCULATOR_NOT_APPROVED',
+        'هذه الحاسبة غير معتمدة ومنشورة سريريًا بعد، ولا يمكن حفظ نتيجة منها في ملف المريض.',
+        {
+          calculatorId: result.calculatorId,
+          calculatorVersion: result.version,
+          reviewStatus: registryVersion?.reviewStatus ?? null,
+          published: Boolean(registryVersion?.publishedAt),
+        },
+      );
+    }
     const saved = await prisma.clinicalCalculation.create({
       data: {
         patientProfileId: id,
@@ -53,7 +78,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         encounterId: input.encounterId,
         calculatorId: result.calculatorId,
         calculatorVersion: result.version,
-        knowledgeVersionId: registryVersion?.id ?? null,
+        knowledgeVersionId: registryVersion.id,
         title: result.title.ar,
         category: result.category,
         inputs: jsonValue(result.inputs),
@@ -85,8 +110,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       metadata: {
         calculatorId: result.calculatorId,
         calculatorVersion: result.version,
-        knowledgeVersionId: registryVersion?.id ?? null,
-        knowledgeReviewStatus: registryVersion?.reviewStatus ?? null,
+        knowledgeVersionId: registryVersion.id,
+        knowledgeReviewStatus: registryVersion.reviewStatus,
         category: result.category,
         severity: result.output.severity,
         encounterId: input.encounterId ?? null,

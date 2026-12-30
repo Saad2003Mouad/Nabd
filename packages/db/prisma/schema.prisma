@@ -576,6 +576,10 @@ model User {
   pushDevices              PushDevice[]
   createdClinicalImports   ClinicalImportBatch[]    @relation("ClinicalImportCreator")
   clinicalKnowledgeReviews ClinicalReviewHistory[]  @relation("ClinicalKnowledgeReviewer")
+  clinicalReviewerCredentials ClinicalReviewerCredential[] @relation("ClinicalReviewerCredentialUser")
+  verifiedClinicalReviewerCredentials ClinicalReviewerCredential[] @relation("ClinicalReviewerCredentialVerifier")
+  aiPhiConsents            AiPhiConsent[]             @relation("AiPhiConsentUser")
+  mfaFactors               UserMfaFactor[]
   clinicalSourceDocumentsCreated ClinicalSourceDocument[] @relation("ClinicalSourceDocumentCreator")
   verifiedClinicalSources MedicalSource[] @relation("MedicalSourceVerifier")
   verifiedClinicalSourceLicenses MedicalSourceLicense[] @relation("MedicalSourceLicenseVerifier")
@@ -1485,6 +1489,38 @@ model ConsentEvent {
   @@index([consentId, createdAt])
 }
 
+// Explicit, server-recorded consent required before any authenticated AI
+// surface may send protected health information to an external model provider.
+// Public (no-PHI) assistant use does not require a record.
+enum AiPhiConsentScope {
+  CHAT
+  DOCUMENTATION
+}
+
+enum AiPhiConsentStatus {
+  ACTIVE
+  REVOKED
+}
+
+model AiPhiConsent {
+  id             String              @id @default(cuid())
+  userId         String
+  scope          AiPhiConsentScope
+  status         AiPhiConsentStatus  @default(ACTIVE)
+  consentVersion String
+  grantedAt      DateTime            @default(now())
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  ip             String?
+  userAgent      String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  user User @relation("AiPhiConsentUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, scope, status, expiresAt])
+}
+
 model AuditLog {
   id             String   @id @default(cuid())
   organizationId String?
@@ -2259,25 +2295,72 @@ model ClinicalEvidenceLink {
   @@index([entityType, entityId])
 }
 
-model ClinicalReviewHistory {
-  id           String                 @id @default(cuid())
-  entityType   String
-  entityId     String
-  decision     KnowledgeReviewDecision
-  reviewerId   String
-  reviewedAt   DateTime               @default(now())
-  comment      String?
-  reason       String?
-  previousState Json?
-  nextState    Json?
-  previousHash String?
-  entryHash    String?
+enum ClinicalReviewerCredentialType {
+  PHYSICIAN
+  PHARMACIST
+}
 
-  reviewer User @relation("ClinicalKnowledgeReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+enum ClinicalReviewerCredentialStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  REVOKED
+  EXPIRED
+}
+
+// A credential is only eligible for clinical knowledge approval when it is
+// VERIFIED, unexpired, issued to a physician/pharmacist, and verified by a
+// different user (no self-verification). Administrative platform roles alone
+// never satisfy clinical approval eligibility.
+model ClinicalReviewerCredential {
+  id               String                        @id @default(cuid())
+  userId           String
+  credentialType   ClinicalReviewerCredentialType
+  status           ClinicalReviewerCredentialStatus @default(PENDING)
+  licenseNumber    String
+  issuingAuthority String
+  countryCode      String                        @default("YE")
+  specialty        String?
+  issuedAt         DateTime?
+  expiresAt        DateTime?
+  verifiedAt       DateTime?
+  verifiedById     String?
+  revokedAt        DateTime?
+  notes            String?
+  createdAt        DateTime                      @default(now())
+  updatedAt        DateTime                      @updatedAt
+
+  user           User                   @relation("ClinicalReviewerCredentialUser", fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy     User?                  @relation("ClinicalReviewerCredentialVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  reviewHistory  ClinicalReviewHistory[]
+
+  @@index([userId, status, expiresAt])
+  @@index([credentialType, status, expiresAt])
+  @@index([verifiedById])
+}
+
+model ClinicalReviewHistory {
+  id                   String                 @id @default(cuid())
+  entityType           String
+  entityId             String
+  decision             KnowledgeReviewDecision
+  reviewerId           String
+  reviewerCredentialId String?
+  reviewedAt           DateTime               @default(now())
+  comment              String?
+  reason               String?
+  previousState        Json?
+  nextState            Json?
+  previousHash         String?
+  entryHash            String?
+
+  reviewer           User                       @relation("ClinicalKnowledgeReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewerCredential ClinicalReviewerCredential? @relation(fields: [reviewerCredentialId], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId, reviewedAt])
   @@index([reviewerId, reviewedAt])
   @@index([entityType, entityId, entryHash])
+  @@index([reviewerCredentialId])
 }
 
 model ClinicalSourceDocument {
@@ -2289,10 +2372,12 @@ model ClinicalSourceDocument {
   title           String
   documentType    String
   sourceUrl       String?
-  language        String?
-  countryCode     String?
-  checksum        String?
-  effectiveAt     DateTime?
+  language          String?
+  countryCode       String?
+  checksum          String?
+  storageProvider   String?
+  objectStorageKey  String?
+  effectiveAt       DateTime?
   retrievedAt     DateTime?
   metadata        Json?
   createdById     String?
@@ -3332,4 +3417,31 @@ model GuidelineRecommendationEvidence {
   evidence       ClinicalEvidenceRecord   @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
 
   @@unique([recommendationId, evidenceId, relation])
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(1)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+}
+
+model UserMfaFactor {
+  id              String    @id @default(cuid())
+  userId          String
+  type            String    @default("TOTP")
+  label           String?
+  secretEncrypted String
+  status          String    @default("PENDING")
+  verifiedAt      DateTime?
+  lastUsedAt      DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
 }

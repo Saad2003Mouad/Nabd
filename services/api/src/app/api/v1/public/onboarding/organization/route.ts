@@ -2,12 +2,12 @@ import { organizationOnboardSchema } from '@nabd/contracts';
 import { SESSION_COOKIE, createSession, getSessionByToken, hashPassword, sessionCookieOptions } from '@nabd/auth';
 import { onboardOrganizationAccount, writeAudit } from '@nabd/core';
 import { bookingErrorResponse } from '@/lib/booking-errors';
-import { clientIp, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { clientIp, enforceRateLimit, handleError, ok, readJson } from '@/lib/http';
 
 export async function POST(request: Request) {
   try {
     const ip = clientIp(request);
-    rateLimit(`onboard:org:${ip ?? 'unknown'}`, 8, 60 * 60_000);
+    await enforceRateLimit({ key: `onboard:org:${ip ?? 'unknown'}`, limit: 8, windowMs: 60 * 60_000, failPolicy: 'closed' });
     const input = organizationOnboardSchema.parse(await readJson(request));
 
     const passwordHash = await hashPassword(input.password);

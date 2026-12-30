@@ -2,7 +2,7 @@ import { prisma } from '@nabd/db';
 import { doctorApplySchema, emailSchema, phoneSchema } from '@nabd/contracts';
 import { z } from 'zod';
 import { writeAudit } from '@nabd/core';
-import { clientIp, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { clientIp, enforceRateLimit, handleError, ok, readJson } from '@/lib/http';
 
 const schema = doctorApplySchema.extend({
   fullName: z.string().trim().min(2).max(160),
@@ -15,7 +15,7 @@ const schema = doctorApplySchema.extend({
 export async function POST(request: Request) {
   try {
     const ip = clientIp(request);
-    rateLimit(`apply:doctor:${ip ?? 'unknown'}`, 5, 60 * 60_000);
+    await enforceRateLimit({ key: `apply:doctor:${ip ?? 'unknown'}`, limit: 5, windowMs: 60 * 60_000 });
     const input = schema.parse(await readJson(request));
 
     const reference = `NBD-DOC-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;

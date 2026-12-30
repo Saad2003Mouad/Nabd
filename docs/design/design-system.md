@@ -8,7 +8,7 @@ The marketing site can use imagery, editorial type, and carefully paced motion. 
 
 ## Color and type
 
-Use `@nabd/design-tokens` as the shared semantic source for web and mobile. Web-specific Tailwind scales live in `apps/web/src/app/globals.css` and should map to the same values.
+Use `@nabd/design-tokens` as the shared semantic source for web and mobile. Web-specific Tailwind scales live in `apps/web/src/app/globals.css` and should map to the same values, and `apps/mobile/src/theme.ts` inherits the same semantic palette.
 
 | Role | Token | Value |
 | --- | --- | --- |
@@ -17,11 +17,19 @@ Use `@nabd/design-tokens` as the shared semantic source for web and mobile. Web-
 | Human accent | coral | `#FF8B7B` |
 | Page canvas | background | `#F5F4EF` |
 | Main text | text | `#162C34` |
-| Secondary text | textMuted | `#5E726B` |
+| Secondary text (WCAG AA on canvas) | textMuted | `#475569` |
 | Dividers | border | `#E4E8E3` |
 | Error and destructive state | error | `#C94B55` |
 
-Use IBM Plex Sans Arabic for Arabic and Inter for Latin text. Keep headings expressive but easy to scan; use tabular numerals for counts, prices, dates, and queue positions. RTL and LTR must use logical spacing (`start`, `end`, `ps`, `pe`, `inset-inline-*`) and should be reviewed independently.
+Use IBM Plex Sans Arabic for Arabic and Inter for Latin text. Keep headings expressive but easy to scan; use tabular numerals for counts, prices, dates, and queue positions. Maintain `>= 4.5:1` contrast (`text-slate-600` `#475569` rather than pale greys on `#F5F4EF` canvas or white cards, and high-contrast `blue-100`/`blue-200` on `#072137` dark portal sidebars). RTL (`nabd_locale=ar`) and LTR (`nabd_locale=en`) must use logical spacing (`start`, `end`, `ps`, `pe`, `inset-inline-*`) and should be reviewed independently.
+
+## Shared Portal & Visualization Architecture
+
+- **Navigation & notifications**: `PortalShell` includes a skip-to-content link, keyboard `:focus-visible` outlines, bottom clearance (`pb-24`) above the floating NABD assistant, and live `/api/v1/notifications` unread counts instead of placeholder badges.
+- **Enterprise data tables**: `PortalDataTable` (`apps/web/src/components/portal/data-table.tsx`) uses `@tanstack/react-table` with accessible `aria-sort` column sorting and client-side filtering (e.g., `OrgPatientsTable`).
+- **Clinical & operational charts**: `OperationsBarChart` and `LabTrendChart` (`apps/web/src/components/portal/charts.tsx`) wrap Recharts with labeled units, reference bands, empty states, and expandable screen-reader-accessible data `<details>` tables.
+- **Mobile experience (`apps/mobile`)**: Four-state async rendering (`loading`, `error` + retry, `empty`, `content`), minimum `44–48dp` interactive targets, safe areas, request timeout guards, and native Arabic/English direction switching.
+- **Toolchain & Agent Skills**: See [agent-skills-and-tooling.md](./agent-skills-and-tooling.md) for audited MIT skills and Playwright + `@axe-core/playwright` WCAG 2.1 AA automated browser verification.
 
 ## Interaction and motion
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { getSessionFromRequest } from '@nabd/auth';
-import { clientIp, handleError, ok, rateLimit, readJson } from '@/lib/http';
+import { getSessionFromRequest, hasSessionCredential } from '@nabd/auth';
+import { clientIp, enforceRateLimit, fail, handleError, ok, readJson } from '@/lib/http';
 import { AI_SURFACES } from '@/lib/ai/config';
 import { runAiChat } from '@/lib/ai/orchestrator';
 
@@ -15,24 +15,35 @@ const chatSchema = z.object({
   message: z.string().trim().min(1, 'اكتب سؤالك أولًا').max(2_000),
   surface: z.enum(AI_SURFACES as [string, ...string[]]).optional(),
   locale: z.enum(['ar', 'en']).optional(),
-  patientDataConsent: z.boolean().optional().default(false),
+  // Legacy client hint; accepted for compatibility but never trusted. External
+  // PHI use is authorized only by a server-stored consent record.
+  patientDataConsent: z.boolean().optional(),
   history: z.array(historyTurnSchema).max(12).optional(),
 });
 
 export async function POST(request: Request) {
   try {
     let user = null;
-    try {
-      user = await getSessionFromRequest(request);
-    } catch (error) {
-      console.warn('[ai] session lookup failed; continuing as public', error);
+    const credentialPresent = hasSessionCredential(request);
+    if (credentialPresent) {
+      try {
+        user = await getSessionFromRequest(request);
+      } catch (error) {
+        // A broken or unreachable session store must never silently downgrade
+        // an authenticated request to the anonymous public assistant.
+        console.error('[ai] session lookup failed', error instanceof Error ? error.message : error);
+        return fail(503, 'AUTH_UNAVAILABLE', 'تعذر التحقق من الجلسة الآن. أعد المحاولة بعد قليل.');
+      }
+      if (!user) {
+        return fail(401, 'UNAUTHENTICATED', 'انتهت الجلسة أو أنها غير صالحة. سجّل الدخول مرة أخرى.');
+      }
     }
 
     const ip = clientIp(request);
     if (user) {
-      rateLimit(`ai:user:${user.id}`, 30, 60_000);
+      await enforceRateLimit({ key: `ai:user:${user.id}`, limit: 30, windowMs: 60_000 });
     } else {
-      rateLimit(`ai:ip:${ip ?? 'unknown'}`, 12, 60_000);
+      await enforceRateLimit({ key: `ai:ip:${ip ?? 'unknown'}`, limit: 12, windowMs: 60_000 });
     }
 
     const input = chatSchema.parse(await readJson(request));
@@ -40,7 +51,6 @@ export async function POST(request: Request) {
       user,
       requestedSurface: input.surface as (typeof AI_SURFACES)[number] | undefined,
       locale: input.locale,
-      patientDataConsent: input.patientDataConsent,
       message: input.message,
       history: input.history,
       request,

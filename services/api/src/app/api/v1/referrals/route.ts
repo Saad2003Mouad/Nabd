@@ -3,6 +3,7 @@ import { requireSession } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { z } from 'zod';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
+import { withIdempotency } from '@/lib/idempotency';
 
 const createSchema = z.object({
   sourceEncounterId: z.string().min(1),
@@ -61,60 +62,76 @@ export async function POST(request: Request) {
       if (!doctorAtDestination) return fail(422, 'INVALID_DESTINATION_DOCTOR', 'الطبيب المحدد غير موثق أو لا يعمل في المؤسسة المستقبلة');
     }
 
-    const referral = await prisma.$transaction(async (tx) => {
-      const created = await tx.medicalReferral.create({
-        data: {
-          patientProfileId: encounter.organizationPatient.patientProfileId,
-          sourceOrganizationId: encounter.organizationId,
-          sourceDoctorProfileId: user.doctorProfileId!,
-          sourceEncounterId: encounter.id,
-          encounterSnapshot: {
-            signedAt: encounter.signedAt?.toISOString() ?? null,
-            chiefComplaint: encounter.chiefComplaint,
-            assessment: encounter.assessment,
-            plan: encounter.plan,
-            diagnoses: encounter.diagnoses.map(({ description }) => description),
-          },
-          destinationOrganizationId: destination.id,
-          destinationDoctorProfileId: input.destinationDoctorProfileId,
-          specialty: input.specialty,
-          reason: input.reason,
-          clinicalQuestion: input.clinicalQuestion || null,
-          priority: input.priority,
-          status: 'AWAITING_PATIENT',
-          events: { create: { actorId: user.id, action: 'created', metadata: { priority: input.priority } } },
-        },
-        select: { id: true, patientProfileId: true, sourceOrganizationId: true, status: true },
-      });
-      const patient = await tx.patientProfile.findUniqueOrThrow({
-        where: { id: created.patientProfileId },
-        select: { userId: true, user: { select: { locale: true } } },
-      });
-      await tx.notification.create({
-        data: {
-          userId: patient.userId,
-          organizationId: created.sourceOrganizationId,
-          type: 'REFERRAL_CONSENT',
-          title: patient.user.locale === 'en' ? 'Referral approval required' : 'موافقة إحالة طبية مطلوبة',
-          body: patient.user.locale === 'en' ? 'Review this referral before any information is shared with another care provider.' : 'يرجى مراجعة طلب إحالة طبي قبل مشاركة أي معلومات مع جهة أخرى.',
-          data: { href: '/patient/referrals', referralId: created.id },
-        },
-      });
-      return created;
-    });
+    const { data: referral, replayed } = await withIdempotency(
+      request,
+      {
+        userId: user.id,
+        organizationId: encounter.organizationId,
+        endpoint: 'POST:/api/v1/referrals',
+        payload: input,
+      },
+      async () => {
+        const createdRef = await prisma.$transaction(async (tx) => {
+          const created = await tx.medicalReferral.create({
+            data: {
+              patientProfileId: encounter.organizationPatient.patientProfileId,
+              sourceOrganizationId: encounter.organizationId,
+              sourceDoctorProfileId: user.doctorProfileId!,
+              sourceEncounterId: encounter.id,
+              encounterSnapshot: {
+                signedAt: encounter.signedAt?.toISOString() ?? null,
+                chiefComplaint: encounter.chiefComplaint,
+                assessment: encounter.assessment,
+                plan: encounter.plan,
+                diagnoses: encounter.diagnoses.map(({ description }) => description),
+              },
+              destinationOrganizationId: destination.id,
+              destinationDoctorProfileId: input.destinationDoctorProfileId,
+              specialty: input.specialty,
+              reason: input.reason,
+              clinicalQuestion: input.clinicalQuestion || null,
+              priority: input.priority,
+              status: 'AWAITING_PATIENT',
+              events: { create: { actorId: user.id, action: 'created', metadata: { priority: input.priority } } },
+            },
+            select: { id: true, patientProfileId: true, sourceOrganizationId: true, status: true },
+          });
+          const patient = await tx.patientProfile.findUniqueOrThrow({
+            where: { id: created.patientProfileId },
+            select: { userId: true, user: { select: { locale: true } } },
+          });
+          await tx.notification.create({
+            data: {
+              userId: patient.userId,
+              organizationId: created.sourceOrganizationId,
+              type: 'REFERRAL_CONSENT',
+              title: patient.user.locale === 'en' ? 'Referral approval required' : 'موافقة إحالة طبية مطلوبة',
+              body: patient.user.locale === 'en' ? 'Review this referral before any information is shared with another care provider.' : 'يرجى مراجعة طلب إحالة طبي قبل مشاركة أي معلومات مع جهة أخرى.',
+              data: { href: '/patient/referrals', referralId: created.id },
+            },
+          });
+          return created;
+        });
 
-    await writeAudit({
-      organizationId: referral.sourceOrganizationId,
-      actorUserId: user.id,
-      action: 'medical_referral.created',
-      entity: 'MedicalReferral',
-      entityId: referral.id,
-      metadata: { destinationOrganizationId: destination.id, status: referral.status },
-      ip: clientIp(request),
-      userAgent: request.headers.get('user-agent'),
-    });
+        await writeAudit({
+          organizationId: createdRef.sourceOrganizationId,
+          actorUserId: user.id,
+          action: 'medical_referral.created',
+          entity: 'MedicalReferral',
+          entityId: createdRef.id,
+          metadata: { destinationOrganizationId: destination.id, status: createdRef.status },
+          ip: clientIp(request),
+          userAgent: request.headers.get('user-agent'),
+        });
 
-    return ok(referral, { status: 201 });
+        return createdRef;
+      },
+    );
+
+    return ok(referral, {
+      status: replayed ? 200 : 201,
+      ...(replayed ? { headers: { 'x-idempotent-replay': 'true' } } : {}),
+    });
   } catch (error) {
     return handleError(error);
   }

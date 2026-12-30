@@ -1,6 +1,6 @@
 import { prisma } from '@nabd/db';
 import { writeAudit } from '@nabd/core';
-import { clientIp, fail, handleError, ok, rateLimit } from '@/lib/http';
+import { clientIp, enforceRateLimit, fail, handleError, ok } from '@/lib/http';
 import { assertLabOrderUploadAccess, hasOrganizationPermission, requireActiveUser } from '@/lib/storage/authorization';
 import { readSingleFileForm, validateFormFile } from '@/lib/storage/multipart';
 import { discardManagedFile, markManagedFileReady, stageManagedFile } from '@/lib/storage/service';
@@ -53,7 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (order.status === 'CANCELLED') return fail(409, 'LAB_ORDER_CANCELLED', 'لا يمكن إضافة تقرير لطلب ملغي');
     await assertLabOrderUploadAccess(user, order);
 
-    rateLimit(`storage-upload:${user.id}`, 30, 60 * 60_000);
+    await enforceRateLimit({ key: `storage-upload:${user.id}`, limit: 30, windowMs: 60 * 60_000 });
     const maxUploadBytes = storageUploadLimit('lab-reports');
     const upload = await readSingleFileForm(request, maxUploadBytes);
     const detected = validateFormFile(upload, 'lab-reports', maxUploadBytes);

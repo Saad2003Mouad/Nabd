@@ -1,4 +1,5 @@
 import { prisma } from '@nabd/db';
+import { searchApprovedReferenceSections } from '@nabd/core';
 import type { AuthenticatedUser } from '@nabd/auth';
 import type { AiLocale, AiSurface } from './config';
 import type { GroqToolDefinition, GroqToolResult } from './groq';
@@ -653,8 +654,36 @@ export async function buildDoctorContext(user: AuthenticatedUser, locale: AiLoca
           },
         },
       },
+      {
+        type: 'function',
+        function: {
+          name: 'search_approved_references',
+          description: 'Search operationally licensed medical guidelines and reference sections with exact page and source citations.',
+          parameters: {
+            type: 'object',
+            properties: {
+              query: { type: 'string', description: 'Clinical topic, drug, or guideline keywords' },
+            },
+            required: ['query'],
+            additionalProperties: false,
+          },
+        },
+      },
     ],
     executeTool: async (name, args) => {
+      if (name === 'search_approved_references') {
+        const query = typeof args.query === 'string' ? args.query.trim() : '';
+        if (query.length < 2) {
+          return { name, ok: false, summary: locale === 'ar' ? 'أدخل عبارة بحث طبية صالحة' : 'Provide valid search keywords' };
+        }
+        const result = await searchApprovedReferenceSections(prisma, query, { limit: 5 });
+        return {
+          name,
+          ok: true,
+          summary: `${result.hits.length} citations (${result.operationalDocumentCount} operational / ${result.blockedDocumentCount} license-blocked)`,
+          data: result,
+        };
+      }
       if (name !== 'lookup_doctor_patient') return { name, ok: false, summary: 'Unknown tool' };
       const query = typeof args.query === 'string' ? args.query.trim() : '';
       if (query.length < 2 || !orgIds.length) {

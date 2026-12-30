@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -308,9 +308,9 @@ export default async function HomePage() {
                   : 'Book with the right doctor, follow your health record, and stay in touch with your care team — clear, private, and in Arabic or English.'}
               </p>
 
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10.5px] font-semibold text-slate-500">
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10.5px] font-semibold text-slate-600">
                 <span className="inline-flex items-center gap-1.5">
-                  <CalendarCheck2 className="h-3.5 w-3.5 text-blue-600" />
+                  <CalendarCheck2 className="h-3.5 w-3.5 text-blue-700" />
                   {ar ? 'حجز في دقائق' : 'Book in minutes'}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -340,7 +340,7 @@ export default async function HomePage() {
                 </Link>
               </div>
 
-              <p className="mt-4 inline-flex items-start gap-2 text-[11px] font-semibold leading-5 text-slate-500">
+              <p className="mt-4 inline-flex items-start gap-2 text-[11px] font-semibold leading-5 text-slate-600">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
                 <span>
                   {ar ? 'إنشاء الحساب مجاني للمرضى · بياناتك تبقى تحت تحكمك' : 'Free for patients · Your data stays under your control'}
@@ -361,7 +361,7 @@ export default async function HomePage() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[11.5px] font-bold text-navy-900">{ar ? item.ar : item.en}</p>
-                  <p className="mt-0.5 text-[9.5px] leading-4 text-slate-400">{ar ? item.arSub : item.enSub}</p>
+                  <p className="mt-0.5 text-[9.5px] leading-4 text-slate-600">{ar ? item.arSub : item.enSub}</p>
                 </div>
               </div>
             ))}
@@ -376,7 +376,7 @@ export default async function HomePage() {
             {[...marqueeItems, ...marqueeItems].map((item, index) => (
               <span
                 key={`${item.en}-${index}`}
-                className="inline-flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.18em] text-navy-800/55 rtl:tracking-normal"
+                className="inline-flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.18em] text-navy-900/80 rtl:tracking-normal"
               >
                 <HeartPulse className="h-3.5 w-3.5 text-red-500" />
                 {ar ? item.ar : item.en}
@@ -428,7 +428,7 @@ export default async function HomePage() {
               <h2 className="display-xl title-gradient mt-3 text-3xl sm:text-4xl lg:text-5xl">
                 {ar ? 'الرعاية المناسبة، في التخصص المناسب.' : 'The right care, in the right specialty.'}
               </h2>
-              <p className="mt-3 max-w-xl text-sm leading-7 text-slate-500">
+              <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600">
                 {ar
                   ? 'من الرعاية الأولية إلى التخصصات الدقيقة — اختر ما تحتاجه وابدأ من هناك.'
                   : 'From primary care to subspecialties — choose what you need and start there.'}
@@ -470,7 +470,7 @@ export default async function HomePage() {
                     className={`relative flex h-11 w-11 items-center justify-center rounded-2xl ring-1 transition duration-500 ${
                       red
                         ? 'bg-gradient-to-br from-red-50 to-white text-red-600 ring-red-100 group-hover:from-red-500/25 group-hover:to-red-500/5 group-hover:text-red-100 group-hover:ring-red-400/40'
-                        : 'bg-gradient-to-br from-blue-50 to-sand-100 text-blue-600 ring-blue-100 group-hover:from-white/15 group-hover:to-white/5 group-hover:text-white group-hover:ring-white/15'
+                        : 'bg-gradient-to-br from-blue-50 to-sand-100 text-blue-700 ring-blue-100 group-hover:from-white/15 group-hover:to-white/5 group-hover:text-white group-hover:ring-white/15'
                     }`}
                   >
                     <Icon className="h-[19px] w-[19px]" />
@@ -482,7 +482,7 @@ export default async function HomePage() {
                       </span>
                       <span
                         className={`mt-0.5 block text-[10px] transition group-hover:text-blue-200/80 ${
-                          red ? 'text-red-500/80' : 'text-slate-400'
+                          red ? 'text-red-500/80' : 'text-slate-600'
                         }`}
                       >
                         {specialty.count === 0
@@ -494,7 +494,7 @@ export default async function HomePage() {
                             : `${specialty.count} bookable ${specialty.count === 1 ? 'doctor' : 'doctors'}`}
                       </span>
                     </span>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white/60 text-slate-400 transition duration-300 group-hover:border-red-400/50 group-hover:bg-red-500 group-hover:text-white">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white/60 text-slate-600 transition duration-300 group-hover:border-red-400/50 group-hover:bg-red-500 group-hover:text-white">
                       <Arrow className="h-3.5 w-3.5" />
                     </span>
                   </span>
@@ -527,7 +527,7 @@ export default async function HomePage() {
                       <item.icon className="h-5 w-5" />
                     </span>
                     <h3 className="relative mt-6 text-lg font-bold text-navy-950">{ar ? item.ar : item.en}</h3>
-                    <p className="relative mt-2 text-[12.5px] leading-7 text-slate-500">{ar ? item.arBody : item.enBody}</p>
+                    <p className="relative mt-2 text-[12.5px] leading-7 text-slate-600">{ar ? item.arBody : item.enBody}</p>
                     <span className="relative mt-6 inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-700">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {ar ? 'جزء من المنصة' : 'Built into the platform'}
@@ -578,7 +578,7 @@ export default async function HomePage() {
                   ]
             }
           />
-          <p className="mx-auto mt-7 max-w-xl text-sm leading-8 text-slate-500">
+          <p className="mx-auto mt-7 max-w-xl text-sm leading-8 text-slate-600">
             {ar
               ? 'لذلك بنينا نبض حول ثلاثة أشياء لا نساوم عليها: طبيب تستطيع الوثوق به، سجل تفهمه، وقرار يبقى بيدك.'
               : 'So we built NABD around three things we never compromise on: a doctor you can trust, a record you understand, and a decision that stays yours.'}
@@ -596,13 +596,13 @@ export default async function HomePage() {
                 <h2 className="display-xl title-gradient mt-3 text-3xl sm:text-4xl lg:text-5xl">
                   {ar ? 'وجوه تعرف معنى الرعاية.' : 'Faces that understand care.'}
                 </h2>
-                <p className="mt-3 max-w-xl text-sm leading-7 text-slate-500">
+                <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600">
                   {ar
                     ? 'ملفات واضحة، تخصصات دقيقة، وخبرات معروضة قبل الحجز — بدون وعود لا يمكن إثباتها.'
                     : 'Clear profiles, precise specialties, and experience shown before you book — without claims we cannot prove.'}
                 </p>
               </div>
-              <Link href="/doctors" className="link-sweep inline-flex items-center gap-1.5 pb-1 text-xs font-bold text-navy-800 hover:text-blue-600">
+              <Link href="/doctors" className="link-sweep inline-flex items-center gap-1.5 pb-1 text-xs font-bold text-navy-800 hover:text-blue-700">
                 {ar ? 'استعرض كل الأطباء' : 'Browse all doctors'}
                 <Arrow className="h-3.5 w-3.5" />
               </Link>
@@ -625,14 +625,14 @@ export default async function HomePage() {
               <p className="mt-3 text-sm font-bold text-navy-900">
                 {ar ? 'لا يوجد أطباء متاحون للحجز بعد' : 'No bookable doctors yet'}
               </p>
-              <p className="mx-auto mt-1 max-w-lg text-[11px] leading-6 text-slate-500">
+              <p className="mx-auto mt-1 max-w-lg text-[11px] leading-6 text-slate-600">
                 {ar
                   ? 'يظهر الطبيب هنا بعد توثيق ترخيصه وارتباطه بفرع نشط لمؤسسة معتمدة ومنشورة مع خدمات مصرح بها وجدول معتمد.'
                   : 'A doctor appears here once their licence is verified and they are actively affiliated with a branch of an approved, published organization with authorized services and an approved schedule.'}
               </p>
             </div>
           )}
-          <p className="mt-5 text-center text-[10px] text-slate-400">
+          <p className="mt-5 text-center text-[10px] text-slate-600">
             {ar
               ? 'تُعرض فقط ملفات أطباء حقيقية موثقة الترخيص، مرتبطة بفروع نشطة لمؤسسات معتمدة ومنشورة، ولديها خدمات مصرح بها وجدول معتمد.'
               : 'Only real, licence-verified doctor profiles actively affiliated with branches of approved, published organizations with authorized services and an approved schedule are shown.'}
@@ -662,7 +662,7 @@ export default async function HomePage() {
                 { icon: Lock, ar: 'تشفير أثناء النقل والتخزين', en: 'Encryption in transit & at rest' },
               ].map((item) => (
                 <li key={item.en} className="flex items-start gap-2.5 rounded-xl border border-line bg-white/70 p-3 text-xs font-semibold text-slate-600">
-                  <item.icon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                  <item.icon className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
                   {ar ? item.ar : item.en}
                 </li>
               ))}
@@ -694,7 +694,7 @@ export default async function HomePage() {
                   {ar ? 'مؤسسات تُعنى بالتفاصيل.' : 'Organizations that care about details.'}
                 </h2>
               </div>
-              <Link href="/organizations" className="link-sweep inline-flex items-center gap-1.5 pb-1 text-xs font-bold text-navy-800 hover:text-blue-600">
+              <Link href="/organizations" className="link-sweep inline-flex items-center gap-1.5 pb-1 text-xs font-bold text-navy-800 hover:text-blue-700">
                 {ar ? 'كل المؤسسات' : 'All organizations'}
                 <Arrow className="h-3.5 w-3.5" />
               </Link>
@@ -739,7 +739,7 @@ export default async function HomePage() {
                         href={`/organizations/${organization.slug}`}
                         className="group flex items-center gap-3.5 rounded-[20px] border border-white/80 bg-white/65 p-3.5 backdrop-blur transition-all duration-200 hover:border-blue-200 hover:bg-white hover:shadow-card"
                       >
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 ring-1 ring-line transition group-hover:bg-navy-950 group-hover:text-white">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700 ring-1 ring-line transition group-hover:bg-navy-950 group-hover:text-white">
                           <Icon className="h-5 w-5" />
                         </span>
                         <div className="min-w-0 flex-1">
@@ -747,12 +747,12 @@ export default async function HomePage() {
                             <p className="truncate text-[13px] font-bold text-navy-900">{organization.name}</p>
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                           </div>
-                          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500">
+                          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-600">
                             <span>
                               {organizationTypeLabel(organization.type, locale)}
                               {organization.city ? ` · ${organization.city}` : ''}
                             </span>
-                            <span className="inline-flex items-center gap-1 font-semibold text-blue-600">
+                            <span className="inline-flex items-center gap-1 font-semibold text-blue-700">
                               <Stethoscope className="h-2.5 w-2.5" />
                               {organization.doctorCount} {ar ? 'أطباء' : organization.doctorCount === 1 ? 'doctor' : 'doctors'}
                             </span>
@@ -770,7 +770,7 @@ export default async function HomePage() {
                 <p className="mt-3 text-sm font-bold text-navy-900">
                   {ar ? 'لا توجد مؤسسات منشورة بعد' : 'No published organizations yet'}
                 </p>
-                <p className="mt-1 max-w-xs text-[11px] leading-6 text-slate-500">
+                <p className="mt-1 max-w-xs text-[11px] leading-6 text-slate-600">
                   {ar
                     ? 'تظهر المؤسسة بعد اعتمادها من نبض ونشر صفحتها من لوحة المؤسسة.'
                     : 'An organization appears after NABD approval and publishing from its console.'}
@@ -799,7 +799,7 @@ export default async function HomePage() {
                 <h2 className="display-xl title-gradient mt-3 text-3xl sm:text-4xl lg:text-5xl">
                   {ar ? 'معلومة صحية أوضح، بين يديك.' : 'Clearer health information, within reach.'}
                 </h2>
-                <p className="mt-3 max-w-xl text-sm leading-7 text-slate-500">
+                <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600">
                   {ar
                     ? 'مقالات تثقيفية قصيرة مبنية على مصادر موثوقة — بلا وعود علاجية ولا تشخيص آلي.'
                     : 'Short educational articles grounded in reliable sources — no treatment promises and no automated diagnosis.'}
@@ -807,7 +807,7 @@ export default async function HomePage() {
               </div>
               <Link
                 href="/articles"
-                className="link-sweep inline-flex items-center gap-1.5 pb-1 text-xs font-bold text-navy-800 hover:text-blue-600"
+                className="link-sweep inline-flex items-center gap-1.5 pb-1 text-xs font-bold text-navy-800 hover:text-blue-700"
               >
                 {ar ? 'كل المقالات الصحية' : 'All health articles'}
                 <Arrow className="h-3.5 w-3.5" />
@@ -823,7 +823,7 @@ export default async function HomePage() {
             ))}
           </div>
 
-          <p className="mt-5 text-center text-[10px] leading-5 text-slate-400">
+          <p className="mt-5 text-center text-[10px] leading-5 text-slate-600">
             {ar
               ? 'المحتوى تثقيفي عام ولا يشخّص حالة فردية ولا يستبدل استشارة الطبيب.'
               : 'This content is general education; it does not diagnose an individual condition or replace medical advice.'}
@@ -841,7 +841,7 @@ export default async function HomePage() {
               <h2 className="display-xl title-gradient mt-3 text-3xl sm:text-4xl lg:text-5xl">
                 {ar ? 'إجابات واضحة، بلا مبالغة.' : 'Clear answers, without the hype.'}
               </h2>
-              <p className="mt-4 max-w-md text-sm leading-8 text-slate-500">
+              <p className="mt-4 max-w-md text-sm leading-8 text-slate-600">
                 {ar
                   ? 'أهم ما تحتاج معرفته قبل أن تبدأ. وإذا لم تجد إجابتك، يمكنك التواصل مع فريق نبض.'
                   : 'What you need to know before you start. If your question is not here, the NABD team can help.'}
@@ -861,11 +861,11 @@ export default async function HomePage() {
                       <span className="tabular mt-0.5 text-[10px] font-bold text-blue-400">{String(index + 1).padStart(2, '0')}</span>
                       <span className="text-[13px] font-bold leading-6 text-navy-900">{item.q}</span>
                     </span>
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-slate-400 transition group-open:rotate-45 group-open:border-blue-300 group-open:bg-blue-50 group-open:text-blue-600">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-slate-600 transition group-open:rotate-45 group-open:border-blue-300 group-open:bg-blue-50 group-open:text-blue-700">
                       <span className="text-base leading-none">+</span>
                     </span>
                   </summary>
-                  <p className="mt-3 ps-8 text-[12px] leading-7 text-slate-500">{item.a}</p>
+                  <p className="mt-3 ps-8 text-[12px] leading-7 text-slate-600">{item.a}</p>
                 </details>
               ))}
             </div>
@@ -880,11 +880,11 @@ export default async function HomePage() {
             <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[28px] border border-line/80 bg-white/80 p-7 shadow-card backdrop-blur sm:p-9">
               <div className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-blue-200/45 blur-[70px] animate-aurora" aria-hidden />
               <div className="relative">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
                   <Building2 className="h-5 w-5" />
                 </span>
                 <h2 className="title-gradient mt-5 text-2xl font-semibold">{ar ? 'لمؤسسات الرعاية الصحية' : 'For healthcare organizations'}</h2>
-                <p className="mt-2 max-w-md text-[13px] leading-7 text-slate-500">
+                <p className="mt-2 max-w-md text-[13px] leading-7 text-slate-600">
                   {ar
                     ? 'أدر الفروع والأطباء والمواعيد والفواتير من لوحة واحدة — بعزل بيانات صارم وأدوار دقيقة.'
                     : 'Run branches, doctors, appointments, and invoices from one console — with strict isolation and precise roles.'}
@@ -901,11 +901,11 @@ export default async function HomePage() {
             <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[28px] border border-line/80 bg-white/80 p-7 shadow-card backdrop-blur sm:p-9">
               <div className="pointer-events-none absolute -end-12 -top-12 h-48 w-48 rounded-full bg-red-100/50 blur-[60px] animate-float-slow" aria-hidden />
               <div className="relative">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
                   <Stethoscope className="h-5 w-5" />
                 </span>
                 <h2 className="title-gradient mt-5 text-2xl font-semibold">{ar ? 'للأطباء' : 'For doctors'}</h2>
-                <p className="mt-2 max-w-md text-[13px] leading-7 text-slate-500">
+                <p className="mt-2 max-w-md text-[13px] leading-7 text-slate-600">
                   {ar
                     ? 'ملف مهني واحد يظهر في كل المؤسسات التي تعمل بها، وجدول أذكى، وطابور مرضى أوضح.'
                     : 'One professional profile across every organization you work with, a smarter schedule, and a clearer patient queue.'}
@@ -962,7 +962,7 @@ export default async function HomePage() {
               {ar ? 'إنشاء حساب' : 'Create an account'}
             </Link>
           </div>
-          <p className="mt-4 inline-flex items-center gap-1.5 text-[10px] text-slate-400">
+          <p className="mt-4 inline-flex items-center gap-1.5 text-[10px] text-slate-600">
             <MapPin className="h-3 w-3" />
             {ar ? 'صنعاء · اليمن' : 'Sana’a · Yemen'}
           </p>

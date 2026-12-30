@@ -29,7 +29,7 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
   try {
     const health = await fetch(`${API_URL}/api/v1/health`, {
       cache: 'no-store',
-      signal: AbortSignal.timeout(1500),
+      signal: AbortSignal.timeout(5000),
     });
     if (!health.ok) return fallback;
     const healthBody = (await health.json().catch(() => null)) as

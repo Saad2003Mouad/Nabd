@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -64,6 +64,9 @@ export function PrimaryButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || loading }}
+      hitSlop={4}
       disabled={disabled || loading}
       onPress={onPress}
       style={({ pressed }) => [
@@ -82,12 +85,30 @@ export function PrimaryButton({
   );
 }
 
-export function ErrorBanner({ message }: { message: string }) {
+export function ErrorBanner({
+  message,
+  onRetry,
+  ar = true,
+}: {
+  message: string;
+  onRetry?: () => void;
+  ar?: boolean;
+}) {
   if (!message) return null;
   return (
-    <View style={styles.error}>
-      <Ionicons name="alert-circle-outline" size={15} color={colors.error} />
-      <Text style={styles.errorText}>{message}</Text>
+    <View style={[styles.error, ar && styles.rtlRow]}>
+      <Ionicons name="alert-circle-outline" size={16} color={colors.error} />
+      <Text style={[styles.errorText, !ar && styles.ltrText]}>{message}</Text>
+      {onRetry ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={ar ? 'إعادة المحاولة' : 'Retry'}
+          onPress={onRetry}
+          style={({ pressed }) => [styles.retryBtn, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Text style={styles.retryText}>{ar ? 'إعادة' : 'Retry'}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -145,7 +166,7 @@ const styles = StyleSheet.create({
     ...shadow.card,
   },
   button: {
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: radius.md,
     paddingHorizontal: space[3],
     flexDirection: 'row',
@@ -153,18 +174,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space[1],
   },
-  buttonCompact: { minHeight: 34, paddingHorizontal: space[2] },
+  buttonCompact: { minHeight: 44, paddingHorizontal: space[2] },
   buttonLabel: { fontSize: 14, fontWeight: '700' },
   buttonLabelCompact: { fontSize: 12 },
   error: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 6,
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: colors.redMist,
     borderRadius: radius.md,
-    padding: space[2],
+    padding: space[3],
   },
   errorText: { flex: 1, color: colors.error, fontSize: 12, lineHeight: 19, textAlign: 'right' },
+  ltrText: { textAlign: 'left', writingDirection: 'ltr' },
+  retryBtn: {
+    minHeight: 36,
+    minWidth: 56,
+    borderRadius: radius.sm,
+    backgroundColor: colors.white,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retryText: { fontSize: 12, fontWeight: '700', color: colors.error },
   empty: {
     alignItems: 'center',
     justifyContent: 'center',

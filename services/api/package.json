@@ -13,9 +13,13 @@
     "@nabd/contracts": "*",
     "@nabd/core": "*",
     "@nabd/db": "*",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "arabic-persian-reshaper": "^1.1.2",
     "bcryptjs": "^3.0.2",
+    "bidi-js": "^1.1.0",
     "jose": "^6.1.0",
     "next": "16.4.6",
+    "pdf-lib": "^1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "^4.1.12"

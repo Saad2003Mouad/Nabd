@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getTenantContext } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
+import { withIdempotency } from '@/lib/idempotency';
 
 const schema = z.object({
   amount: z.number().positive().max(10_000_000),
@@ -31,47 +32,63 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return fail(422, 'AMOUNT_EXCEEDS_BALANCE', 'المبلغ أكبر من المتبقي على الفاتورة');
     }
 
-    const payment = await prisma.$transaction(async (tx) => {
-      const created = await tx.payment.create({
-        data: {
+    const { data: payment, replayed } = await withIdempotency(
+      request,
+      {
+        userId: tenant.user.id,
+        organizationId: tenant.organizationId,
+        endpoint: `POST:/api/v1/org/invoices/${id}/payments`,
+        payload: input,
+      },
+      async () => {
+        const created = await prisma.$transaction(async (tx) => {
+          const rec = await tx.payment.create({
+            data: {
+              organizationId: tenant.organizationId,
+              invoiceId: invoice.id,
+              amount: input.amount,
+              currency: invoice.currency,
+              method: input.method,
+              status: 'SUCCEEDED',
+              provider: 'manual',
+              providerRef: input.reference,
+              paidAt: new Date(),
+              createdById: tenant.user.id,
+            },
+          });
+
+          const newPaid = paid + input.amount;
+          const status = newPaid >= Number(invoice.total) - 0.01 ? 'PAID' : 'PARTIALLY_PAID';
+          await tx.invoice.update({
+            where: { id: invoice.id },
+            data: {
+              status,
+              ...(status === 'PAID' ? { paidAt: new Date() } : {}),
+            },
+          });
+
+          return rec;
+        });
+
+        await writeAudit({
           organizationId: tenant.organizationId,
-          invoiceId: invoice.id,
-          amount: input.amount,
-          currency: invoice.currency,
-          method: input.method,
-          status: 'SUCCEEDED',
-          provider: 'manual',
-          providerRef: input.reference,
-          paidAt: new Date(),
-          createdById: tenant.user.id,
-        },
-      });
+          actorUserId: tenant.user.id,
+          action: 'payment.recorded',
+          entity: 'Payment',
+          entityId: created.id,
+          metadata: { invoice: invoice.number, amount: input.amount, method: input.method, provider: 'manual' },
+          ip: clientIp(request),
+          userAgent: request.headers.get('user-agent'),
+        });
 
-      const newPaid = paid + input.amount;
-      const status = newPaid >= Number(invoice.total) - 0.01 ? 'PAID' : 'PARTIALLY_PAID';
-      await tx.invoice.update({
-        where: { id: invoice.id },
-        data: {
-          status,
-          ...(status === 'PAID' ? { paidAt: new Date() } : {}),
-        },
-      });
+        return created;
+      },
+    );
 
-      return created;
+    return ok(payment, {
+      status: replayed ? 200 : 201,
+      ...(replayed ? { headers: { 'x-idempotent-replay': 'true' } } : {}),
     });
-
-    await writeAudit({
-      organizationId: tenant.organizationId,
-      actorUserId: tenant.user.id,
-      action: 'payment.recorded',
-      entity: 'Payment',
-      entityId: payment.id,
-      metadata: { invoice: invoice.number, amount: input.amount, method: input.method, provider: 'manual' },
-      ip: clientIp(request),
-      userAgent: request.headers.get('user-agent'),
-    });
-
-    return ok(payment, { status: 201 });
   } catch (error) {
     return handleError(error);
   }

@@ -17,7 +17,7 @@ export function Reveal({
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    if (!('IntersectionObserver' in window)) {
+    if (!('IntersectionObserver' in window) || node.getBoundingClientRect().top < window.innerHeight * 0.96) {
       node.classList.add('is-visible');
       return;
     }

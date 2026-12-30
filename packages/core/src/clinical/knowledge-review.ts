@@ -6,6 +6,9 @@ import { createHash } from 'node:crypto';
  * This module is the only write path for review decisions on clinical
  * knowledge entities. Approval is deliberately strict:
  *  - the reviewer must exist and be active;
+ *  - APPROVED decisions additionally require an active, verified, unexpired
+ *    physician/pharmacist credential verified by a different user; a platform
+ *    admin or compliance role alone can never approve clinical knowledge;
  *  - a written reason is mandatory for approval/rejection;
  *  - evidence-bearing entities need at least one APPROVED, SUPPORTS evidence
  *    record tied to a source version and an operationally allowed licence;
@@ -20,6 +23,10 @@ export type KnowledgeEntityType =
   | 'DrugBrand'
   | 'DrugInteraction'
   | 'DrugSafetyRule'
+  | 'AllergyCrossReactivity'
+  | 'DoseGuideline'
+  | 'LaboratoryTest'
+  | 'LaboratoryReferenceRange'
   | 'ClinicalCalculatorVersion'
   | 'GuidelineRecommendation'
   | 'ClinicalEvidenceRecord';
@@ -32,6 +39,7 @@ export type ReviewHistoryLike = {
   entityId: string;
   decision: string;
   reviewerId: string;
+  reviewerCredentialId?: string | null;
   reviewedAt: Date | string;
   comment?: string | null;
   reason?: string | null;
@@ -67,6 +75,10 @@ const ENTITY_MODELS: Record<KnowledgeEntityType, string> = {
   DrugBrand: 'drugBrand',
   DrugInteraction: 'drugInteraction',
   DrugSafetyRule: 'drugSafetyRule',
+  AllergyCrossReactivity: 'allergyCrossReactivity',
+  DoseGuideline: 'doseGuideline',
+  LaboratoryTest: 'laboratoryTest',
+  LaboratoryReferenceRange: 'laboratoryReferenceRange',
   ClinicalCalculatorVersion: 'clinicalCalculatorVersion',
   GuidelineRecommendation: 'guidelineRecommendation',
   ClinicalEvidenceRecord: 'clinicalEvidenceRecord',
@@ -75,6 +87,9 @@ const ENTITY_MODELS: Record<KnowledgeEntityType, string> = {
 const ENTITY_EVIDENCE_MODELS: Partial<Record<KnowledgeEntityType, { model: string; foreignKey: string }>> = {
   DrugInteraction: { model: 'drugInteractionEvidence', foreignKey: 'interactionId' },
   DrugSafetyRule: { model: 'drugSafetyRuleEvidence', foreignKey: 'ruleId' },
+  AllergyCrossReactivity: { model: 'allergyCrossReactivityEvidence', foreignKey: 'crossReactivityId' },
+  DoseGuideline: { model: 'doseGuidelineEvidence', foreignKey: 'guidelineId' },
+  LaboratoryReferenceRange: { model: 'laboratoryReferenceEvidence', foreignKey: 'referenceRangeId' },
   ClinicalCalculatorVersion: { model: 'calculatorVersionEvidence', foreignKey: 'versionId' },
   GuidelineRecommendation: { model: 'guidelineRecommendationEvidence', foreignKey: 'recommendationId' },
 };
@@ -105,6 +120,7 @@ export type ReviewHashInput = {
   entityId: string;
   decision: string;
   reviewerId: string;
+  reviewerCredentialId?: string | null;
   reviewedAt: Date | string;
   comment?: string | null;
   reason?: string | null;
@@ -112,6 +128,55 @@ export type ReviewHashInput = {
   nextState?: unknown;
   previousHash?: string | null;
 };
+
+export const CLINICAL_APPROVAL_CREDENTIAL_TYPES = ['PHYSICIAN', 'PHARMACIST'] as const;
+
+export type ClinicalReviewerCredentialLike = {
+  id?: string | null;
+  userId?: string | null;
+  credentialType?: string | null;
+  status?: string | null;
+  licenseNumber?: string | null;
+  issuingAuthority?: string | null;
+  verifiedAt?: Date | string | null;
+  verifiedById?: string | null;
+  expiresAt?: Date | string | null;
+  revokedAt?: Date | string | null;
+};
+
+/**
+ * Evaluate whether a credential authorizes a clinical knowledge approval.
+ * Fails closed on any missing, mismatched, unverified, revoked, self-verified
+ * or expired field.
+ */
+export function evaluateClinicalReviewerCredential(
+  credential: ClinicalReviewerCredentialLike | null | undefined,
+  options?: { userId?: string; now?: Date },
+): { eligible: boolean; reason: string | null } {
+  if (!credential || !credential.id) return { eligible: false, reason: 'CREDENTIAL_REQUIRED' };
+  const now = options?.now ?? new Date();
+  if (options?.userId && credential.userId !== options.userId) return { eligible: false, reason: 'CREDENTIAL_REVIEWER_MISMATCH' };
+  if (credential.status !== 'VERIFIED') return { eligible: false, reason: 'CREDENTIAL_NOT_VERIFIED' };
+  if (!(CLINICAL_APPROVAL_CREDENTIAL_TYPES as readonly string[]).includes(String(credential.credentialType ?? ''))) {
+    return { eligible: false, reason: 'CREDENTIAL_TYPE_NOT_CLINICAL' };
+  }
+  if (credential.revokedAt) return { eligible: false, reason: 'CREDENTIAL_REVOKED' };
+  if (!credential.licenseNumber?.trim() || !credential.issuingAuthority?.trim()) {
+    return { eligible: false, reason: 'CREDENTIAL_IDENTIFIERS_REQUIRED' };
+  }
+  const verifiedAt = credential.verifiedAt ? new Date(credential.verifiedAt) : null;
+  if (!verifiedAt || Number.isNaN(verifiedAt.getTime()) || verifiedAt.getTime() > now.getTime()) {
+    return { eligible: false, reason: 'CREDENTIAL_NOT_VERIFIED' };
+  }
+  if (!credential.verifiedById) return { eligible: false, reason: 'CREDENTIAL_VERIFIER_REQUIRED' };
+  if (credential.userId && credential.verifiedById === credential.userId) {
+    return { eligible: false, reason: 'CREDENTIAL_SELF_VERIFIED' };
+  }
+  const expiresAt = credential.expiresAt ? new Date(credential.expiresAt) : null;
+  if (!expiresAt || Number.isNaN(expiresAt.getTime())) return { eligible: false, reason: 'CREDENTIAL_EXPIRY_REQUIRED' };
+  if (expiresAt.getTime() <= now.getTime()) return { eligible: false, reason: 'CREDENTIAL_EXPIRED' };
+  return { eligible: true, reason: null };
+}
 
 export function computeReviewEntryHash(input: ReviewHashInput): string {
   const reviewedAt = input.reviewedAt instanceof Date
@@ -129,6 +194,9 @@ export function computeReviewEntryHash(input: ReviewHashInput): string {
     previousState: input.previousState ?? null,
     nextState: input.nextState ?? null,
     previousHash: input.previousHash ?? null,
+    // Backward compatibility: entries recorded before reviewer credentials were
+    // introduced keep the exact same hash payload when the id is absent.
+    ...(input.reviewerCredentialId ? { reviewerCredentialId: input.reviewerCredentialId } : {}),
   };
   return createHash('sha256').update(canonicalJson(payload)).digest('hex');
 }
@@ -160,6 +228,7 @@ export function verifyReviewChain(entries: ReviewHistoryLike[]): ReviewChainVeri
       entityId: entry.entityId,
       decision: entry.decision,
       reviewerId: entry.reviewerId,
+      reviewerCredentialId: entry.reviewerCredentialId ?? null,
       reviewedAt: entry.reviewedAt,
       comment: entry.comment,
       reason: entry.reason,
@@ -238,6 +307,7 @@ export async function appendReviewHistory(tx: any, input: {
   entityId: string;
   decision: ReviewDecision;
   reviewerId: string;
+  reviewerCredentialId?: string | null;
   comment?: string | null;
   reason?: string | null;
   previousState?: unknown;
@@ -251,11 +321,13 @@ export async function appendReviewHistory(tx: any, input: {
   });
   const previousHash = existing?.entryHash ?? null;
   const reviewedAt = input.reviewedAt ?? new Date();
+  const reviewerCredentialId = input.reviewerCredentialId ?? null;
   const entryHash = computeReviewEntryHash({
     entityType: input.entityType,
     entityId: input.entityId,
     decision: input.decision,
     reviewerId: input.reviewerId,
+    reviewerCredentialId,
     reviewedAt,
     comment: input.comment ?? null,
     reason: input.reason ?? null,
@@ -269,6 +341,7 @@ export async function appendReviewHistory(tx: any, input: {
       entityId: input.entityId,
       decision: input.decision,
       reviewerId: input.reviewerId,
+      reviewerCredentialId,
       reviewedAt,
       comment: input.comment ?? null,
       reason: input.reason ?? null,
@@ -393,7 +466,12 @@ export async function reviewKnowledgeEntity(db: any, input: ReviewKnowledgeInput
   if (!input.reviewerId) throw new KnowledgeReviewError('REVIEWER_REQUIRED', 'reviewerId is required');
 
   const model = getModel(db, entityType);
-  const entity = await model.findUnique({ where: { id: input.entityId } });
+  const entity = await model.findUnique({
+    where: { id: input.entityId },
+    ...(entityType === 'ClinicalEvidenceRecord'
+      ? { include: { license: true, sourceVersion: { include: { license: true } } } }
+      : {}),
+  });
   if (!entity) throw new KnowledgeReviewError('ENTITY_NOT_FOUND', `${entityType} ${input.entityId} was not found`);
 
   const reviewer = await db.user.findUnique({ where: { id: input.reviewerId }, select: { id: true, status: true, name: true, email: true } });
@@ -402,7 +480,47 @@ export async function reviewKnowledgeEntity(db: any, input: ReviewKnowledgeInput
     throw new KnowledgeReviewError('REVIEWER_INACTIVE', 'Reviewer user is not active');
   }
 
+  const reviewedAt = new Date();
+  let approvalCredential: ClinicalReviewerCredentialLike | null = null;
   if (decision === 'APPROVED') {
+    const credentialDelegate = db?.clinicalReviewerCredential;
+    if (!credentialDelegate?.findFirst) {
+      throw new KnowledgeReviewError(
+        'REVIEWER_CREDENTIAL_REQUIRED',
+        'Clinical approval requires an active verified, unexpired physician or pharmacist credential; the credential store is unavailable',
+        { reviewerId: input.reviewerId, reason: 'CREDENTIAL_STORE_UNAVAILABLE' },
+      );
+    }
+    const credential = await credentialDelegate.findFirst({
+      where: {
+        userId: input.reviewerId,
+        status: 'VERIFIED',
+        credentialType: { in: [...CLINICAL_APPROVAL_CREDENTIAL_TYPES] },
+        revokedAt: null,
+      },
+      orderBy: [{ expiresAt: 'desc' }],
+      select: {
+        id: true,
+        userId: true,
+        credentialType: true,
+        status: true,
+        licenseNumber: true,
+        issuingAuthority: true,
+        verifiedAt: true,
+        verifiedById: true,
+        expiresAt: true,
+        revokedAt: true,
+      },
+    });
+    const eligibility = evaluateClinicalReviewerCredential(credential, { userId: input.reviewerId, now: reviewedAt });
+    if (!eligibility.eligible) {
+      throw new KnowledgeReviewError(
+        'REVIEWER_CREDENTIAL_REQUIRED',
+        'Clinical approval requires an active verified, unexpired physician or pharmacist credential verified by another user',
+        { reviewerId: input.reviewerId, reason: eligibility.reason, credentialId: credential?.id ?? null },
+      );
+    }
+    approvalCredential = credential;
     if (entityType === 'ClinicalEvidenceRecord') {
       await assertEvidenceRecordApprovable(db, entity);
     } else {
@@ -411,7 +529,6 @@ export async function reviewKnowledgeEntity(db: any, input: ReviewKnowledgeInput
   }
 
   const nextStatus = decisionToStatus(decision);
-  const reviewedAt = new Date();
   const nextReviewedAt = decision === 'SUBMITTED' ? null : reviewedAt;
   const previousState = { reviewStatus: entity.reviewStatus ?? null, reviewedAt: entity.reviewedAt ?? null };
   const nextState = { reviewStatus: nextStatus, reviewedAt: nextReviewedAt };
@@ -430,6 +547,7 @@ export async function reviewKnowledgeEntity(db: any, input: ReviewKnowledgeInput
       entityId: input.entityId,
       decision,
       reviewerId: input.reviewerId,
+      reviewerCredentialId: approvalCredential?.id ?? null,
       reason: reason || null,
       comment,
       previousState,
@@ -448,7 +566,12 @@ export async function reviewKnowledgeEntity(db: any, input: ReviewKnowledgeInput
     decision,
     reviewStatus: nextStatus,
     reviewedAt: nextReviewedAt,
-    reviewer: { id: reviewer.id, name: reviewer.name ?? null },
+    reviewer: {
+      id: reviewer.id,
+      name: reviewer.name ?? null,
+      credentialId: approvalCredential?.id ?? null,
+      credentialType: approvalCredential?.credentialType ?? null,
+    },
     history: result.history,
     entity: result.updated,
   };
@@ -471,7 +594,10 @@ export async function getReviewHistory(db: any, entityType: KnowledgeEntityType 
   return db.clinicalReviewHistory.findMany({
     where: { entityType, entityId },
     orderBy: [{ reviewedAt: 'asc' }, { id: 'asc' }],
-    include: { reviewer: { select: { id: true, name: true, email: true, platformRole: true } } },
+    include: {
+      reviewer: { select: { id: true, name: true, email: true, platformRole: true } },
+      reviewerCredential: { select: { id: true, credentialType: true, status: true, expiresAt: true } },
+    },
   });
 }
 

@@ -1,6 +1,6 @@
 import { prisma } from '@nabd/db';
 import { writeAudit } from '@nabd/core';
-import { clientIp, fail, handleError, ok, rateLimit } from '@/lib/http';
+import { clientIp, enforceRateLimit, fail, handleError, ok } from '@/lib/http';
 import { requireActiveUser } from '@/lib/storage/authorization';
 import { readSingleFileForm, validateFormFile } from '@/lib/storage/multipart';
 import { discardManagedFile, markManagedFileReady, stageManagedFile } from '@/lib/storage/service';
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireActiveUser(request);
     if (user.platformRole !== 'SUPER_ADMIN') return fail(403, 'PLATFORM_ADMIN_REQUIRED', 'رفع الوسائط العامة مخصص لمدير المنصة');
-    rateLimit(`storage-upload:${user.id}`, 30, 60 * 60_000);
+    await enforceRateLimit({ key: `storage-upload:${user.id}`, limit: 30, windowMs: 60 * 60_000 });
     const maxUploadBytes = storageUploadLimit('public-media');
     const upload = await readSingleFileForm(request, maxUploadBytes);
     const detected = validateFormFile(upload, 'public-media', maxUploadBytes);

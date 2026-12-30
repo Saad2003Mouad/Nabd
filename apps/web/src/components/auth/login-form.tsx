@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -108,7 +108,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
   return (
     <div className="w-full max-w-[440px]">
       <div className="relative">
-        <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.18em] text-slate-400">
+        <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.18em] text-slate-600">
           <span className="grid h-6 w-6 place-items-center rounded-full bg-emerald-50 text-emerald-600">
             <ShieldCheck className="h-3.5 w-3.5" />
           </span>
@@ -118,7 +118,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
         <h1 className="mt-5 text-[28px] font-semibold leading-[1.25] tracking-tight text-navy-900 sm:text-[34px]">
           {ar ? 'أهلًا بعودتك إلى نبض.' : 'Welcome back to NABD.'}
         </h1>
-        <p className="mt-2.5 text-[13px] leading-7 text-slate-500">
+        <p className="mt-2.5 text-[13px] leading-7 text-slate-600">
           {ar
             ? 'سجّل الدخول لتصل مباشرة إلى مساحتك: مواعيدك، سجلك الصحي، أو مساحة عملك.'
             : 'Sign in to continue to your appointments, health record, or workspace.'}
@@ -130,7 +130,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
               {ar ? 'البريد الإلكتروني' : 'Email address'}
             </label>
             <div className="group relative">
-              <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 transition group-focus-within:text-coral-500" />
+              <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 transition group-focus-within:text-coral-500" />
               <input
                 id="login-email"
                 type="email"
@@ -147,7 +147,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
                 spellCheck={false}
                 placeholder="name@example.com"
                 aria-invalid={Boolean(error) || undefined}
-                className="h-[54px] w-full rounded-2xl border border-slate-200 bg-white ps-10 pe-3.5 text-[13px] text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-coral-400 focus:bg-white focus:ring-4 focus:ring-coral-500/10"
+                className="h-[54px] w-full rounded-2xl border border-slate-200 bg-white ps-10 pe-3.5 text-[13px] text-navy-900 outline-none transition placeholder:text-slate-600 focus:border-coral-400 focus:bg-white focus:ring-4 focus:ring-coral-500/10"
               />
             </div>
           </div>
@@ -164,7 +164,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
               ) : null}
             </div>
             <div className="group relative">
-              <LockKeyhole className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 transition group-focus-within:text-coral-500" />
+              <LockKeyhole className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 transition group-focus-within:text-coral-500" />
               <input
                 id="login-password"
                 type={show ? 'text' : 'password'}
@@ -182,12 +182,12 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
                 aria-invalid={Boolean(error) || undefined}
                 aria-describedby={error ? 'login-error' : undefined}
                 placeholder={ar ? 'كلمة مرور حسابك' : 'Your account password'}
-                className="h-[54px] w-full rounded-2xl border border-slate-200 bg-white ps-10 pe-12 text-[13px] text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-coral-400 focus:bg-white focus:ring-4 focus:ring-coral-500/10"
+                className="h-[54px] w-full rounded-2xl border border-slate-200 bg-white ps-10 pe-12 text-[13px] text-navy-900 outline-none transition placeholder:text-slate-600 focus:border-coral-400 focus:bg-white focus:ring-4 focus:ring-coral-500/10"
               />
               <button
                 type="button"
                 onClick={() => setShow((value) => !value)}
-                className="absolute end-2.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-xl text-slate-400 transition hover:bg-sand-100 hover:text-navy-800"
+                className="absolute end-2.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-xl text-slate-600 transition hover:bg-sand-100 hover:text-navy-800"
                 aria-label={show ? (ar ? 'إخفاء كلمة المرور' : 'Hide password') : ar ? 'إظهار كلمة المرور' : 'Show password'}
               >
                 {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -228,21 +228,21 @@ export function LoginForm({ locale, next }: { locale: Locale; next?: string }) {
           </button>
         </form>
 
-        <div className="mt-5 flex items-center gap-2 rounded-2xl border border-slate-100 bg-[#f7fafc] px-3.5 py-2.5 text-[9px] leading-5 text-slate-500">
+        <div className="mt-5 flex items-center gap-2 rounded-2xl border border-slate-100 bg-[#f7fafc] px-3.5 py-2.5 text-[9px] leading-5 text-slate-600">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
           {ar
             ? 'تُدار الجلسة برمز HttpOnly، ولا تُحفظ كلمة المرور في المتصفح.'
             : 'Your session uses an HttpOnly token, and your password is never stored in the browser.'}
         </div>
 
-        <p className="mt-6 text-center text-[11px] text-slate-500">
+        <p className="mt-6 text-center text-[11px] text-slate-600">
           {ar ? 'ليس لديك حساب في نبض؟' : 'New to NABD?'}{' '}
           <Link href="/join" className="font-bold text-coral-600 underline-offset-4 hover:underline">
             {ar ? 'إنشاء حساب' : 'Create account'}
           </Link>
         </p>
       </div>
-      <p className="mt-5 text-center text-[9px] tracking-wide text-slate-400">
+      <p className="mt-5 text-center text-[9px] tracking-wide text-slate-600">
         {ar ? 'NABD | منصة الرعاية الصحية المتصلة' : 'NABD | Connected healthcare platform'}
       </p>
     </div>

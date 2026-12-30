@@ -28,25 +28,10 @@ scripts/      Database diagnostics and brand processing
 
 ## What actually works
 
-- **Database** — PostgreSQL (Supabase) with a 63-model multi-tenant schema. Six migrations are applied, and the seed provisions fictional named workspace accounts.
-- **API** — 55 route modules, including:
-  - `GET /api/v1/health` — service and database health
-  - `POST /api/v1/ai/chat`, `GET /api/v1/ai/status` — role-aware read-only assistant
-  - `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`
-  - `POST /api/v1/auth/register/patient`
-  - `POST /api/v1/public/applications/organization`, `.../doctor`
-  - `GET /api/v1/public/organizations`, `GET /api/v1/public/organizations/[slug]`
-  - `GET /api/v1/public/doctors`, `GET /api/v1/public/doctors/[id]`
-  - `GET /api/v1/public/appointments/slots`
-  - `GET/POST /api/v1/appointments`, `POST /api/v1/appointments/[id]/cancel`
-  - `GET/PATCH /api/v1/me`
-  - `GET /api/v1/notifications`, `POST /api/v1/notifications/read-all`
-  - Secure storage routes for patient documents, doctor/organization verification, lab reports, public media, and authorized private downloads; see [storage setup and limitations](docs/supabase-storage.md).
-- **Web** — marketing site (Arabic RTL default + English LTR), legal pages, application forms, login/registration, and database-backed patient, doctor, organization and admin portals, plus a floating bilingual assistant on the public site and every portal.
-- **Clinical workflows** — consent-gated cross-organization chart sharing, medical referrals, lab orders/results, imaging orders/reports, inventory and stock movements, medication reminders and dose logs, printable patient records, and manual invoices/payments.
-- **AI assistant** — role-scoped, read-only answers grounded in live Prisma data for public, patient, doctor, organization and admin surfaces. Uses Groq when `NABD_AI_API_KEY` is configured; otherwise falls back to deterministic grounded answers. Every exchange is written to the audit log. The assistant never books, cancels, signs, pays or changes records.
-- **Security foundations** — bcrypt password hashing, signed HTTP-only session cookies, RBAC roles/permissions, tenant-scoped queries, audit logging, input validation with Zod, and basic per-process rate limiting.
-- **Mobile** — Expo Router patient app with secure session storage, live booking, appointments, records, medications, messaging, and profile screens. Build profiles and branded icon/splash assets are included; store signing still needs the owner's Expo, Apple, and Google accounts.
+- **Database** — PostgreSQL (Supabase) multi-tenant schema with **19** applied incremental Prisma migrations (`RateLimitBucket`, `UserMfaFactor`, `AiPhiConsent`, `ClinicalReviewerCredential`, `OutboxEvent`, `IdempotencyKey`, and GIN Full-Text Search on `ClinicalSourceDocumentSection`).
+- **API** — `@nabd/api` route modules covering auth & TOTP MFA (`/api/v1/auth/mfa`), RBAC & tenant isolation, appointments/waitlists/referrals, clinical intelligence & medication safety, calculators (`ClinicalCalculatorVersion`), medical reference FTS (`/api/v1/clinical/reference-library`), admin knowledge governance (`/api/v1/admin/knowledge/*`), bilingual PDF invoice rendering (`/api/v1/org/invoices/[id]/pdf`), and distributed rate-limit/idempotency/outbox infrastructure.
+- **Security & distributed systems** — bcrypt hashing, HMAC HTTP-only sessions, TOTP MFA (`UserMfaFactor`), distributed Postgres/Redis rate limiting (`enforceRateLimit` with fail-closed auth/emergency policies), DB-backed `IdempotencyKey`, Groq & Supabase REST circuit breakers, server-side `AiPhiConsent`, mandatory `writeAudit`, and structured `x-request-id` health metrics (`/api/v1/health`).
+- **Clinical & UI platforms** — Combo/product-aware medication safety engine, fail-closed lab numeric parser & trend charts (Recharts), TanStack Table patient lists, `/admin/knowledge` clinical review & credentialing console, `/doctor/reference-library`, and Playwright + `@axe-core/playwright` verification (`docs/design/agent-skills-and-tooling.md`).
 
 Verified against the deployed workspace:
 
@@ -59,14 +44,9 @@ Verified against the deployed workspace:
 
 - **Telemedicine video** — booking type exists, but there is no video provider or meeting room.
 - **Online payments** — finance is manual invoices and recorded payments; no gateway, refunds or automatic reconciliation.
-- **Storage operations** — upload/download APIs and consent checks are implemented, but buckets, RLS policies, runtime secrets, schema migration, and old-attachment migration still require operator setup. Malware scanning and large DICOM/resumable uploads are not implemented.
-- **Email, SMS and push delivery** — only in-app notifications are written.
-- **Mobile push delivery** — the app can display live records and log doses, but server push notifications and local medication alarms are not implemented.
-- **Interoperability** — no FHIR/HL7, lab-device or national health-record integration.
-- **Insurance, pharmacy dispensing and inpatient/bed management** — not implemented.
-- **MFA and distributed rate limiting** — not implemented; rate limiting is per process.
-- **Automated tests, CI and observability** — storage validation tests exist; broader workflow coverage, CI enforcement, and observability remain to be built.
-- **Report exports** — reports are on-screen only; no PDF/Excel export.
+- **Clinical content & human approvals** — **0** approved medication interactions, safety rules, or published calculators exist in live Postgres until credentialed physicians/pharmacists review and approve them inside `/admin/knowledge`. `DDInter` and `WHO ATC/DDD` stay locked (`NON_COMMERCIAL`); 4 Yemen MOH PDFs await owner attestation/OCR (`43` pages marked `ocrNeeded=true`).
+- **Storage operations** — validation and bucket policies exist, but `NABD_STORAGE_PROVIDER=disabled` until `NABD_SUPABASE_SECRET_KEY` is configured; malware scanning (`ClamAV`), large DICOM/resumable uploads, and external S3/R2 bucket keys require operator setup.
+- **External delivery & gateways** — telemedicine video rooms, online payment gateway (`Moyasar`/cards), transactional Email/SMS providers, mobile FCM/APNs push alarms, optional external Redis (`NABD_REDIS_URL`), and database read-replicas/sharding (single-DB Supabase tier) remain pending external provisioning.
 - **External AI** — optional. With no key, the assistant stays in grounded mode until `NABD_AI_PHI_ALLOWED=true` is deliberately set for fictional demo data or after a privacy review.
 - No real patient data is included in the seed. All seeded people and organizations are fictional.
 
@@ -126,7 +106,7 @@ role guards and database-backed workflows, not real patient care.
 - `NABD_STORAGE_PROVIDER`, `NABD_PAYMENT_PROVIDER`, email and SMS default to disabled. `NABD_FEATURE_AI` defaults to disabled until a key and privacy decision are in place.
 - `NABD_AI_PHI_ALLOWED=true` sends portal context to the external provider. Use it only with fictional demo data or after a privacy/DPA review. When false, portal assistants use deterministic grounded answers over the same live data.
 - Workspace credentials must never be reused in production.
-- Rate limiting is in-process only; a distributed limiter is required before horizontal scaling.
+- Distributed rate limiting uses `RateLimitBucket` in PostgreSQL by default (`NABD_REDIS_URL` optional) with fail-closed behavior on auth and emergency endpoints.
 
 ## Deployment on Vercel
 

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
@@ -143,10 +143,10 @@ export default async function PatientDashboard() {
         <Panel title={ar ? 'إجراءات سريعة' : 'Quick actions'}>
           <div className="grid gap-2">
             {[
-              { href: '/patient/book', icon: CalendarPlus, label: ar ? 'حجز موعد جديد' : 'Book a new appointment', tone: 'bg-blue-50 text-blue-600' },
+              { href: '/patient/book', icon: CalendarPlus, label: ar ? 'حجز موعد جديد' : 'Book a new appointment', tone: 'bg-blue-50 text-blue-700' },
               { href: '/patient/messages', icon: MessagesSquare, label: ar ? 'رسائل العيادة' : 'Clinic messages', tone: 'bg-violet-50 text-violet-600' },
               { href: '/patient/records', icon: FileHeart, label: ar ? 'عرض السجل الصحي' : 'View health record', tone: 'bg-emerald-50 text-emerald-600' },
-              { href: '/patient/referrals', icon: FileHeart, label: ar ? 'مراجعة الإحالات الطبية' : 'Review medical referrals', tone: 'bg-blue-50 text-blue-600' },
+              { href: '/patient/referrals', icon: FileHeart, label: ar ? 'مراجعة الإحالات الطبية' : 'Review medical referrals', tone: 'bg-blue-50 text-blue-700' },
               { href: '/patient/consent', icon: ShieldCheck, label: ar ? 'إدارة الموافقات' : 'Manage consents', tone: 'bg-amber-50 text-amber-600' },
             ].map((item) => (
               <Link key={item.href} href={item.href} className="flex items-center gap-2.5 rounded-xl border border-slate-100 px-3 py-2.5 transition hover:border-blue-200 hover:bg-blue-50/30">
@@ -162,7 +162,7 @@ export default async function PatientDashboard() {
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Panel
           title={ar ? 'آخر الزيارات' : 'Recent visits'}
-          action={<Link href="/patient/records" className="text-[10px] font-bold text-blue-600">{ar ? 'عرض الكل' : 'View all'}</Link>}
+          action={<Link href="/patient/records" className="text-[10px] font-bold text-blue-700">{ar ? 'عرض الكل' : 'View all'}</Link>}
         >
           {recentEncounters.length ? (
             <div className="space-y-2">
@@ -171,8 +171,8 @@ export default async function PatientDashboard() {
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><Stethoscope className="h-4 w-4" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold text-navy-900">{encounter.doctorProfile.user.name}</p>
-                    <p className="mt-0.5 text-[10px] text-slate-500">{encounter.organization.name} · {encounter.signedAt ? formatDateInZone(encounter.signedAt, encounter.organization.timezone, locale) : ''}</p>
-                    <p className="mt-1 line-clamp-1 text-[10px] text-slate-400">
+                    <p className="mt-0.5 text-[10px] text-slate-600">{encounter.organization.name} · {encounter.signedAt ? formatDateInZone(encounter.signedAt, encounter.organization.timezone, locale) : ''}</p>
+                    <p className="mt-1 line-clamp-1 text-[10px] text-slate-600">
                       {encounter.diagnoses.length ? encounter.diagnoses.map((item) => item.description).join(' · ') : encounter.chiefComplaint || (ar ? 'زيارة موقعة' : 'Signed visit')}
                     </p>
                   </div>
@@ -190,12 +190,12 @@ export default async function PatientDashboard() {
             <div className="space-y-2">
               {organizations.map((file) => (
                 <div key={file.id} className="flex items-center gap-3 rounded-xl border border-slate-100 p-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600"><Building2 className="h-4 w-4" /></span>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Building2 className="h-4 w-4" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[11px] font-bold text-navy-900">{file.organization.name}</p>
-                    <p className="mt-0.5 text-[9px] text-slate-400">{file.fileNumber} · {file.organization.city || ''}</p>
+                    <p className="mt-0.5 text-[9px] text-slate-600">{file.fileNumber} · {file.organization.city || ''}</p>
                   </div>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[8px] font-bold text-slate-500">{file.organization.type}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[8px] font-bold text-slate-600">{file.organization.type}</span>
                 </div>
               ))}
             </div>
@@ -203,7 +203,7 @@ export default async function PatientDashboard() {
             <EmptyState icon={<Building2 className="h-5 w-5" />} title={ar ? 'لا توجد ملفات بعد' : 'No files yet'} body={ar ? 'يُنشأ الملف تلقائيًا عند أول حجز.' : 'A file is created automatically on your first booking.'} />
           )}
           <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-[10px]">
-            <span className="text-slate-500">{ar ? 'الموافقات النشطة' : 'Active consents'}</span>
+            <span className="text-slate-600">{ar ? 'الموافقات النشطة' : 'Active consents'}</span>
             <span className="inline-flex items-center gap-1 font-bold text-emerald-600"><ShieldCheck className="h-3.5 w-3.5" />{activeConsents}</span>
           </div>
         </Panel>
@@ -216,7 +216,7 @@ export default async function PatientDashboard() {
           { icon: Clock, label: ar ? 'سجل المواعيد' : 'Appointment history', href: '/patient/appointments' },
         ].map((item) => (
           <Link key={item.label} href={item.href} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:shadow-sm">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-50 text-slate-500"><item.icon className="h-5 w-5" /></span>
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-50 text-slate-600"><item.icon className="h-5 w-5" /></span>
             <span className="text-[11px] font-bold text-navy-900">{item.label}</span>
             <Arrow className="ms-auto h-4 w-4 text-slate-300" />
           </Link>

@@ -23,7 +23,13 @@
     "db:provision": "npm run db:provision -w @nabd/db",
     "db:studio": "npm run db:studio -w @nabd/db",
     "test:storage": "tsx --test services/api/src/lib/storage/validation.test.ts services/api/src/lib/storage/multipart.test.ts services/api/src/lib/storage/supabase-rest.test.ts services/api/src/lib/storage/headers.test.ts services/api/src/lib/storage/authorization.test.ts",
-    "test": "npm run test:storage && npm run clinical:test:ci",
+    "test": "npm run test:storage && npm run test:ai && npm run test:pdf && npm run test:distributed && npm run clinical:test:ci",
+    "test:ai": "tsx --test services/api/src/lib/ai/ai-safety.test.ts",
+    "test:pdf": "tsx --test services/api/src/lib/pdf/pdf.test.ts",
+    "test:distributed": "tsx --test services/api/src/lib/distributed.test.ts",
+    "test:db": "dotenv -e .env.local -- tsx --test services/api/src/lib/integration.db.test.ts",
+    "test:api:live": "dotenv -e .env.local -- node scripts/e2e/api-live.mjs",
+    "test:e2e:audit": "dotenv -e .env.local -- node scripts/e2e/playwright-audit.mjs",
     "clinical:test:ci": "node --test scripts/clinical-knowledge/tests/clinical-knowledge.test.mjs && tsx --test scripts/clinical-knowledge/tests/clinical-core.test.ts",
     "clinical:calculators:dry-run": "dotenv -e .env.local -- tsx scripts/clinical-knowledge/seed-calculators.ts",
     "clinical:calculators:seed": "dotenv -e .env.local -- tsx scripts/clinical-knowledge/seed-calculators.ts --apply",
@@ -45,10 +51,13 @@
     "brand:build": "node scripts/process-logo.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "concurrently": "^9.2.1",
     "dotenv-cli": "^11.0.0",
     "pdfjs-dist": "^4.10.38",
     "pg": "^8.23.1",
+    "playwright": "^1.66.1",
+    "playwright-core": "^1.66.1",
     "sharp": "^0.34.5",
     "typescript": "5.9.3"
   },

@@ -117,6 +117,16 @@ function readToken(request: Request) {
   return null;
 }
 
+/**
+ * True when the request explicitly carries a session credential (bearer token
+ * or session cookie), even if that credential later fails verification. Routes
+ * use this to distinguish an anonymous request from a failed session lookup so
+ * a broken/expired session is never silently downgraded to an anonymous role.
+ */
+export function hasSessionCredential(request: Request): boolean {
+  return Boolean(readToken(request));
+}
+
 export async function getSessionFromRequest(request: Request): Promise<AuthenticatedUser | null> {
   const token = readToken(request);
   if (!token) return null;

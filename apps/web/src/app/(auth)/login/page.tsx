@@ -75,7 +75,7 @@ export default async function LoginPage({
                 <Logo />
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[10px] font-bold text-slate-500"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[10px] font-bold text-slate-700"
                 >
                   {ar ? 'الرئيسية' : 'Home'}
                   <ArrowLeft className="h-3 w-3 rtl:rotate-180" />
@@ -84,8 +84,8 @@ export default async function LoginPage({
 
               <LoginForm locale={locale} next={next ?? fallback} />
 
-              <p className="mt-7 flex items-center justify-center gap-2 text-[9px] text-slate-400">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+              <p className="mt-7 flex items-center justify-center gap-2 text-[9px] text-slate-600">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
                 {ar
                   ? 'لا يصل أي مستخدم إلى بيانات المريض دون صلاحية.'
                   : 'Patient records remain restricted to authorized users.'}

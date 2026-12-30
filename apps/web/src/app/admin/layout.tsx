@@ -11,6 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const nav: PortalNavItem[] = [
     { href: '/admin', label: t.admin.dashboard, icon: 'layout-dashboard' },
     { href: '/admin/verification', label: t.admin.verificationQueue, icon: 'badge-check' },
+    { href: '/admin/knowledge', label: locale === 'ar' ? 'مراجعة المعرفة السريرية' : 'Clinical knowledge', icon: 'layers' },
     { href: '/admin/organizations', label: t.admin.organizations, icon: 'building-2' },
     { href: '/admin/doctors', label: t.admin.doctors, icon: 'stethoscope' },
     { href: '/admin/users', label: t.admin.users, icon: 'users' },

@@ -51,6 +51,8 @@ export function EncounterModal({
   const [saved, setSaved] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
+  const [aiConsentNeeded, setAiConsentNeeded] = useState(false);
+  const [aiConsentBusy, setAiConsentBusy] = useState(false);
   const [aiDraft, setAiDraft] = useState<AiDraft | null>(null);
 
   const [form, setForm] = useState({
@@ -139,11 +141,15 @@ export function EncounterModal({
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
+        if (payload?.error?.code === 'AI_PHI_CONSENT_REQUIRED') {
+          setAiConsentNeeded(true);
+        }
         throw new Error(
           payload?.error?.message ||
             (ar ? 'تعذر توليد مسودة بالذكاء الاصطناعي.' : 'Could not generate an AI draft.'),
         );
       }
+      setAiConsentNeeded(false);
       const data = payload.data;
       setAiDraft({
         subjective: data.draft.subjective ?? '',
@@ -161,6 +167,29 @@ export function EncounterModal({
       );
     } finally {
       setAiBusy(false);
+    }
+  }
+
+  async function grantDocumentationConsentAndRetry() {
+    setAiConsentBusy(true);
+    setAiError('');
+    try {
+      const res = await fetch('/api/v1/ai/consent', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ scope: 'DOCUMENTATION', accepted: true }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error?.message || (ar ? 'تعذر تسجيل الموافقة.' : 'Could not grant consent.'));
+      }
+      setAiConsentNeeded(false);
+      await generateAiDraft();
+    } catch (caught) {
+      setAiError(caught instanceof Error ? caught.message : ar ? 'تعذر تسجيل الموافقة.' : 'Could not grant consent.');
+    } finally {
+      setAiConsentBusy(false);
     }
   }
 
@@ -310,7 +339,22 @@ export function EncounterModal({
             </div>
           ) : null}
 
-          {aiError ? <p role="alert" className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-[10px] text-violet-800">{aiError}</p> : null}
+          {aiError ? (
+            <div role="alert" className="space-y-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-[10px] text-violet-900">
+              <p>{aiError}</p>
+              {aiConsentNeeded ? (
+                <button
+                  type="button"
+                  onClick={grantDocumentationConsentAndRetry}
+                  disabled={aiConsentBusy}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-violet-700 px-3 text-[10px] font-bold text-white disabled:opacity-60"
+                >
+                  {aiConsentBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <ShieldCheck className="h-3 w-3" />}
+                  {ar ? 'تسجيل الموافقة الخادمية لنطاق التوثيق وإعادة المحاولة' : 'Grant server DOCUMENTATION consent & retry'}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
           <label className="block">
             <span className="text-[10px] font-bold text-slate-600">{ar ? 'الشكوى الرئيسية' : 'Chief complaint'}</span>

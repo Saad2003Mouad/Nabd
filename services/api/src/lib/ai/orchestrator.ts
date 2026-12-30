@@ -1,6 +1,7 @@
 import type { AuthenticatedUser } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import {
+  AI_PHI_CONSENT_VERSION,
   externalAiAllowed,
   getAiConfig,
   type AiLocale,
@@ -17,6 +18,7 @@ import {
   type AiSource,
   type RoleContext,
 } from './context';
+import { hasActiveAiPhiConsent } from './consent';
 import { runGroqAgent } from './groq';
 import {
   buildGroundedAnswer,
@@ -40,6 +42,8 @@ export type AiChatResult = {
   actions: AiAction[];
   disclaimer: string;
   toolsUsed: Array<{ name: string; ok: boolean; summary: string }>;
+  phiConsentRequired: boolean;
+  phiConsentGranted: boolean | null;
 };
 
 const DISCLAIMERS: Record<AiSurface, { ar: string; en: string }> = {
@@ -102,6 +106,7 @@ export async function runAiChat(input: {
   user: AuthenticatedUser | null;
   requestedSurface?: AiSurface;
   locale?: AiLocale;
+  /** @deprecated Client-supplied flags are ignored; consent is read from the server store. */
   patientDataConsent?: boolean;
   message: string;
   history?: AiChatTurn[];
@@ -118,7 +123,20 @@ export async function runAiChat(input: {
   let model: string | null = null;
   let toolsUsed: Array<{ name: string; ok: boolean; summary: string }> = [];
   let fallbackReason: string | null = null;
-  const supportsExternalAi = externalAiAllowed(surface, input.patientDataConsent ?? false);
+  const phiConsentRequired = surface !== 'public';
+  let serverPhiConsent = false;
+  if (
+    phiConsentRequired
+    && input.user
+    && config.featureEnabled
+    && config.configured
+    && config.phiAllowed
+  ) {
+    // Only a live server-side consent record counts. `input.patientDataConsent`
+    // is intentionally ignored so a client cannot authorize PHI egress alone.
+    serverPhiConsent = await hasActiveAiPhiConsent(input.user.id, 'CHAT');
+  }
+  const supportsExternalAi = externalAiAllowed(surface, serverPhiConsent);
 
   if (supportsExternalAi) {
     const run = await runGroqAgent({
@@ -147,8 +165,14 @@ export async function runAiChat(input: {
       fallbackReason = run.error;
       console.warn('[ai] falling back to grounded mode', { surface, error: run.error });
     }
+  } else if (!config.featureEnabled || !config.configured) {
+    fallbackReason = 'feature-disabled-or-no-key';
+  } else if (surface !== 'public' && !config.phiAllowed) {
+    fallbackReason = 'phi-disallowed-by-operator';
+  } else if (surface !== 'public' && !serverPhiConsent) {
+    fallbackReason = 'server-phi-consent-missing';
   } else {
-    fallbackReason = config.featureEnabled ? 'phi-disallowed-or-no-key' : 'feature-disabled';
+    fallbackReason = 'external-ai-not-allowed';
   }
 
   if (!answer) {
@@ -166,6 +190,8 @@ export async function runAiChat(input: {
     actions: context.actions,
     disclaimer: DISCLAIMERS[surface][locale],
     toolsUsed,
+    phiConsentRequired,
+    phiConsentGranted: phiConsentRequired ? serverPhiConsent : null,
   };
 
   try {
@@ -178,7 +204,9 @@ export async function runAiChat(input: {
         mode: result.mode,
         label: surfaceLabelForPrompt(surface, locale),
         locale,
-        patientDataConsent: surface === 'patient' ? Boolean(input.patientDataConsent) : undefined,
+        phiConsentRequired,
+        phiConsentGranted: phiConsentRequired ? serverPhiConsent : undefined,
+        clientPhiConsentFlagIgnored: input.patientDataConsent === true || undefined,
         messageLength: input.message.length,
         tools: toolsUsed.map((tool) => tool.name),
         fallbackReason,
@@ -252,6 +280,8 @@ export function aiStatus() {
     provider: config.provider,
     model: config.configured ? config.model : null,
     phiAllowed: config.phiAllowed,
+    phiConsentVersion: AI_PHI_CONSENT_VERSION,
+    phiConsentRequiredForAuthenticatedSurfaces: true,
     surfaces: ['public', 'patient', 'doctor', 'org', 'admin'],
   };
 }

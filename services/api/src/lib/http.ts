@@ -1,22 +1,41 @@
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { HttpError } from '@nabd/auth';
+import { enforceRateLimit } from './distributed-rate-limit';
+import { logStructured } from './observability';
+
+export { enforceRateLimit };
 
 export function newRequestId() {
   return crypto.randomUUID();
 }
 
 export function ok<T>(data: T, init?: ResponseInit) {
+  const requestId = newRequestId();
   return NextResponse.json(
-    { ok: true, data, requestId: newRequestId() },
-    { ...init, headers: { 'cache-control': 'no-store', ...(init?.headers ?? {}) } },
+    { ok: true, data, requestId },
+    {
+      ...init,
+      headers: {
+        'cache-control': 'no-store',
+        'x-request-id': requestId,
+        ...(init?.headers ?? {}),
+      },
+    },
   );
 }
 
 export function fail(status: number, code: string, message: string, details?: unknown) {
+  const requestId = newRequestId();
   return NextResponse.json(
-    { ok: false, error: { code, message, details }, requestId: newRequestId() },
-    { status, headers: { 'cache-control': 'no-store' } },
+    { ok: false, error: { code, message, details }, requestId },
+    {
+      status,
+      headers: {
+        'cache-control': 'no-store',
+        'x-request-id': requestId,
+      },
+    },
   );
 }
 
@@ -82,7 +101,10 @@ export function handleError(error: unknown) {
     return fail(404, 'NOT_FOUND', 'العنصر غير موجود');
   }
 
-  console.error('[api] unhandled error', error);
+  logStructured('error', 'api.unhandled_error', {
+    error: error instanceof Error ? error.message : String(error),
+    code: known?.code ?? null,
+  });
   return fail(500, 'INTERNAL_ERROR', 'حدث خطأ غير متوقع. حاول لاحقًا.');
 }
 

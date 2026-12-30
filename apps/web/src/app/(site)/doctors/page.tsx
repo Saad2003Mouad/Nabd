@@ -71,7 +71,7 @@ export default async function DoctorsPage({
               ? 'ملفات واضحة، تخصصات دقيقة، وخيارات معروضة قبل الحجز — معلومات موثوقة تساعدك على اختيار موقع العمل والوقت.'
               : 'Clear profiles, focused specialties, and useful details before you book — so you can choose the practice location and time with confidence.'}
           </p>
-          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[11px] text-slate-500">
+          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[11px] text-slate-600">
             {[
               locale === 'ar' ? 'أسعار الخدمات واضحة قبل الحجز' : 'Clear service fees before you book',
               locale === 'ar' ? 'بياناتك لا تُشارك إلا بموافقتك' : 'Data shared only with consent',
