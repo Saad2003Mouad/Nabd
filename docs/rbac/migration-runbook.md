@@ -1,10 +1,12 @@
 # دليل تشغيل هجرات RBAC وصور المقالات
 
-> **الحالة وقت الكتابة (2026-12-31):** فحص `prisma migrate status` مقابل قاعدة البيانات الحية في `.env.local` أظهر **21 هجرة**، منها **19 مطبقة** والهجرتان التاليتان **غير مطبقتين**:
-> - `20261230120000_health_article_images_and_metadata`
-> - `20261230130000_rbac_permissions_staff_invites`
+> **الحالة المحدّثة (2027-01-01):** تم تطبيق الهجرتين على قاعدة البيانات الحية في `.env.local` عبر `npm run db:migrate` (`prisma migrate deploy`) بنجاح، وأصبح `prisma migrate status` يعرض **21 هجرة** و«Database schema is up to date!». لم تُشغَّل أي أوامر تدميرية (`reset`/`db push`/`migrate dev`).
 >
-> لم تُطبَّق أي هجرة ضمن هذا العمل، ولم تُشغَّل أي أوامر تدميرية.
+> **نتائج التحقق بعد التطبيق:**
+> - `Permission`: 47 إجمالاً / 45 نشطة.
+> - منح `ads:read`/`ads:write` لأدوار المؤسسات: 0.
+> - أدوار المنصة: `SUPER_ADMIN=17`، `SUPPORT=4`، `COMPLIANCE=7`، `FINANCE=3`.
+> - العضويات: 6 `ACTIVE` (دون تغيير).
 
 ## 1. قواعد غير قابلة للتفاوض
 

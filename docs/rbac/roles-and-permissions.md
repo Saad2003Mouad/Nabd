@@ -2,7 +2,7 @@
 
 > آخر مراجعة للكود: 2026-12-31  
 > المصدر الوحيد للحقيقة هو قاعدة البيانات وقت التشغيل (`Role`, `RolePermission`, `Permission`, `MembershipRole`, `MembershipPermissionOverride`, `UserPermission`) مع كتالوج مركزي في `packages/contracts/src/permissions.ts` ومحرك حساب نقي في `packages/auth/src/rbac.ts`.  
-> **تنبيه:** هذا المستند يصف ما هو منفّذ ومختبر في الكود. الهجرتان `20261230120000_health_article_images_and_metadata` و`20261230130000_rbac_permissions_staff_invites` لم تُطبّقا بعد على قاعدة البيانات الحية وقت كتابة هذا المستند (راجع `docs/rbac/migration-runbook.md`).
+> **ملاحظة:** هذا المستند يصف ما هو منفّذ ومختبر في الكود. الهجرتان `20261230120000_health_article_images_and_metadata` و`20261230130000_rbac_permissions_staff_invites` طُبّقتا على قاعدة البيانات الحية بتاريخ 2027-01-01 عبر `prisma migrate deploy` وتم التحقق منهما (راجع `docs/rbac/migration-runbook.md`).
 
 ## 1. نطاقات الصلاحيات
 
