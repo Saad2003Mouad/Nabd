@@ -10,7 +10,6 @@ const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
   index: 'home-outline',
   appointments: 'calendar-outline',
   records: 'folder-open-outline',
-  assistant: 'sparkles-outline',
   profile: 'person-outline',
 };
 
@@ -20,42 +19,48 @@ export default function PatientTabs() {
   const insets = useSafeAreaInsets();
 
   if (status === 'loading') {
-    return <View style={styles.loading}><ActivityIndicator color={colors.coral} /></View>;
+    return <View style={styles.loading}><ActivityIndicator color={colors.blue} /></View>;
   }
   if (status !== 'signedIn') return <Redirect href={status === 'offline' ? '/' : '/login'} />;
 
   const titles: Record<string, string> = ar
-    ? { index: 'الرئيسية', appointments: 'مواعيدي', records: 'سجلي', assistant: 'المساعد', profile: 'حسابي' }
-    : { index: 'Home', appointments: 'Visits', records: 'Records', assistant: 'Assistant', profile: 'Profile' };
+    ? { index: 'الرئيسية', appointments: 'مواعيدي', records: 'سجلي', profile: 'حسابي' }
+    : { index: 'Home', appointments: 'Visits', records: 'Records', profile: 'Profile' };
 
   return (
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.red,
+        tabBarActiveTintColor: colors.blue,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 9, fontWeight: '800', marginTop: 2 },
-        tabBarItemStyle: { paddingTop: 3 },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '800', marginTop: 2 },
+        tabBarItemStyle: { paddingTop: 4 },
         tabBarStyle: {
-          height: 58 + insets.bottom,
-          paddingTop: 4,
-          paddingBottom: Math.max(insets.bottom, 7),
+          height: 62 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: Math.max(insets.bottom, 8),
           borderTopColor: colors.line,
           borderTopWidth: StyleSheet.hairlineWidth,
           backgroundColor: colors.surface,
-          elevation: 18,
+          elevation: 12,
+          shadowColor: '#0A2A43',
+          shadowOpacity: 0.06,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: -4 },
         },
         tabBarHideOnKeyboard: true,
-        tabBarIcon: ({ color, size, focused }) => route.name === 'assistant'
-          ? <View style={[styles.assistantIcon, focused && styles.assistantIconFocused]}><Ionicons name="sparkles" size={20} color={colors.white} /></View>
-          : <Ionicons name={icons[route.name] ?? 'ellipse-outline'} size={size} color={typeof color === 'string' ? color : colors.navy} />,
+        tabBarIcon: ({ color, size, focused }) => (
+          <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+            <Ionicons name={icons[route.name] ?? 'ellipse-outline'} size={focused ? size + 1 : size} color={typeof color === 'string' ? color : colors.blue} />
+          </View>
+        ),
       })}
     >
       <Tabs.Screen name="index" options={{ title: titles.index }} />
       <Tabs.Screen name="appointments" options={{ title: titles.appointments }} />
       <Tabs.Screen name="records" options={{ title: titles.records }} />
-      <Tabs.Screen name="assistant" options={{ title: titles.assistant }} />
       <Tabs.Screen name="profile" options={{ title: titles.profile }} />
+      <Tabs.Screen name="assistant" options={{ href: null }} />
       <Tabs.Screen name="messages" options={{ href: null }} />
       <Tabs.Screen name="medications" options={{ href: null }} />
     </Tabs>
@@ -64,6 +69,6 @@ export default function PatientTabs() {
 
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas },
-  assistantIcon: { width: 40, height: 40, marginTop: -18, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.red, borderWidth: 3, borderColor: colors.surface, elevation: 8 },
-  assistantIconFocused: { backgroundColor: colors.navy, transform: [{ scale: 1.05 }] },
+  iconWrap: { minWidth: 44, minHeight: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  iconWrapActive: { backgroundColor: colors.blueMist },
 });

@@ -1,4 +1,5 @@
 import { prisma } from '@nabd/db';
+import { hasPlatformPermission } from '@nabd/auth';
 import { getLocale } from '@/lib/i18n';
 import { requireAdmin } from '@/lib/portal';
 import { PageHeader, Panel } from '@/components/portal/ui';
@@ -7,8 +8,7 @@ import { AdminNotificationCampaigns } from '@/components/portal/admin-notificati
 export default async function AdminNotificationsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const admin = await requireAdmin('/admin/notifications');
-  if (admin.platformRole !== 'SUPER_ADMIN') return <Panel><p className="text-sm font-bold text-slate-700">{ar ? 'إرسال الإشعارات متاح لمالك المنصة فقط.' : 'Broadcasting is available to the platform owner only.'}</p></Panel>;
+  const admin = await requireAdmin('/admin/notifications', 'notifications:manage');
   const campaigns = await prisma.notificationCampaign.findMany({
     orderBy: { createdAt: 'desc' },
     take: 50,

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { prisma } from '@nabd/db';
 import { formatDateInZone } from '@nabd/core';
+import { hasPlatformPermission } from '@nabd/auth';
 import { getLocale } from '@/lib/i18n';
 import { requireAdmin } from '@/lib/portal';
 import { AdminActions } from '@/components/portal/admin-action';
@@ -22,37 +23,49 @@ export default async function AdminVerificationPage({
 }) {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  await requireAdmin('/admin/verification');
+  const admin = await requireAdmin('/admin/verification', ['organizations:review', 'doctors:review']);
   const params = await searchParams;
-  const tab = params.tab === 'doctors' ? 'doctors' : 'orgs';
+  const canReviewOrgs = hasPlatformPermission(admin, 'organizations:review');
+  const canReviewDoctors = hasPlatformPermission(admin, 'doctors:review');
+  const requestedTab = params.tab === 'doctors' ? 'doctors' : 'orgs';
+  const tab = requestedTab === 'doctors' && !canReviewDoctors ? 'orgs' : requestedTab === 'orgs' && !canReviewOrgs ? 'doctors' : requestedTab;
 
   const [organizations, doctors, counts, decisions] = await Promise.all([
-    prisma.organization.findMany({
-      where: { status: { in: ['SUBMITTED', 'UNDER_REVIEW', 'ADDITIONAL_INFO_REQUIRED'] } },
-      orderBy: { createdAt: 'asc' },
-      include: {
-        branches: { select: { name: true, city: true }, take: 1 },
-        verificationDocuments: { orderBy: { createdAt: 'desc' } },
-        _count: { select: { doctorOrganizations: true, memberships: true } },
-      },
-    }),
-    prisma.doctorProfile.findMany({
-      where: { verificationStatus: { in: ['SUBMITTED', 'UNDER_REVIEW'] } },
-      orderBy: { createdAt: 'asc' },
-      include: {
-        user: { select: { name: true, email: true, phone: true } },
-        verificationDocuments: { orderBy: { createdAt: 'desc' } },
-        organizations: { include: { organization: { select: { name: true } } }, take: 3 },
-      },
-    }),
+    canReviewOrgs
+      ? prisma.organization.findMany({
+          where: { status: { in: ['SUBMITTED', 'UNDER_REVIEW', 'ADDITIONAL_INFO_REQUIRED'] } },
+          orderBy: { createdAt: 'asc' },
+          include: {
+            branches: { select: { name: true, city: true }, take: 1 },
+            verificationDocuments: { orderBy: { createdAt: 'desc' } },
+            _count: { select: { doctorOrganizations: true, memberships: true } },
+          },
+        })
+      : Promise.resolve([]),
+    canReviewDoctors
+      ? prisma.doctorProfile.findMany({
+          where: { verificationStatus: { in: ['SUBMITTED', 'UNDER_REVIEW'] } },
+          orderBy: { createdAt: 'asc' },
+          include: {
+            user: { select: { name: true, email: true, phone: true } },
+            verificationDocuments: { orderBy: { createdAt: 'desc' } },
+            organizations: { include: { organization: { select: { name: true } } }, take: 3 },
+          },
+        })
+      : Promise.resolve([]),
     Promise.all([
-      prisma.organization.count(),
-      prisma.doctorProfile.count(),
+      canReviewOrgs ? prisma.organization.count() : Promise.resolve(0),
+      canReviewDoctors ? prisma.doctorProfile.count() : Promise.resolve(0),
       prisma.verificationDocument.count({ where: { status: 'VERIFIED' } }),
       prisma.verificationDocument.count({ where: { status: 'PENDING' } }),
     ]),
     prisma.auditLog.findMany({
-      where: { OR: [{ action: { startsWith: 'organization.' } }, { action: { startsWith: 'doctor.' } }] },
+      where: {
+        OR: [
+          ...(canReviewOrgs ? [{ action: { startsWith: 'organization.' } }] : []),
+          ...(canReviewDoctors ? [{ action: { startsWith: 'doctor.' } }] : []),
+        ],
+      },
       orderBy: { createdAt: 'desc' },
       take: 10,
       include: { actor: { select: { name: true } } },
@@ -77,8 +90,8 @@ export default async function AdminVerificationPage({
 
       <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5">
         {[
-          { key: 'orgs', ar: 'المؤسسات', en: 'Organizations', count: organizations.length },
-          { key: 'doctors', ar: 'الأطباء', en: 'Doctors', count: doctors.length },
+          ...(canReviewOrgs ? [{ key: 'orgs', ar: 'المؤسسات', en: 'Organizations', count: organizations.length }] : []),
+          ...(canReviewDoctors ? [{ key: 'doctors', ar: 'الأطباء', en: 'Doctors', count: doctors.length }] : []),
         ].map((item) => (
           <Link
             key={item.key}
@@ -91,7 +104,7 @@ export default async function AdminVerificationPage({
         ))}
       </div>
 
-      {tab === 'orgs' ? (
+      {tab === 'orgs' && canReviewOrgs ? (
         organizations.length ? (
           <div className="space-y-3">
             {organizations.map((organization) => (
@@ -145,7 +158,7 @@ export default async function AdminVerificationPage({
         )
       ) : null}
 
-      {tab === 'doctors' ? (
+      {tab === 'doctors' && canReviewDoctors ? (
         doctors.length ? (
           <div className="space-y-3">
             {doctors.map((doctor) => (

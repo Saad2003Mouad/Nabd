@@ -17,7 +17,7 @@ const statusMeta: Record<string, { ar: string; en: string; tone: string }> = {
 export default async function AdminSubscriptionsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  await requireAdmin('/admin/subscriptions');
+  await requireAdmin('/admin/subscriptions', 'billing:manage');
 
   const [subscriptions, plans] = await Promise.all([
     prisma.subscription.findMany({

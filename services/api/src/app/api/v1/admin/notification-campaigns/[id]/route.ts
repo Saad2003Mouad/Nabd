@@ -1,5 +1,5 @@
 import { prisma } from '@nabd/db';
-import { requirePlatformAdmin } from '@nabd/auth';
+import { requirePlatformPermission } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { z } from 'zod';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
@@ -8,8 +8,7 @@ const schema = z.object({ action: z.enum(['QUEUE', 'CANCEL']) });
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    if (admin.platformRole !== 'SUPER_ADMIN') return fail(403, 'PERMISSION_DENIED', 'إدارة الحملات تتطلب صلاحية مالك المنصة');
+    const admin = await requirePlatformPermission(request, 'notifications:manage');
     const { id } = await params;
     const { action } = schema.parse(await readJson(request));
     const campaign = await prisma.notificationCampaign.findUnique({ where: { id } });

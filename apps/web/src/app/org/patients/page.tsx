@@ -18,7 +18,7 @@ export default async function OrgPatientsPage({
 }) {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/patients');
+  const { organization } = await requireOrg('/org/patients', 'patients:read');
   const params = await searchParams;
   const query = typeof params.q === 'string' ? params.q : '';
   const page = typeof params.page === 'string' ? Math.max(1, Number(params.page) || 1) : 1;

@@ -3,28 +3,29 @@ import bcrypt from 'bcryptjs';
 import { errors as joseErrors, SignJWT, jwtVerify } from 'jose';
 import { prisma } from '@nabd/db';
 import type { SessionUser } from '@nabd/contracts';
+import {
+  PLATFORM_ROLE_DEFAULTS,
+  ORGANIZATION_ROLE_DEFAULTS,
+  DEFAULT_ROLE_PERMISSIONS as CATALOG_ROLE_DEFAULTS,
+} from '@nabd/contracts';
+import {
+  computeEffectivePermissions,
+  hasAnyPermission,
+  hasPermissionInSet,
+  matchesPermission,
+} from './rbac';
+
+export * from './rbac';
 
 export const SESSION_COOKIE = process.env.NABD_SESSION_COOKIE?.trim() || 'nabd_session';
 export const SESSION_TTL_SECONDS = Number(process.env.NABD_SESSION_TTL_SECONDS || 60 * 60 * 24 * 7);
 
-export const PLATFORM_PERMISSIONS: Record<string, string[]> = {
-  SUPER_ADMIN: ['platform:*', 'organizations:review', 'doctors:review', 'users:manage', 'billing:manage', 'ads:manage', 'audit:read', 'settings:manage', 'support:manage'],
-  SUPPORT: ['platform:read', 'support:manage', 'users:read', 'audit:read'],
-  COMPLIANCE: ['platform:read', 'organizations:review', 'doctors:review', 'audit:read', 'users:read'],
-  FINANCE: ['platform:read', 'billing:manage', 'audit:read'],
-};
-
-export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
-  ORG_OWNER: ['org:*', 'patients:*', 'appointments:*', 'clinical:*', 'prescriptions:*', 'labs:*', 'imaging:*', 'inventory:*', 'finance:*', 'staff:*', 'settings:*', 'reports:*', 'audit:read', 'ads:*'],
-  ORG_ADMIN: ['org:read', 'org:write', 'patients:*', 'appointments:*', 'clinical:read', 'inventory:read', 'inventory:write', 'finance:read', 'staff:*', 'settings:*', 'reports:*', 'audit:read', 'ads:*'],
-  DOCTOR: ['patients:read', 'appointments:read', 'appointments:write', 'clinical:read', 'clinical:write', 'prescriptions:write', 'labs:write', 'imaging:write', 'reports:read'],
-  RECEPTIONIST: ['patients:read', 'patients:write', 'appointments:read', 'appointments:write', 'queue:read', 'queue:write', 'finance:read'],
-  NURSE: ['patients:read', 'appointments:read', 'clinical:read', 'clinical:write', 'queue:read', 'queue:write'],
-  ACCOUNTANT: ['finance:read', 'finance:write', 'reports:read', 'patients:read'],
-  LAB_TECH: ['patients:read', 'labs:read', 'labs:write'],
-  RADIOLOGIST: ['patients:read', 'imaging:read', 'imaging:write'],
-  PHARMACIST: ['patients:read', 'prescriptions:read', 'prescriptions:write', 'inventory:read', 'inventory:write'],
-};
+// Kept as read-only exports for callers that display defaults; runtime
+// authorization NEVER falls back to these maps. Grants must exist explicitly
+// in RolePermission / MembershipPermission / UserPermission rows.
+export const PLATFORM_PERMISSIONS = PLATFORM_ROLE_DEFAULTS;
+export const DEFAULT_ROLE_PERMISSIONS = CATALOG_ROLE_DEFAULTS;
+export { ORGANIZATION_ROLE_DEFAULTS };
 
 type SessionPayload = {
   sub: string;
@@ -215,9 +216,18 @@ export async function getSessionByToken(token: string): Promise<AuthenticatedUse
                 include: {
                   role: {
                     include: {
-                      permissions: { include: { permission: { select: { key: true } } } },
+                      permissions: {
+                        include: {
+                          permission: { select: { key: true, isActive: true, scope: true } },
+                        },
+                      },
                     },
                   },
+                },
+              },
+              permissionOverrides: {
+                include: {
+                  permission: { select: { key: true, isActive: true, scope: true } },
                 },
               },
             },
@@ -231,10 +241,14 @@ export async function getSessionByToken(token: string): Promise<AuthenticatedUse
 
   const memberships = session.user.memberships.map((membership) => {
     const roleKeys = membership.roles.map((item) => item.role.key);
-    const explicit = membership.roles.flatMap((item) =>
-      item.role.permissions.map((rp) => rp.permission.key),
+    const rolePermissions = membership.roles.flatMap((item) =>
+      item.role.permissions
+        .filter((rp) => rp.permission.isActive && rp.permission.scope !== 'PLATFORM')
+        .map((rp) => rp.permission.key),
     );
-    const fallback = roleKeys.flatMap((key) => DEFAULT_ROLE_PERMISSIONS[key] ?? []);
+    const overrides = membership.permissionOverrides
+      .filter((override) => override.permission.isActive && override.permission.scope !== 'PLATFORM')
+      .map((override) => ({ key: override.permission.key, effect: override.effect }));
     return {
       id: membership.id,
       organizationId: membership.organizationId,
@@ -242,13 +256,40 @@ export async function getSessionByToken(token: string): Promise<AuthenticatedUse
       organizationSlug: membership.organization.slug,
       title: membership.title,
       roles: roleKeys,
-      permissions: Array.from(new Set([...explicit, ...fallback])),
+      permissions: computeEffectivePermissions(rolePermissions, overrides),
     };
   });
 
-  const platformPermissions = session.user.platformRole
-    ? PLATFORM_PERMISSIONS[session.user.platformRole] ?? []
-    : [];
+  let platformPermissions: string[] = [];
+  if (session.user.platformRole) {
+    const [platformRoles, overrides] = await Promise.all([
+      prisma.role.findMany({
+        where: { organizationId: null, key: session.user.platformRole },
+        select: {
+          id: true,
+          permissions: {
+            include: {
+              permission: { select: { key: true, isActive: true, scope: true } },
+            },
+          },
+        },
+      }),
+      prisma.userPermission.findMany({
+        where: { userId: session.user.id },
+        include: { permission: { select: { key: true, isActive: true, scope: true } } },
+      }),
+    ]);
+
+    const rolePermissions = platformRoles.flatMap((role) =>
+      role.permissions
+        .filter((rp) => rp.permission.isActive && rp.permission.scope === 'PLATFORM')
+        .map((rp) => rp.permission.key),
+    );
+    const platformOverrides = overrides
+      .filter((override) => override.permission.isActive && override.permission.scope === 'PLATFORM')
+      .map((override) => ({ key: override.permission.key, effect: override.effect }));
+    platformPermissions = computeEffectivePermissions(rolePermissions, platformOverrides);
+  }
 
   return {
     id: session.user.id,
@@ -262,39 +303,45 @@ export async function getSessionByToken(token: string): Promise<AuthenticatedUse
     patientProfileId: session.user.patientProfile?.id ?? null,
     doctorProfileId: session.user.doctorProfile?.id ?? null,
     sessionId: session.id,
-    memberships,
-    // Platform permissions are exposed through a synthetic membership-like
-    // list so callers can authorize without knowing the storage shape.
-    ...(platformPermissions.length
-      ? {
-          memberships: [
-            ...memberships,
-            {
-              id: 'platform',
-              organizationId: 'platform',
-              organizationName: 'NABD',
-              organizationSlug: 'nabd',
-              roles: [session.user.platformRole ?? 'SUPPORT'],
-              permissions: platformPermissions,
-            },
-          ],
-        }
-      : {}),
+    memberships: session.user.platformRole
+      ? [
+          ...memberships,
+          {
+            id: 'platform',
+            organizationId: 'platform',
+            organizationName: 'NABD',
+            organizationSlug: 'nabd',
+            roles: [session.user.platformRole],
+            permissions: platformPermissions,
+          },
+        ]
+      : memberships,
   };
 }
 
 export function hasPermission(user: AuthenticatedUser, permission: string) {
   return user.memberships.some((membership) =>
-    membership.permissions.some((granted) => {
-      if (granted === permission) return true;
-      if (granted === '*') return true;
-      if (granted.endsWith(':*')) {
-        const prefix = granted.slice(0, -1);
-        return permission.startsWith(prefix);
-      }
-      return false;
-    }),
+    membership.permissions.some((granted) => matchesPermission(granted, permission)),
   );
+}
+
+/** Scope-aware check: platform routes must only trust the synthetic platform membership. */
+export function hasPlatformPermission(
+  user: Pick<AuthenticatedUser, 'memberships'>,
+  permission: string | readonly string[],
+) {
+  const platform = user.memberships.find((membership) => membership.organizationId === 'platform');
+  if (!platform) return false;
+  return hasAnyPermission(platform.permissions, permission);
+}
+
+export function hasOrganizationPermission(
+  membership: { permissions: string[] } | undefined,
+  permission: string | readonly string[],
+) {
+  if (!membership) return false;
+  const required = Array.isArray(permission) ? permission : [permission];
+  return required.every((item) => hasPermissionInSet(membership.permissions, item));
 }
 
 export async function requireSession(request: Request) {
@@ -305,17 +352,32 @@ export async function requireSession(request: Request) {
   return user;
 }
 
-export async function requirePlatformAdmin(request: Request) {
+/**
+ * Platform endpoints must name an explicit platform permission. A platform role
+ * without the required database-assigned permission is denied (403).
+ */
+export async function requirePlatformPermission(
+  request: Request,
+  permission: string | readonly string[],
+) {
   const user = await requireSession(request);
   if (!user.platformRole) {
     throw new HttpError(403, 'FORBIDDEN', 'هذه الصفحة مخصصة لإدارة المنصة');
   }
+  if (!hasPlatformPermission(user, permission)) {
+    throw new HttpError(403, 'PERMISSION_DENIED', 'لا تملك الصلاحية المطلوبة');
+  }
   return user;
+}
+
+/** Backwards-compatible baseline guard: requires an explicit platform:read grant. */
+export async function requirePlatformAdmin(request: Request) {
+  return requirePlatformPermission(request, 'platform:read');
 }
 
 export async function getTenantContext(
   request: Request,
-  permission?: string,
+  permission?: string | readonly string[],
 ): Promise<TenantContext> {
   const user = await requireSession(request);
   const url = new URL(request.url);
@@ -336,7 +398,7 @@ export async function getTenantContext(
     throw new HttpError(403, 'TENANT_FORBIDDEN', 'لا تملك صلاحية الوصول إلى هذه المؤسسة');
   }
 
-  if (permission && !membership.permissions.some((granted) => matchesPermission(granted, permission))) {
+  if (permission && !hasAnyPermission(membership.permissions, permission)) {
     throw new HttpError(403, 'PERMISSION_DENIED', 'لا تملك الصلاحية المطلوبة');
   }
 
@@ -347,14 +409,6 @@ export async function getTenantContext(
     roleKeys: membership.roles,
     permissions: membership.permissions,
   };
-}
-
-function matchesPermission(granted: string, permission: string) {
-  if (granted === '*' || granted === permission) return true;
-  if (granted.endsWith(':*')) {
-    return permission.startsWith(granted.slice(0, -1));
-  }
-  return false;
 }
 
 export class HttpError extends Error {

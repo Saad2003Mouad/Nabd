@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/portal/ui';
 export default async function OrgAffiliationsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization, membership } = await requireOrg('/org/affiliations');
+  const { organization, membership } = await requireOrg('/org/affiliations', 'org:read');
 
   const [affiliations, branches, services, org] = await Promise.all([
     prisma.doctorOrganization.findMany({

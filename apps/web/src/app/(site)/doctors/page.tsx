@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
+import { BadgeCheck, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { getLocale } from '@/lib/i18n';
 import { listBookableDoctors } from '@/lib/booking';
 import { PublicDoctorDirectory } from '@/components/site/public-doctor-directory';
@@ -45,7 +45,7 @@ export default async function DoctorsPage({
         <div className="relative mx-auto max-w-[1320px] px-6 py-12 sm:py-16">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/80 px-3 py-1.5 text-[10px] font-bold text-blue-700">
-              <Sparkles className="h-3.5 w-3.5" />
+              <BadgeCheck className="h-3.5 w-3.5" />
               {locale === 'ar' ? 'أطباء يستحقون ثقتك' : 'Doctors worthy of your trust'}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-[10px] font-bold text-emerald-700">

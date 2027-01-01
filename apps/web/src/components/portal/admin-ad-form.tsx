@@ -95,7 +95,7 @@ export function AdminAdForm({ locale, initial }: { locale: Locale; initial: Admi
     }
   }
 
-  async function changeStatus(next: 'ACTIVE' | 'PAUSED' | 'REJECTED' | 'ENDED') {
+  async function changeStatus(next: 'PENDING_REVIEW' | 'ACTIVE' | 'PAUSED' | 'REJECTED' | 'ENDED') {
     let note: string | undefined;
     if (next === 'REJECTED') {
       const input = window.prompt(ar ? 'سبب الرفض (مطلوب)' : 'Reason for rejection (required)', '');
@@ -116,7 +116,9 @@ export function AdminAdForm({ locale, initial }: { locale: Locale; initial: Admi
       await request('PATCH', { status: next, ...(note ? { note } : {}) });
       setStatus(next);
       setNotice(
-        next === 'ACTIVE'
+        next === 'PENDING_REVIEW'
+          ? ar ? 'أُرسلت الحملة للمراجعة.' : 'Campaign submitted for review.'
+          : next === 'ACTIVE'
           ? ar ? 'تم اعتماد الحملة وتفعيلها.' : 'Campaign approved and active.'
           : next === 'PAUSED'
             ? ar ? 'تم إيقاف الحملة مؤقتًا.' : 'Campaign paused.'
@@ -174,6 +176,12 @@ export function AdminAdForm({ locale, initial }: { locale: Locale; initial: Admi
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
+          {initial.canManage && status === 'DRAFT' && (
+            <button type="button" onClick={() => changeStatus('PENDING_REVIEW')} disabled={Boolean(busy)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-3 text-[9px] font-bold text-amber-800 disabled:opacity-50">
+              {busy === 'PENDING_REVIEW' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+              {ar ? 'إرسال للمراجعة' : 'Submit for review'}
+            </button>
+          )}
           {initial.canManage && status === 'PENDING_REVIEW' && (
             <>
               <button type="button" onClick={() => changeStatus('ACTIVE')} disabled={Boolean(busy)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-[9px] font-bold text-emerald-700 disabled:opacity-50">

@@ -1,13 +1,13 @@
 import { prisma } from '@nabd/db';
 import { getLocale } from '@/lib/i18n';
-import { requireOrg } from '@/lib/portal';
+import { can, requireOrg } from '@/lib/portal';
 import { OrgServices, type ServiceRow, type DepartmentOption } from '@/components/portal/org-services';
 import { PageHeader } from '@/components/portal/ui';
 
 export default async function OrgServicesPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/services');
+  const { organization, membership } = await requireOrg('/org/services', 'org:read');
 
   const [services, departments] = await Promise.all([
     prisma.organizationService.findMany({
@@ -33,6 +33,7 @@ export default async function OrgServicesPage() {
     currency: service.currency,
     isActive: service.isActive,
     isBookable: service.isBookable,
+    departmentId: service.departmentId,
     departmentName: service.department?.name ?? null,
   }));
 
@@ -48,7 +49,7 @@ export default async function OrgServicesPage() {
             : 'Define each service with duration, price, type, and department. A service is only visible to patients when active, bookable, and assigned to an authorized doctor at an active branch.'
         }
       />
-      <OrgServices locale={locale} initial={rows} departments={departmentOptions} />
+      <OrgServices locale={locale} initial={rows} departments={departmentOptions} canWrite={can(membership, 'org:write')} />
     </div>
   );
 }

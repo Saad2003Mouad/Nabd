@@ -10,7 +10,7 @@ import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from '@/componen
 export default async function OrgEmergencyAccessPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { user, membership, organization } = await requireOrg('/org/emergency-access');
+  const { user, membership, organization } = await requireOrg('/org/emergency-access', 'emergency:review');
 
   const isReviewer =
     user.platformRole === 'SUPER_ADMIN' ||

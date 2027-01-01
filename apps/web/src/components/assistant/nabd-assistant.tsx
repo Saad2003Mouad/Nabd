@@ -12,7 +12,6 @@ import {
   LockKeyhole,
   RefreshCcw,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
   X,
 } from 'lucide-react';
@@ -443,7 +442,7 @@ export function NabdAssistant({
                       {effectiveMeta[locale].title}
                     </h2>
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/80 px-1.5 py-0.5 text-[8px] font-bold text-blue-700 ring-1 ring-blue-100">
-                      <Sparkles className="h-2 w-2 text-red-500" />
+                      <HeartPulse className="h-2 w-2 text-blue-600" />
                       {effectiveMeta[locale].badge}
                     </span>
                   </div>

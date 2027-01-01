@@ -119,7 +119,7 @@ export default function PatientAssistantScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.container}>
           <View style={styles.header}>
-            <View style={styles.headerMark}><Ionicons name="sparkles" size={22} color={colors.white} /></View>
+            <View style={styles.headerMark}><Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.white} /></View>
             <View style={styles.headerCopy}>
               <Text style={[styles.eyebrow, ar && styles.rtl]}>{ar ? 'مساعدك الصحي' : 'YOUR NABD ASSISTANT'}</Text>
               <Text style={[styles.title, ar && styles.rtl]}>{ar ? 'اسأل نبض' : 'Ask NABD'}</Text>
@@ -154,14 +154,14 @@ export default function PatientAssistantScreen() {
                 {!turns.length ? <View style={styles.welcome}><Text style={[styles.welcomeTitle, ar && styles.rtl]}>{ar ? 'مرحبًا بك 👋' : 'Welcome 👋'}</Text><Text style={[styles.welcomeBody, ar && styles.rtl]}>{ar ? 'أستطيع مساعدتك في فهم ما هو مسجل في حسابك والتنقل بين خدمات نبض.' : 'I can help you understand what is recorded in your account and find your way around NABD.'}</Text></View> : null}
                 {turns.map((turn) => (
                   <View key={turn.id} style={[styles.messageRow, turn.role === 'user' ? styles.userRow : styles.assistantRow]}>
-                    {turn.role === 'assistant' ? <View style={styles.botMark}><Ionicons name="sparkles" size={14} color={colors.red} /></View> : null}
+                    {turn.role === 'assistant' ? <View style={styles.botMark}><Ionicons name="chatbubble-ellipses-outline" size={14} color={colors.red} /></View> : null}
                     <View style={[styles.bubble, turn.role === 'user' ? styles.userBubble : styles.assistantBubble]}>
                       <Text style={[styles.bubbleText, turn.role === 'user' && styles.userText, ar && styles.rtl]}>{turn.content}</Text>
                       {turn.role === 'assistant' && turn.mode ? <Text style={[styles.bubbleMeta, ar && styles.rtl]}>{turn.mode === 'external-ai' ? (ar ? 'مساعد الذكاء الاصطناعي' : 'AI assistant') : (ar ? 'وضع خصوصية داخل نبض' : 'Private NABD mode')}</Text> : null}
                     </View>
                   </View>
                 ))}
-                {busy ? <View style={[styles.messageRow, styles.assistantRow]}><View style={styles.botMark}><Ionicons name="sparkles" size={14} color={colors.red} /></View><View style={[styles.bubble, styles.assistantBubble]}><Text style={styles.typing}>{ar ? 'أراجع المعلومات المسجلة…' : 'Checking your recorded information…'}</Text></View></View> : null}
+                {busy ? <View style={[styles.messageRow, styles.assistantRow]}><View style={styles.botMark}><Ionicons name="chatbubble-ellipses-outline" size={14} color={colors.red} /></View><View style={[styles.bubble, styles.assistantBubble]}><Text style={styles.typing}>{ar ? 'أراجع المعلومات المسجلة…' : 'Checking your recorded information…'}</Text></View></View> : null}
                 {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
                 <View style={styles.suggestions}>{suggestions.map((suggestion) => <Pressable key={suggestion} disabled={busy} onPress={() => void send(suggestion)} style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}><Text style={[styles.suggestionText, ar && styles.rtl]}>{suggestion}</Text></Pressable>)}</View>
               </>

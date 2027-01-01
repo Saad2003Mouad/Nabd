@@ -66,6 +66,24 @@ enum MembershipStatus {
   ENDED
 }
 
+enum PermissionScope {
+  PLATFORM
+  ORGANIZATION
+  CLINICAL
+  PERSONAL
+}
+
+enum PermissionSensitivity {
+  STANDARD
+  ELEVATED
+  CRITICAL
+}
+
+enum PermissionEffect {
+  ALLOW
+  DENY
+}
+
 /**
  * Doctor–organization affiliation lifecycle. An affiliation only becomes ACTIVE
  * after both sides consent and the doctor's independent licence is VERIFIED.
@@ -564,35 +582,36 @@ model User {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  patientProfile           PatientProfile?
-  doctorProfile            DoctorProfile?
-  memberships              Membership[]
-  sessions                 UserSession[]
-  notifications            Notification[]
-  authoredHealthArticles   HealthArticle[]           @relation("HealthArticleAuthor")
-  reviewedHealthArticles   HealthArticle[]           @relation("HealthArticleReviewer")
-  notificationCampaigns    NotificationCampaign[]    @relation("NotificationCampaignCreator")
-  notificationPreferences  NotificationPreference[]
-  pushDevices              PushDevice[]
-  createdClinicalImports   ClinicalImportBatch[]    @relation("ClinicalImportCreator")
-  clinicalKnowledgeReviews ClinicalReviewHistory[]  @relation("ClinicalKnowledgeReviewer")
-  clinicalReviewerCredentials ClinicalReviewerCredential[] @relation("ClinicalReviewerCredentialUser")
+  patientProfile                      PatientProfile?
+  doctorProfile                       DoctorProfile?
+  memberships                         Membership[]
+  sessions                            UserSession[]
+  notifications                       Notification[]
+  authoredHealthArticles              HealthArticle[]              @relation("HealthArticleAuthor")
+  reviewedHealthArticles              HealthArticle[]              @relation("HealthArticleReviewer")
+  notificationCampaigns               NotificationCampaign[]       @relation("NotificationCampaignCreator")
+  notificationPreferences             NotificationPreference[]
+  pushDevices                         PushDevice[]
+  createdClinicalImports              ClinicalImportBatch[]        @relation("ClinicalImportCreator")
+  clinicalKnowledgeReviews            ClinicalReviewHistory[]      @relation("ClinicalKnowledgeReviewer")
+  clinicalReviewerCredentials         ClinicalReviewerCredential[] @relation("ClinicalReviewerCredentialUser")
   verifiedClinicalReviewerCredentials ClinicalReviewerCredential[] @relation("ClinicalReviewerCredentialVerifier")
-  aiPhiConsents            AiPhiConsent[]             @relation("AiPhiConsentUser")
-  mfaFactors               UserMfaFactor[]
-  clinicalSourceDocumentsCreated ClinicalSourceDocument[] @relation("ClinicalSourceDocumentCreator")
-  verifiedClinicalSources MedicalSource[] @relation("MedicalSourceVerifier")
-  verifiedClinicalSourceLicenses MedicalSourceLicense[] @relation("MedicalSourceLicenseVerifier")
-  conversationParticipants ConversationParticipant[]
-  messages                 Message[]
-  auditLogs                AuditLog[]                @relation("AuditActor")
-  emergencyAccesses        EmergencyAccess[]         @relation("EmergencyAccessActor")
-  emergencyAccessReviews   EmergencyAccess[]         @relation("EmergencyAccessReviewer")
-  files                    FileObject[]
-  consentsCreated          PatientConsent[]          @relation("ConsentCreatedBy")
-  supportTicketsRequested  SupportTicket[]           @relation("SupportRequester")
-  supportTicketsAssigned   SupportTicket[]           @relation("SupportAssignee")
-  idempotencyKeys          IdempotencyKey[]
+  aiPhiConsents                       AiPhiConsent[]               @relation("AiPhiConsentUser")
+  mfaFactors                          UserMfaFactor[]
+  clinicalSourceDocumentsCreated      ClinicalSourceDocument[]     @relation("ClinicalSourceDocumentCreator")
+  verifiedClinicalSources             MedicalSource[]              @relation("MedicalSourceVerifier")
+  verifiedClinicalSourceLicenses      MedicalSourceLicense[]       @relation("MedicalSourceLicenseVerifier")
+  conversationParticipants            ConversationParticipant[]
+  messages                            Message[]
+  auditLogs                           AuditLog[]                   @relation("AuditActor")
+  emergencyAccesses                   EmergencyAccess[]            @relation("EmergencyAccessActor")
+  emergencyAccessReviews              EmergencyAccess[]            @relation("EmergencyAccessReviewer")
+  files                               FileObject[]
+  consentsCreated                     PatientConsent[]             @relation("ConsentCreatedBy")
+  supportTicketsRequested             SupportTicket[]              @relation("SupportRequester")
+  supportTicketsAssigned              SupportTicket[]              @relation("SupportAssignee")
+  idempotencyKeys                     IdempotencyKey[]
+  permissionOverrides                 UserPermission[]
 
   @@index([status])
   @@index([platformRole])
@@ -641,20 +660,20 @@ model PatientProfile {
 }
 
 model DoctorProfile {
-  id                 String                   @id @default(cuid())
-  userId             String                   @unique
-  licenseNumber      String?
-  licenseCountry     String                   @default("YE")
-  licenseExpiry      DateTime?
-  verificationStatus DoctorVerificationStatus @default(DRAFT)
-  yearsOfExperience  Int                      @default(0)
-  bio                String?
-  specialties        String[]                 @default([])
-  qualifications     String[]                 @default([])
-  languages          String[]                 @default(["ar"])
-  travelBufferMinutes Int                     @default(15)
-  createdAt          DateTime                 @default(now())
-  updatedAt          DateTime                 @updatedAt
+  id                  String                   @id @default(cuid())
+  userId              String                   @unique
+  licenseNumber       String?
+  licenseCountry      String                   @default("YE")
+  licenseExpiry       DateTime?
+  verificationStatus  DoctorVerificationStatus @default(DRAFT)
+  yearsOfExperience   Int                      @default(0)
+  bio                 String?
+  specialties         String[]                 @default([])
+  qualifications      String[]                 @default([])
+  languages           String[]                 @default(["ar"])
+  travelBufferMinutes Int                      @default(15)
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
 
   user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   organizations         DoctorOrganization[]
@@ -705,40 +724,40 @@ model Organization {
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
-  branches              OrganizationBranch[]
-  departments           Department[]
-  roles                 Role[]
-  memberships           Membership[]
-  doctorOrganizations   DoctorOrganization[]
-  patients              OrganizationPatient[]
-  services              OrganizationService[]
-  appointments          Appointment[]
-  appointmentWaitlist   AppointmentWaitlist[]
-  encounters            ClinicalEncounter[]
-  prescriptions         Prescription[]
-  labOrders             LabOrder[]
-  imagingOrders         ImagingOrder[]
-  conversations         Conversation[]
-  invoices              Invoice[]
-  payments              Payment[]
-  subscriptions         Subscription[]
-  settings              OrganizationSetting[]
-  verificationDocuments VerificationDocument[]
-  adCampaigns           AdCampaign[]
-  files                 FileObject[]
-  notifications         Notification[]
-  auditLogs             AuditLog[]
-  consentsGranted       PatientConsent[]       @relation("ConsentGrantee")
-  consentsHeld          PatientConsent[]       @relation("ConsentGrantor")
-  referralsSent         MedicalReferral[]      @relation("ReferralSourceOrganization")
-  referralsReceived     MedicalReferral[]      @relation("ReferralDestinationOrganization")
-  clinicalCalculations  ClinicalCalculation[]
-  supportTickets        SupportTicket[]
-  idempotencyKeys       IdempotencyKey[]
-  doctorAvailabilities  DoctorAvailability[]
-  doctorLeaves          DoctorLeave[]
-  inventoryItems        InventoryItem[]
-  emergencyAccesses     EmergencyAccess[]
+  branches                  OrganizationBranch[]
+  departments               Department[]
+  roles                     Role[]
+  memberships               Membership[]
+  doctorOrganizations       DoctorOrganization[]
+  patients                  OrganizationPatient[]
+  services                  OrganizationService[]
+  appointments              Appointment[]
+  appointmentWaitlist       AppointmentWaitlist[]
+  encounters                ClinicalEncounter[]
+  prescriptions             Prescription[]
+  labOrders                 LabOrder[]
+  imagingOrders             ImagingOrder[]
+  conversations             Conversation[]
+  invoices                  Invoice[]
+  payments                  Payment[]
+  subscriptions             Subscription[]
+  settings                  OrganizationSetting[]
+  verificationDocuments     VerificationDocument[]
+  adCampaigns               AdCampaign[]
+  files                     FileObject[]
+  notifications             Notification[]
+  auditLogs                 AuditLog[]
+  consentsGranted           PatientConsent[]           @relation("ConsentGrantee")
+  consentsHeld              PatientConsent[]           @relation("ConsentGrantor")
+  referralsSent             MedicalReferral[]          @relation("ReferralSourceOrganization")
+  referralsReceived         MedicalReferral[]          @relation("ReferralDestinationOrganization")
+  clinicalCalculations      ClinicalCalculation[]
+  supportTickets            SupportTicket[]
+  idempotencyKeys           IdempotencyKey[]
+  doctorAvailabilities      DoctorAvailability[]
+  doctorLeaves              DoctorLeave[]
+  inventoryItems            InventoryItem[]
+  emergencyAccesses         EmergencyAccess[]
   laboratoryReferenceRanges LaboratoryReferenceRange[]
 
   @@index([status, type])
@@ -814,13 +833,24 @@ model Role {
 }
 
 model Permission {
-  id          String   @id @default(cuid())
-  key         String   @unique
+  id          String                @id @default(cuid())
+  key         String                @unique
   module      String
+  nameAr      String                @default("")
+  nameEn      String                @default("")
   description String?
-  createdAt   DateTime @default(now())
+  scope       PermissionScope       @default(ORGANIZATION)
+  sensitivity PermissionSensitivity @default(STANDARD)
+  isActive    Boolean               @default(true)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @default(now()) @updatedAt
 
-  roles RolePermission[]
+  roles               RolePermission[]
+  membershipOverrides MembershipPermission[]
+  userOverrides       UserPermission[]
+
+  @@index([module, isActive])
+  @@index([scope])
 }
 
 model RolePermission {
@@ -834,22 +864,25 @@ model RolePermission {
 }
 
 model Membership {
-  id             String           @id @default(cuid())
-  userId         String
-  organizationId String
-  status         MembershipStatus @default(INVITED)
-  title          String?
-  employeeCode   String?
-  invitedById    String?
-  invitedAt      DateTime?
-  joinedAt       DateTime?
-  endedAt        DateTime?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  id              String           @id @default(cuid())
+  userId          String
+  organizationId  String
+  status          MembershipStatus @default(INVITED)
+  title           String?
+  employeeCode    String?
+  invitedById     String?
+  invitedAt       DateTime?
+  inviteTokenHash String?          @unique
+  inviteExpiresAt DateTime?
+  joinedAt        DateTime?
+  endedAt         DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
-  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  roles        MembershipRole[]
+  user                User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization        Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  roles               MembershipRole[]
+  permissionOverrides MembershipPermission[]
 
   @@unique([userId, organizationId])
   @@index([organizationId, status])
@@ -863,6 +896,41 @@ model MembershipRole {
   role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@id([membershipId, roleId])
+}
+
+/// Explicit per-member permission override. DENY removes a role-inherited
+/// permission; ALLOW adds a single permission within the actor's delegation
+/// ceiling. Effective permissions are always computed on the server.
+model MembershipPermission {
+  membershipId String
+  permissionId String
+  effect       PermissionEffect @default(ALLOW)
+  reason       String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @default(now()) @updatedAt
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, permissionId])
+  @@index([permissionId])
+}
+
+/// Explicit platform-user permission override, used by the platform permission
+/// console. Only PLATFORM-scoped permissions can be attached here.
+model UserPermission {
+  userId       String
+  permissionId String
+  effect       PermissionEffect @default(ALLOW)
+  reason       String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @default(now()) @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+  @@index([permissionId])
 }
 
 model DoctorOrganization {
@@ -885,9 +953,9 @@ model DoctorOrganization {
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
 
-  doctorProfile      DoctorProfile                @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
-  organization       Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  branch             OrganizationBranch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  doctorProfile      DoctorProfile               @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  organization       Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch             OrganizationBranch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
   authorizedServices DoctorOrganizationService[]
 
   @@index([doctorProfileId, organizationId, branchId])
@@ -990,9 +1058,9 @@ model OrganizationService {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  organization        Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  department          Department?                  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  appointments        Appointment[]
+  organization         Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department           Department?                 @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  appointments         Appointment[]
   doctorAuthorizations DoctorOrganizationService[]
 
   @@unique([organizationId, code])
@@ -1128,11 +1196,11 @@ model ClinicalCalculation {
   interpretation        String?
   createdAt             DateTime @default(now())
 
-  patientProfile      PatientProfile      @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
-  organization        Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  organizationPatient OrganizationPatient @relation(fields: [organizationPatientId], references: [id], onDelete: Cascade)
-  doctorProfile       DoctorProfile       @relation(fields: [doctorProfileId], references: [id], onDelete: Restrict)
-  encounter           ClinicalEncounter?  @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  patientProfile      PatientProfile             @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  organization        Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationPatient OrganizationPatient        @relation(fields: [organizationPatientId], references: [id], onDelete: Cascade)
+  doctorProfile       DoctorProfile              @relation(fields: [doctorProfileId], references: [id], onDelete: Restrict)
+  encounter           ClinicalEncounter?         @relation(fields: [encounterId], references: [id], onDelete: SetNull)
   knowledgeVersion    ClinicalCalculatorVersion? @relation(fields: [knowledgeVersionId], references: [id], onDelete: SetNull)
 
   @@index([patientProfileId, createdAt])
@@ -1503,18 +1571,18 @@ enum AiPhiConsentStatus {
 }
 
 model AiPhiConsent {
-  id             String              @id @default(cuid())
+  id             String             @id @default(cuid())
   userId         String
   scope          AiPhiConsentScope
-  status         AiPhiConsentStatus  @default(ACTIVE)
+  status         AiPhiConsentStatus @default(ACTIVE)
   consentVersion String
-  grantedAt      DateTime            @default(now())
+  grantedAt      DateTime           @default(now())
   expiresAt      DateTime?
   revokedAt      DateTime?
   ip             String?
   userAgent      String?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 
   user User @relation("AiPhiConsentUser", fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1683,16 +1751,16 @@ model Message {
  * migration moves existing attachment bytes to private object storage.
  */
 model MessageAttachment {
-  id            String   @id @default(cuid())
-  messageId     String
-  fileObjectId  String?  @unique
-  fileName      String
-  mimeType      String
-  sizeBytes     Int
-  data          Bytes?
-  createdAt     DateTime @default(now())
+  id           String   @id @default(cuid())
+  messageId    String
+  fileObjectId String?  @unique
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  data         Bytes?
+  createdAt    DateTime @default(now())
 
-  message    Message    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  message    Message     @relation(fields: [messageId], references: [id], onDelete: Cascade)
   fileObject FileObject? @relation(fields: [fileObjectId], references: [id], onDelete: SetNull)
 
   @@index([messageId])
@@ -1721,12 +1789,17 @@ model Notification {
 
 model HealthArticle {
   id               String              @id @default(cuid())
-  slug             String              @unique
+  slug             String
   locale           String              @default("ar")
   title            String
   summary          String
   body             String              @db.Text
   category         String
+  coverImageUrl    String?
+  coverImageAlt    String?
+  readMinutes      Int?
+  keyPoints        Json?
+  seekCare         Json?
   sourceReferences Json?
   status           HealthArticleStatus @default(DRAFT)
   authorId         String
@@ -1739,6 +1812,7 @@ model HealthArticle {
   author   User  @relation("HealthArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   reviewer User? @relation("HealthArticleReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
 
+  @@unique([slug, locale])
   @@index([status, locale, publishedAt])
   @@index([authorId, createdAt])
 }
@@ -2124,8 +2198,8 @@ model DoctorApplication {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model MedicalSource {
-  id                 String                 @id @default(cuid())
-  key                String                 @unique
+  id                 String                   @id @default(cuid())
+  key                String                   @unique
   name               String
   publisher          String?
   kind               MedicalSourceKind
@@ -2135,48 +2209,48 @@ model MedicalSource {
   verificationStatus SourceVerificationStatus @default(UNVERIFIED)
   verifiedAt         DateTime?
   verifiedById       String?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @updatedAt
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
 
-  licenses       MedicalSourceLicense[]
-  versions       MedicalSourceVersion[]
-  identifiers    SourceRecordIdentifier[]
-  evidence       ClinicalEvidenceRecord[]
-  sourceDocuments ClinicalSourceDocument[]
-  ingredientSynonyms ActiveIngredientSynonym[]
+  licenses               MedicalSourceLicense[]
+  versions               MedicalSourceVersion[]
+  identifiers            SourceRecordIdentifier[]
+  evidence               ClinicalEvidenceRecord[]
+  sourceDocuments        ClinicalSourceDocument[]
+  ingredientSynonyms     ActiveIngredientSynonym[]
   laboratoryTestSynonyms LaboratoryTestSynonym[]
-  localMarketProducts LocalMarketProduct[]
-  localProductPrices LocalProductPrice[]
-  verifiedBy User? @relation("MedicalSourceVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  localMarketProducts    LocalMarketProduct[]
+  localProductPrices     LocalProductPrice[]
+  verifiedBy             User?                     @relation("MedicalSourceVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
 
   @@index([kind, verificationStatus])
   @@index([countryCode, kind])
 }
 
 model MedicalSourceLicense {
-  id                     String            @id @default(cuid())
-  sourceId               String
-  identifier             String?
-  name                   String
-  termsUrl               String?
-  useType                SourceLicenseUse  @default(UNKNOWN)
-  commercialUse          SourceLicenseStatus @default(UNKNOWN)
-  redistribution         SourceLicenseStatus @default(UNKNOWN)
-  attributionRequired    Boolean?
-  shareAlike             Boolean?
-  notes                  String?
-  verifiedAt             DateTime?
-  verifiedById           String?
-  operationalUseAllowed  Boolean           @default(false)
-  restrictionReason      String?
-  createdAt              DateTime          @default(now())
-  updatedAt              DateTime          @updatedAt
+  id                    String              @id @default(cuid())
+  sourceId              String
+  identifier            String?
+  name                  String
+  termsUrl              String?
+  useType               SourceLicenseUse    @default(UNKNOWN)
+  commercialUse         SourceLicenseStatus @default(UNKNOWN)
+  redistribution        SourceLicenseStatus @default(UNKNOWN)
+  attributionRequired   Boolean?
+  shareAlike            Boolean?
+  notes                 String?
+  verifiedAt            DateTime?
+  verifiedById          String?
+  operationalUseAllowed Boolean             @default(false)
+  restrictionReason     String?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
 
-  source        MedicalSource         @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  versions      MedicalSourceVersion[]
+  source          MedicalSource            @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  versions        MedicalSourceVersion[]
   sourceDocuments ClinicalSourceDocument[]
-  evidence      ClinicalEvidenceRecord[]
-  verifiedBy    User?          @relation("MedicalSourceLicenseVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  evidence        ClinicalEvidenceRecord[]
+  verifiedBy      User?                    @relation("MedicalSourceLicenseVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
 
   @@unique([sourceId, identifier])
   @@index([commercialUse, redistribution])
@@ -2184,33 +2258,33 @@ model MedicalSourceLicense {
 }
 
 model MedicalSourceVersion {
-  id            String             @id @default(cuid())
-  sourceId      String
-  licenseId     String?
-  version       String
-  releaseDate   DateTime?
-  publishedAt   DateTime?
-  sourceUrl     String?
-  checksum      String?
-  status        SourceVersionStatus @default(AVAILABLE)
-  notes         String?
-  lastImportBatchId String?
-  lastImportStatus  ClinicalImportStatus?
+  id                   String                @id @default(cuid())
+  sourceId             String
+  licenseId            String?
+  version              String
+  releaseDate          DateTime?
+  publishedAt          DateTime?
+  sourceUrl            String?
+  checksum             String?
+  status               SourceVersionStatus   @default(AVAILABLE)
+  notes                String?
+  lastImportBatchId    String?
+  lastImportStatus     ClinicalImportStatus?
   lastImportFinishedAt DateTime?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
 
-  source          MedicalSource            @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  license         MedicalSourceLicense?     @relation(fields: [licenseId], references: [id], onDelete: SetNull)
-  identifiers     SourceRecordIdentifier[]
-  evidence        ClinicalEvidenceRecord[]
-  sourceDocuments ClinicalSourceDocument[]
-  importBatches   ClinicalImportBatch[]
-  classifications DrugClassification[]
-  guidelines      ClinicalGuidelineVersion[]
-  localMarketProducts LocalMarketProduct[]
-  doseGuidelines DoseGuideline[]
-  localProductPrices LocalProductPrice[]
+  source                    MedicalSource              @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  license                   MedicalSourceLicense?      @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+  identifiers               SourceRecordIdentifier[]
+  evidence                  ClinicalEvidenceRecord[]
+  sourceDocuments           ClinicalSourceDocument[]
+  importBatches             ClinicalImportBatch[]
+  classifications           DrugClassification[]
+  guidelines                ClinicalGuidelineVersion[]
+  localMarketProducts       LocalMarketProduct[]
+  doseGuidelines            DoseGuideline[]
+  localProductPrices        LocalProductPrice[]
   laboratoryReferenceRanges LaboratoryReferenceRange[]
   laboratoryUnitConversions LaboratoryUnitConversion[]
 
@@ -2230,7 +2304,7 @@ model SourceRecordIdentifier {
   recordChecksum  String?
   importedAt      DateTime @default(now())
 
-  source        MedicalSource        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  source        MedicalSource         @relation(fields: [sourceId], references: [id], onDelete: Cascade)
   sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
 
   @@unique([sourceId, entityType, externalId])
@@ -2239,7 +2313,7 @@ model SourceRecordIdentifier {
 }
 
 model ClinicalEvidenceRecord {
-  id              String               @id @default(cuid())
+  id              String                @id @default(cuid())
   sourceId        String?
   sourceVersionId String?
   licenseId       String?
@@ -2258,20 +2332,20 @@ model ClinicalEvidenceRecord {
   checksum        String?
   reviewStatus    KnowledgeReviewStatus @default(IMPORTED)
   reviewedAt      DateTime?
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
 
-  source        MedicalSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
-  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
-  license       MedicalSourceLicense?  @relation(fields: [licenseId], references: [id], onDelete: SetNull)
-  links         ClinicalEvidenceLink[]
-  drugInteractions DrugInteractionEvidence[]
-  drugSafetyRules DrugSafetyRuleEvidence[]
-  crossReactivities AllergyCrossReactivityEvidence[]
-  doseGuidelines DoseGuidelineEvidence[]
+  source                    MedicalSource?                    @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  sourceVersion             MedicalSourceVersion?             @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  license                   MedicalSourceLicense?             @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+  links                     ClinicalEvidenceLink[]
+  drugInteractions          DrugInteractionEvidence[]
+  drugSafetyRules           DrugSafetyRuleEvidence[]
+  crossReactivities         AllergyCrossReactivityEvidence[]
+  doseGuidelines            DoseGuidelineEvidence[]
   laboratoryReferenceRanges LaboratoryReferenceEvidence[]
-  calculatorVersions CalculatorVersionEvidence[]
-  guidelineRecommendations GuidelineRecommendationEvidence[]
+  calculatorVersions        CalculatorVersionEvidence[]
+  guidelineRecommendations  GuidelineRecommendationEvidence[]
 
   @@unique([sourceId, externalId])
   @@unique([doi])
@@ -2281,13 +2355,13 @@ model ClinicalEvidenceRecord {
 }
 
 model ClinicalEvidenceLink {
-  id          String                 @id @default(cuid())
-  evidenceId  String
-  entityType  String
-  entityId    String
-  relation    ClinicalEvidenceRelation
-  context     String?
-  createdAt   DateTime               @default(now())
+  id         String                   @id @default(cuid())
+  evidenceId String
+  entityType String
+  entityId   String
+  relation   ClinicalEvidenceRelation
+  context    String?
+  createdAt  DateTime                 @default(now())
 
   evidence ClinicalEvidenceRecord @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
 
@@ -2313,13 +2387,13 @@ enum ClinicalReviewerCredentialStatus {
 // different user (no self-verification). Administrative platform roles alone
 // never satisfy clinical approval eligibility.
 model ClinicalReviewerCredential {
-  id               String                        @id @default(cuid())
+  id               String                           @id @default(cuid())
   userId           String
   credentialType   ClinicalReviewerCredentialType
   status           ClinicalReviewerCredentialStatus @default(PENDING)
   licenseNumber    String
   issuingAuthority String
-  countryCode      String                        @default("YE")
+  countryCode      String                           @default("YE")
   specialty        String?
   issuedAt         DateTime?
   expiresAt        DateTime?
@@ -2327,12 +2401,12 @@ model ClinicalReviewerCredential {
   verifiedById     String?
   revokedAt        DateTime?
   notes            String?
-  createdAt        DateTime                      @default(now())
-  updatedAt        DateTime                      @updatedAt
+  createdAt        DateTime                         @default(now())
+  updatedAt        DateTime                         @updatedAt
 
-  user           User                   @relation("ClinicalReviewerCredentialUser", fields: [userId], references: [id], onDelete: Cascade)
-  verifiedBy     User?                  @relation("ClinicalReviewerCredentialVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
-  reviewHistory  ClinicalReviewHistory[]
+  user          User                    @relation("ClinicalReviewerCredentialUser", fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy    User?                   @relation("ClinicalReviewerCredentialVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  reviewHistory ClinicalReviewHistory[]
 
   @@index([userId, status, expiresAt])
   @@index([credentialType, status, expiresAt])
@@ -2340,13 +2414,13 @@ model ClinicalReviewerCredential {
 }
 
 model ClinicalReviewHistory {
-  id                   String                 @id @default(cuid())
+  id                   String                  @id @default(cuid())
   entityType           String
   entityId             String
   decision             KnowledgeReviewDecision
   reviewerId           String
   reviewerCredentialId String?
-  reviewedAt           DateTime               @default(now())
+  reviewedAt           DateTime                @default(now())
   comment              String?
   reason               String?
   previousState        Json?
@@ -2354,7 +2428,7 @@ model ClinicalReviewHistory {
   previousHash         String?
   entryHash            String?
 
-  reviewer           User                       @relation("ClinicalKnowledgeReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewer           User                        @relation("ClinicalKnowledgeReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
   reviewerCredential ClinicalReviewerCredential? @relation(fields: [reviewerCredentialId], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId, reviewedAt])
@@ -2364,27 +2438,27 @@ model ClinicalReviewHistory {
 }
 
 model ClinicalSourceDocument {
-  id              String   @id @default(cuid())
-  sourceId        String
-  sourceVersionId String?
-  licenseId       String?
-  externalId      String?
-  title           String
-  documentType    String
-  sourceUrl       String?
-  language          String?
-  countryCode       String?
-  checksum          String?
-  storageProvider   String?
-  objectStorageKey  String?
-  effectiveAt       DateTime?
-  retrievedAt     DateTime?
-  metadata        Json?
-  createdById     String?
-  createdAt       DateTime @default(now())
+  id               String    @id @default(cuid())
+  sourceId         String
+  sourceVersionId  String?
+  licenseId        String?
+  externalId       String?
+  title            String
+  documentType     String
+  sourceUrl        String?
+  language         String?
+  countryCode      String?
+  checksum         String?
+  storageProvider  String?
+  objectStorageKey String?
+  effectiveAt      DateTime?
+  retrievedAt      DateTime?
+  metadata         Json?
+  createdById      String?
+  createdAt        DateTime  @default(now())
 
-  source        MedicalSource         @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  source        MedicalSource          @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  sourceVersion MedicalSourceVersion?  @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
   license       MedicalSourceLicense?  @relation(fields: [licenseId], references: [id], onDelete: SetNull)
   createdBy     User?                  @relation("ClinicalSourceDocumentCreator", fields: [createdById], references: [id], onDelete: SetNull)
   records       ClinicalSourceRecord[]
@@ -2396,25 +2470,25 @@ model ClinicalSourceDocument {
 // A source-native record is retained independently from canonical clinical entities.
 // Large section text is stored one section per row to preserve label/page provenance.
 model ClinicalSourceRecord {
-  id              String                 @id @default(cuid())
+  id               String                @id @default(cuid())
   sourceDocumentId String
-  externalId      String
-  recordType      String
-  sourceLocator   String?
-  sourceUrl       String?
-  recordChecksum  String?
-  metadata        Json?
+  externalId       String
+  recordType       String
+  sourceLocator    String?
+  sourceUrl        String?
+  recordChecksum   String?
+  metadata         Json?
   processingStatus String?
-  ocrNeeded       Boolean                @default(false)
+  ocrNeeded        Boolean               @default(false)
   extractionReason String?
-  priority        Int                    @default(100)
-  processedAt     DateTime?
-  reviewStatus    KnowledgeReviewStatus  @default(IMPORTED)
-  importedAt      DateTime               @default(now())
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  priority         Int                   @default(100)
+  processedAt      DateTime?
+  reviewStatus     KnowledgeReviewStatus @default(IMPORTED)
+  importedAt       DateTime              @default(now())
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
 
-  sourceDocument ClinicalSourceDocument         @relation(fields: [sourceDocumentId], references: [id], onDelete: Cascade)
+  sourceDocument ClinicalSourceDocument          @relation(fields: [sourceDocumentId], references: [id], onDelete: Cascade)
   sections       ClinicalSourceDocumentSection[]
 
   @@unique([sourceDocumentId, externalId])
@@ -2424,21 +2498,21 @@ model ClinicalSourceRecord {
 }
 
 model ClinicalSourceDocumentSection {
-  id             String   @id @default(cuid())
-  sourceRecordId String
-  sectionCode    String
-  sectionTitle   String?
-  content        String   @db.Text
-  language       String?
-  pageNumber     Int?
-  paragraphIndex Int?
-  sourceLocator  String?
-  sectionOrder   Int      @default(0)
-  checksum       String?
-  rtl            Boolean  @default(false)
-  isRawFallback  Boolean  @default(false)
+  id               String   @id @default(cuid())
+  sourceRecordId   String
+  sectionCode      String
+  sectionTitle     String?
+  content          String   @db.Text
+  language         String?
+  pageNumber       Int?
+  paragraphIndex   Int?
+  sourceLocator    String?
+  sectionOrder     Int      @default(0)
+  checksum         String?
+  rtl              Boolean  @default(false)
+  isRawFallback    Boolean  @default(false)
   extractionReason String?
-  createdAt      DateTime @default(now())
+  createdAt        DateTime @default(now())
 
   sourceRecord ClinicalSourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
 
@@ -2448,27 +2522,27 @@ model ClinicalSourceDocumentSection {
 }
 
 model ClinicalImportBatch {
-  id              String              @id @default(cuid())
+  id              String               @id @default(cuid())
   sourceVersionId String
   createdById     String?
-  idempotencyKey  String              @unique
+  idempotencyKey  String               @unique
   importerVersion String
   inputChecksum   String
   status          ClinicalImportStatus @default(QUEUED)
-  queuedAt        DateTime            @default(now())
+  queuedAt        DateTime             @default(now())
   startedAt       DateTime?
   completedAt     DateTime?
-  recordsRead     Int                 @default(0)
-  recordsCreated  Int                 @default(0)
-  recordsUpdated  Int                 @default(0)
-  recordsSkipped  Int                 @default(0)
-  recordsFailed   Int                 @default(0)
+  recordsRead     Int                  @default(0)
+  recordsCreated  Int                  @default(0)
+  recordsUpdated  Int                  @default(0)
+  recordsSkipped  Int                  @default(0)
+  recordsFailed   Int                  @default(0)
   summary         Json?
 
-  sourceVersion MedicalSourceVersion @relation(fields: [sourceVersionId], references: [id], onDelete: Restrict)
-  createdBy     User?                @relation("ClinicalImportCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  errors        ClinicalImportError[]
-  stagedRecords ClinicalImportStagedRecord[]
+  sourceVersion       MedicalSourceVersion         @relation(fields: [sourceVersionId], references: [id], onDelete: Restrict)
+  createdBy           User?                        @relation("ClinicalImportCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  errors              ClinicalImportError[]
+  stagedRecords       ClinicalImportStagedRecord[]
   crosswalkCandidates ClinicalCrosswalkCandidate[]
 
   @@index([sourceVersionId, status, queuedAt])
@@ -2505,25 +2579,25 @@ model ClinicalCrosswalkCandidate {
 // Unresolved or ambiguous records remain inspectable for repeatable/manual mapping.
 // Source payloads are optional because identifiers and provenance may be sufficient.
 model ClinicalImportStagedRecord {
-  id               String                @id @default(cuid())
-  batchId          String
-  entityType       String
-  externalRecordId String
-  sourceLocator    String?
-  recordChecksum   String?
-  normalizedData   Json?
-  status           ClinicalStagingStatus @default(STAGED)
+  id                  String                @id @default(cuid())
+  batchId             String
+  entityType          String
+  externalRecordId    String
+  sourceLocator       String?
+  recordChecksum      String?
+  normalizedData      Json?
+  status              ClinicalStagingStatus @default(STAGED)
   matchClassification String?
-  matchConfidence  Decimal?              @db.Decimal(5, 4)
-  candidateIds     Json?
-  reason           String?
-  sourceNativeId   String?
-  evidenceSource   String?
-  errorCode        String?
-  errorMessage     String?
-  attempts         Int                   @default(0)
-  createdAt        DateTime              @default(now())
-  updatedAt        DateTime              @updatedAt
+  matchConfidence     Decimal?              @db.Decimal(5, 4)
+  candidateIds        Json?
+  reason              String?
+  sourceNativeId      String?
+  evidenceSource      String?
+  errorCode           String?
+  errorMessage        String?
+  attempts            Int                   @default(0)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
 
   batch ClinicalImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
 
@@ -2533,16 +2607,16 @@ model ClinicalImportStagedRecord {
 }
 
 model ClinicalImportError {
-  id                     String                    @id @default(cuid())
-  batchId                String
-  severity               ClinicalImportErrorSeverity
-  entityType             String?
-  externalRecordId       String?
-  errorCode              String
-  message                String
-  details                Json?
-  attempts               Int                       @default(1)
-  createdAt              DateTime                  @default(now())
+  id               String                      @id @default(cuid())
+  batchId          String
+  severity         ClinicalImportErrorSeverity
+  entityType       String?
+  externalRecordId String?
+  errorCode        String
+  message          String
+  details          Json?
+  attempts         Int                         @default(1)
+  createdAt        DateTime                    @default(now())
 
   batch ClinicalImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
 
@@ -2551,37 +2625,37 @@ model ClinicalImportError {
 }
 
 model ActiveIngredient {
-  id               String                 @id @default(cuid())
-  canonicalName    String
-  normalizedName   String                 @unique
-  ingredientType   IngredientType         @default(ACTIVE)
-  description      String?
-  reviewStatus     KnowledgeReviewStatus  @default(IMPORTED)
-  reviewedAt       DateTime?
-  createdAt        DateTime               @default(now())
-  updatedAt        DateTime               @updatedAt
+  id             String                @id @default(cuid())
+  canonicalName  String
+  normalizedName String                @unique
+  ingredientType IngredientType        @default(ACTIVE)
+  description    String?
+  reviewStatus   KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt     DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
 
-  synonyms              ActiveIngredientSynonym[]
-  productIngredients    DrugProductIngredient[]
-  interactionsAsFirst   DrugInteraction[] @relation("DrugInteractionFirstIngredient")
-  interactionsAsSecond  DrugInteraction[] @relation("DrugInteractionSecondIngredient")
-  safetyRules           DrugSafetyRule[]
-  crossReactivitiesAsA  AllergyCrossReactivity[] @relation("CrossReactivityFirst")
-  crossReactivitiesAsB  AllergyCrossReactivity[] @relation("CrossReactivitySecond")
-  doseGuidelines        DoseGuideline[]
+  synonyms             ActiveIngredientSynonym[]
+  productIngredients   DrugProductIngredient[]
+  interactionsAsFirst  DrugInteraction[]         @relation("DrugInteractionFirstIngredient")
+  interactionsAsSecond DrugInteraction[]         @relation("DrugInteractionSecondIngredient")
+  safetyRules          DrugSafetyRule[]
+  crossReactivitiesAsA AllergyCrossReactivity[]  @relation("CrossReactivityFirst")
+  crossReactivitiesAsB AllergyCrossReactivity[]  @relation("CrossReactivitySecond")
+  doseGuidelines       DoseGuideline[]
 
   @@index([canonicalName])
   @@index([reviewStatus, ingredientType])
 }
 
 model ActiveIngredientSynonym {
-  id                 String   @id @default(cuid())
-  ingredientId       String
-  name               String
-  normalizedName     String
-  language           String?
-  sourceId           String?
-  createdAt          DateTime @default(now())
+  id             String   @id @default(cuid())
+  ingredientId   String
+  name           String
+  normalizedName String
+  language       String?
+  sourceId       String?
+  createdAt      DateTime @default(now())
 
   ingredient ActiveIngredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
   source     MedicalSource?   @relation(fields: [sourceId], references: [id], onDelete: SetNull)
@@ -2591,16 +2665,16 @@ model ActiveIngredientSynonym {
 }
 
 model DrugManufacturer {
-  id            String   @id @default(cuid())
-  name          String
-  normalizedName String  @unique
-  countryCode   String?
-  website       String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String   @id @default(cuid())
+  name           String
+  normalizedName String   @unique
+  countryCode    String?
+  website        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  products DrugProduct[]
-  brands   DrugBrand[]
+  products            DrugProduct[]
+  brands              DrugBrand[]
   localMarketProducts LocalMarketProduct[]
 
   @@index([name])
@@ -2641,31 +2715,31 @@ model DrugRoute {
   normalizedName String
   createdAt      DateTime @default(now())
 
-  products DrugProduct[]
+  products       DrugProduct[]
   doseGuidelines DoseGuideline[]
-  productRoutes DrugProductRoute[]
+  productRoutes  DrugProductRoute[]
 }
 
 model DrugProduct {
-  id                String                @id @default(cuid())
-  canonicalName     String
-  normalizedName    String
-  kind              ProductKind           @default(GENERIC)
-  dosageFormId      String?
-  routeId           String?
-  manufacturerId    String?
-  brandId           String?
+  id                 String                @id @default(cuid())
+  canonicalName      String
+  normalizedName     String
+  kind               ProductKind           @default(GENERIC)
+  dosageFormId       String?
+  routeId            String?
+  manufacturerId     String?
+  brandId            String?
   packageDescription String?
-  countryCode       String?
-  reviewStatus      KnowledgeReviewStatus @default(IMPORTED)
-  reviewedAt        DateTime?
-  createdAt         DateTime              @default(now())
-  updatedAt         DateTime              @updatedAt
+  countryCode        String?
+  reviewStatus       KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt         DateTime?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
 
-  dosageForm      DrugDosageForm?       @relation(fields: [dosageFormId], references: [id], onDelete: SetNull)
-  route           DrugRoute?            @relation(fields: [routeId], references: [id], onDelete: SetNull)
-  manufacturer    DrugManufacturer?     @relation(fields: [manufacturerId], references: [id], onDelete: SetNull)
-  brand           DrugBrand?            @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  dosageForm      DrugDosageForm?             @relation(fields: [dosageFormId], references: [id], onDelete: SetNull)
+  route           DrugRoute?                  @relation(fields: [routeId], references: [id], onDelete: SetNull)
+  manufacturer    DrugManufacturer?           @relation(fields: [manufacturerId], references: [id], onDelete: SetNull)
+  brand           DrugBrand?                  @relation(fields: [brandId], references: [id], onDelete: SetNull)
   ingredients     DrugProductIngredient[]
   routes          DrugProductRoute[]
   classifications DrugProductClassification[]
@@ -2697,17 +2771,17 @@ model DrugProductRoute {
 }
 
 model DrugProductIngredient {
-  id            String   @id @default(cuid())
-  productId     String
-  ingredientId  String
-  strengthValue Decimal? @db.Decimal(14, 6)
-  strengthUnitId String?
-  basisValue    Decimal? @db.Decimal(14, 6)
-  basisUnitId   String?
-  strengthRaw   String?
-  strengthKind  DrugStrengthKind @default(UNKNOWN)
+  id                  String           @id @default(cuid())
+  productId           String
+  ingredientId        String
+  strengthValue       Decimal?         @db.Decimal(14, 6)
+  strengthUnitId      String?
+  basisValue          Decimal?         @db.Decimal(14, 6)
+  basisUnitId         String?
+  strengthRaw         String?
+  strengthKind        DrugStrengthKind @default(UNKNOWN)
   strengthParseReason String?
-  createdAt     DateTime @default(now())
+  createdAt           DateTime         @default(now())
 
   product      DrugProduct      @relation(fields: [productId], references: [id], onDelete: Cascade)
   ingredient   ActiveIngredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
@@ -2719,7 +2793,7 @@ model DrugProductIngredient {
 }
 
 model DrugClassification {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   sourceVersionId String?
   system          String
   code            String
@@ -2728,12 +2802,12 @@ model DrugClassification {
   parentId        String?
   validFrom       DateTime?
   validUntil      DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
-  parent        DrugClassification?   @relation("DrugClassificationTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children      DrugClassification[]  @relation("DrugClassificationTree")
+  sourceVersion MedicalSourceVersion?       @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  parent        DrugClassification?         @relation("DrugClassificationTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children      DrugClassification[]        @relation("DrugClassificationTree")
   products      DrugProductClassification[]
 
   @@unique([system, code, sourceVersionId])
@@ -2754,32 +2828,32 @@ model DrugProductClassification {
 }
 
 model LocalMarketProduct {
-  id                    String                 @id @default(cuid())
-  productId             String
-  countryCode           String                 @default("YE")
-  registrationNumber    String?
-  registrationAuthority String?
-  regulatoryStatus      DrugRegulatoryStatus   @default(UNKNOWN)
-  registrationDate      DateTime?
-  registrationExpiresAt DateTime?
-  localBrandName        String?
-  localManufacturerId   String?
-  authorizedAgent       String?
-  countryOfOrigin       String?
-  packageDescription    String?
-  availabilityStatus    LocalAvailabilityStatus @default(UNKNOWN)
+  id                     String                  @id @default(cuid())
+  productId              String
+  countryCode            String                  @default("YE")
+  registrationNumber     String?
+  registrationAuthority  String?
+  regulatoryStatus       DrugRegulatoryStatus    @default(UNKNOWN)
+  registrationDate       DateTime?
+  registrationExpiresAt  DateTime?
+  localBrandName         String?
+  localManufacturerId    String?
+  authorizedAgent        String?
+  countryOfOrigin        String?
+  packageDescription     String?
+  availabilityStatus     LocalAvailabilityStatus @default(UNKNOWN)
   availabilityVerifiedAt DateTime?
-  sourceId              String?
-  sourceVersionId       String?
-  reviewStatus          KnowledgeReviewStatus  @default(IMPORTED)
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
+  sourceId               String?
+  sourceVersionId        String?
+  reviewStatus           KnowledgeReviewStatus   @default(IMPORTED)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
 
-  product    DrugProduct          @relation(fields: [productId], references: [id], onDelete: Cascade)
-  source     MedicalSource?       @relation(fields: [sourceId], references: [id], onDelete: SetNull)
-  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
-  localManufacturer DrugManufacturer? @relation(fields: [localManufacturerId], references: [id], onDelete: SetNull)
-  prices     LocalProductPrice[]
+  product           DrugProduct           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  source            MedicalSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  sourceVersion     MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  localManufacturer DrugManufacturer?     @relation(fields: [localManufacturerId], references: [id], onDelete: SetNull)
+  prices            LocalProductPrice[]
 
   @@unique([countryCode, registrationAuthority, registrationNumber])
   @@index([countryCode, regulatoryStatus, availabilityStatus])
@@ -2787,21 +2861,21 @@ model LocalMarketProduct {
 }
 
 model LocalProductPrice {
-  id                  String   @id @default(cuid())
+  id                   String                @id @default(cuid())
   localMarketProductId String
-  amount              Decimal  @db.Decimal(14, 4)
-  currencyCode        String
-  packageDescription  String?
-  sourceUrl           String?
-  sourceId            String?
-  sourceVersionId     String?
-  observedAt          DateTime
-  expiresAt           DateTime?
-  reviewStatus        KnowledgeReviewStatus @default(IMPORTED)
-  createdAt           DateTime @default(now())
+  amount               Decimal               @db.Decimal(14, 4)
+  currencyCode         String
+  packageDescription   String?
+  sourceUrl            String?
+  sourceId             String?
+  sourceVersionId      String?
+  observedAt           DateTime
+  expiresAt            DateTime?
+  reviewStatus         KnowledgeReviewStatus @default(IMPORTED)
+  createdAt            DateTime              @default(now())
 
-  localMarketProduct LocalMarketProduct @relation(fields: [localMarketProductId], references: [id], onDelete: Cascade)
-  source             MedicalSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  localMarketProduct LocalMarketProduct    @relation(fields: [localMarketProductId], references: [id], onDelete: Cascade)
+  source             MedicalSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
   sourceVersion      MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
 
   @@index([localMarketProductId, observedAt])
@@ -2809,23 +2883,23 @@ model LocalProductPrice {
 }
 
 model DrugInteraction {
-  id                 String                 @id @default(cuid())
-  ingredientAId      String
-  ingredientBId      String
-  severity           ClinicalInteractionSeverity @default(UNKNOWN)
-  description        String?
-  mechanism          String?
-  clinicalEffects    String?
-  management         String?
-  evidenceSummary    String?
-  reviewStatus       KnowledgeReviewStatus  @default(IMPORTED)
-  reviewedAt         DateTime?
-  lastVerifiedAt     DateTime?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @updatedAt
+  id              String                      @id @default(cuid())
+  ingredientAId   String
+  ingredientBId   String
+  severity        ClinicalInteractionSeverity @default(UNKNOWN)
+  description     String?
+  mechanism       String?
+  clinicalEffects String?
+  management      String?
+  evidenceSummary String?
+  reviewStatus    KnowledgeReviewStatus       @default(IMPORTED)
+  reviewedAt      DateTime?
+  lastVerifiedAt  DateTime?
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
 
-  ingredientA ActiveIngredient @relation("DrugInteractionFirstIngredient", fields: [ingredientAId], references: [id], onDelete: Restrict)
-  ingredientB ActiveIngredient @relation("DrugInteractionSecondIngredient", fields: [ingredientBId], references: [id], onDelete: Restrict)
+  ingredientA ActiveIngredient          @relation("DrugInteractionFirstIngredient", fields: [ingredientAId], references: [id], onDelete: Restrict)
+  ingredientB ActiveIngredient          @relation("DrugInteractionSecondIngredient", fields: [ingredientBId], references: [id], onDelete: Restrict)
   evidence    DrugInteractionEvidence[]
 
   @@unique([ingredientAId, ingredientBId])
@@ -2835,14 +2909,14 @@ model DrugInteraction {
 }
 
 model DrugInteractionEvidence {
-  id         String                  @id @default(cuid())
+  id            String                   @id @default(cuid())
   interactionId String
-  evidenceId String
-  relation   ClinicalEvidenceRelation
-  notes      String?
-  createdAt  DateTime                @default(now())
+  evidenceId    String
+  relation      ClinicalEvidenceRelation
+  notes         String?
+  createdAt     DateTime                 @default(now())
 
-  interaction DrugInteraction       @relation(fields: [interactionId], references: [id], onDelete: Cascade)
+  interaction DrugInteraction        @relation(fields: [interactionId], references: [id], onDelete: Cascade)
   evidence    ClinicalEvidenceRecord @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
 
   @@unique([interactionId, evidenceId, relation])
@@ -2850,24 +2924,24 @@ model DrugInteractionEvidence {
 }
 
 model DrugSafetyRule {
-  id               String                @id @default(cuid())
-  ingredientId     String?
-  productId        String?
-  ruleType         DrugSafetyRuleType
-  conditionCode    String?
-  conditionSystem  String?
-  title            String
-  description      String
-  recommendation   String?
-  evidenceSummary  String?
-  applicability    Json?
-  reviewStatus     KnowledgeReviewStatus @default(IMPORTED)
-  reviewedAt       DateTime?
-  createdAt        DateTime              @default(now())
-  updatedAt        DateTime              @updatedAt
+  id              String                @id @default(cuid())
+  ingredientId    String?
+  productId       String?
+  ruleType        DrugSafetyRuleType
+  conditionCode   String?
+  conditionSystem String?
+  title           String
+  description     String
+  recommendation  String?
+  evidenceSummary String?
+  applicability   Json?
+  reviewStatus    KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt      DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
 
-  ingredient ActiveIngredient? @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
-  product    DrugProduct?      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ingredient ActiveIngredient?        @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  product    DrugProduct?             @relation(fields: [productId], references: [id], onDelete: Cascade)
   evidence   DrugSafetyRuleEvidence[]
 
   @@index([ingredientId, ruleType, reviewStatus])
@@ -2876,14 +2950,14 @@ model DrugSafetyRule {
 }
 
 model DrugSafetyRuleEvidence {
-  id          String                  @id @default(cuid())
-  ruleId      String
-  evidenceId  String
-  relation    ClinicalEvidenceRelation
-  notes       String?
-  createdAt   DateTime                @default(now())
+  id         String                   @id @default(cuid())
+  ruleId     String
+  evidenceId String
+  relation   ClinicalEvidenceRelation
+  notes      String?
+  createdAt  DateTime                 @default(now())
 
-  rule     DrugSafetyRule        @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  rule     DrugSafetyRule         @relation(fields: [ruleId], references: [id], onDelete: Cascade)
   evidence ClinicalEvidenceRecord @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
 
   @@unique([ruleId, evidenceId, relation])
@@ -2891,19 +2965,19 @@ model DrugSafetyRuleEvidence {
 }
 
 model AllergyCrossReactivity {
-  id                 String                 @id @default(cuid())
-  ingredientAId      String
-  ingredientBId      String
-  relationship       String
-  estimatedRisk      String?
-  clinicalNotes      String?
-  reviewStatus       KnowledgeReviewStatus @default(IMPORTED)
-  reviewedAt         DateTime?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @updatedAt
+  id            String                @id @default(cuid())
+  ingredientAId String
+  ingredientBId String
+  relationship  String
+  estimatedRisk String?
+  clinicalNotes String?
+  reviewStatus  KnowledgeReviewStatus @default(IMPORTED)
+  reviewedAt    DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
 
-  ingredientA ActiveIngredient @relation("CrossReactivityFirst", fields: [ingredientAId], references: [id], onDelete: Restrict)
-  ingredientB ActiveIngredient @relation("CrossReactivitySecond", fields: [ingredientBId], references: [id], onDelete: Restrict)
+  ingredientA ActiveIngredient                 @relation("CrossReactivityFirst", fields: [ingredientAId], references: [id], onDelete: Restrict)
+  ingredientB ActiveIngredient                 @relation("CrossReactivitySecond", fields: [ingredientBId], references: [id], onDelete: Restrict)
   evidence    AllergyCrossReactivityEvidence[]
 
   @@unique([ingredientAId, ingredientBId])
@@ -2911,12 +2985,12 @@ model AllergyCrossReactivity {
 }
 
 model AllergyCrossReactivityEvidence {
-  id               String                  @id @default(cuid())
+  id                String                   @id @default(cuid())
   crossReactivityId String
-  evidenceId       String
-  relation         ClinicalEvidenceRelation
-  notes            String?
-  createdAt        DateTime                @default(now())
+  evidenceId        String
+  relation          ClinicalEvidenceRelation
+  notes             String?
+  createdAt         DateTime                 @default(now())
 
   crossReactivity AllergyCrossReactivity @relation(fields: [crossReactivityId], references: [id], onDelete: Cascade)
   evidence        ClinicalEvidenceRecord @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
@@ -2926,47 +3000,47 @@ model AllergyCrossReactivityEvidence {
 }
 
 model DoseGuideline {
-  id                  String                 @id @default(cuid())
+  id                  String                @id @default(cuid())
   ingredientId        String?
   productId           String?
   sourceVersionId     String
   indicationCode      String?
   indicationSystem    String?
   indicationText      String?
-  patientGroup        DosePatientGroup       @default(ALL)
+  patientGroup        DosePatientGroup      @default(ALL)
   routeId             String?
-  minimumAge          Decimal?               @db.Decimal(8, 3)
-  maximumAge          Decimal?               @db.Decimal(8, 3)
+  minimumAge          Decimal?              @db.Decimal(8, 3)
+  maximumAge          Decimal?              @db.Decimal(8, 3)
   ageUnit             String?
-  minimumWeightKg     Decimal?               @db.Decimal(8, 3)
-  maximumWeightKg     Decimal?               @db.Decimal(8, 3)
-  doseMinimum         Decimal?               @db.Decimal(14, 6)
-  doseMaximum         Decimal?               @db.Decimal(14, 6)
+  minimumWeightKg     Decimal?              @db.Decimal(8, 3)
+  maximumWeightKg     Decimal?              @db.Decimal(8, 3)
+  doseMinimum         Decimal?              @db.Decimal(14, 6)
+  doseMaximum         Decimal?              @db.Decimal(14, 6)
   doseUnitId          String?
-  dosePerKg           Boolean                @default(false)
-  frequencyValue      Decimal?               @db.Decimal(8, 3)
+  dosePerKg           Boolean               @default(false)
+  frequencyValue      Decimal?              @db.Decimal(8, 3)
   frequencyUnit       DoseFrequencyUnit?
   durationMinimumDays Int?
   durationMaximumDays Int?
-  maximumDailyDose    Decimal?               @db.Decimal(14, 6)
+  maximumDailyDose    Decimal?              @db.Decimal(14, 6)
   maximumDailyUnitId  String?
   applicability       Json?
   warnings            String?
-  reviewStatus        KnowledgeReviewStatus  @default(IMPORTED)
+  reviewStatus        KnowledgeReviewStatus @default(IMPORTED)
   reviewedAt          DateTime?
   effectiveAt         DateTime?
   expiresAt           DateTime?
-  createdAt           DateTime               @default(now())
-  updatedAt           DateTime               @updatedAt
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
 
-  ingredient    ActiveIngredient? @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
-  product       DrugProduct?      @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sourceVersion MedicalSourceVersion @relation(fields: [sourceVersionId], references: [id], onDelete: Restrict)
-  route         DrugRoute?         @relation(fields: [routeId], references: [id], onDelete: SetNull)
-  doseUnit      ClinicalUnit?      @relation("DoseGuidelineUnit", fields: [doseUnitId], references: [id], onDelete: SetNull)
-  maximumDailyUnit ClinicalUnit?   @relation("DoseGuidelineMaxUnit", fields: [maximumDailyUnitId], references: [id], onDelete: SetNull)
-  adjustments   DoseAdjustment[]
-  evidence      DoseGuidelineEvidence[]
+  ingredient       ActiveIngredient?       @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  product          DrugProduct?            @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sourceVersion    MedicalSourceVersion    @relation(fields: [sourceVersionId], references: [id], onDelete: Restrict)
+  route            DrugRoute?              @relation(fields: [routeId], references: [id], onDelete: SetNull)
+  doseUnit         ClinicalUnit?           @relation("DoseGuidelineUnit", fields: [doseUnitId], references: [id], onDelete: SetNull)
+  maximumDailyUnit ClinicalUnit?           @relation("DoseGuidelineMaxUnit", fields: [maximumDailyUnitId], references: [id], onDelete: SetNull)
+  adjustments      DoseAdjustment[]
+  evidence         DoseGuidelineEvidence[]
 
   @@index([ingredientId, indicationSystem, indicationCode, reviewStatus])
   @@index([productId, indicationSystem, indicationCode, reviewStatus])
@@ -2974,15 +3048,15 @@ model DoseGuideline {
 }
 
 model DoseAdjustment {
-  id                 String                @id @default(cuid())
-  guidelineId        String
-  organ              DoseAdjustmentOrgan
-  conditionCode      String?
-  conditionSystem    String?
-  description        String
-  adjustment         Json
-  reviewStatus       KnowledgeReviewStatus @default(IMPORTED)
-  createdAt          DateTime              @default(now())
+  id              String                @id @default(cuid())
+  guidelineId     String
+  organ           DoseAdjustmentOrgan
+  conditionCode   String?
+  conditionSystem String?
+  description     String
+  adjustment      Json
+  reviewStatus    KnowledgeReviewStatus @default(IMPORTED)
+  createdAt       DateTime              @default(now())
 
   guideline DoseGuideline @relation(fields: [guidelineId], references: [id], onDelete: Cascade)
 
@@ -2991,14 +3065,14 @@ model DoseAdjustment {
 }
 
 model DoseGuidelineEvidence {
-  id          String                  @id @default(cuid())
+  id          String                   @id @default(cuid())
   guidelineId String
   evidenceId  String
   relation    ClinicalEvidenceRelation
   notes       String?
-  createdAt   DateTime                @default(now())
+  createdAt   DateTime                 @default(now())
 
-  guideline DoseGuideline         @relation(fields: [guidelineId], references: [id], onDelete: Cascade)
+  guideline DoseGuideline          @relation(fields: [guidelineId], references: [id], onDelete: Cascade)
   evidence  ClinicalEvidenceRecord @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
 
   @@unique([guidelineId, evidenceId, relation])
@@ -3015,33 +3089,33 @@ model ClinicalUnit {
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
 
-  productStrengths DrugProductIngredient[] @relation("ProductIngredientStrengthUnit")
-  productBases     DrugProductIngredient[] @relation("ProductIngredientBasisUnit")
-  labTestUnits     LaboratoryTestUnit[]
-  referenceRanges  LaboratoryReferenceRange[]
-  doseGuidelineUnits DoseGuideline[] @relation("DoseGuidelineUnit")
-  doseGuidelineMaximumUnits DoseGuideline[] @relation("DoseGuidelineMaxUnit")
-  conversionsFrom LaboratoryUnitConversion[] @relation("LabConversionFrom")
-  conversionsTo   LaboratoryUnitConversion[] @relation("LabConversionTo")
-  calculatorInputs CalculatorInputDefinition[]
-  calculatorOutputs CalculatorOutputDefinition[]
+  productStrengths          DrugProductIngredient[]      @relation("ProductIngredientStrengthUnit")
+  productBases              DrugProductIngredient[]      @relation("ProductIngredientBasisUnit")
+  labTestUnits              LaboratoryTestUnit[]
+  referenceRanges           LaboratoryReferenceRange[]
+  doseGuidelineUnits        DoseGuideline[]              @relation("DoseGuidelineUnit")
+  doseGuidelineMaximumUnits DoseGuideline[]              @relation("DoseGuidelineMaxUnit")
+  conversionsFrom           LaboratoryUnitConversion[]   @relation("LabConversionFrom")
+  conversionsTo             LaboratoryUnitConversion[]   @relation("LabConversionTo")
+  calculatorInputs          CalculatorInputDefinition[]
+  calculatorOutputs         CalculatorOutputDefinition[]
 
   @@index([normalizedName, system])
   @@index([dimension])
 }
 
 model LaboratoryTest {
-  id              String                 @id @default(cuid())
-  code            String                 @unique
-  canonicalName   String
-  normalizedName  String                 @unique
-  category        LaboratoryTestCategory @default(OTHER)
-  loincCode       String?
-  description     String?
-  methodNotes     String?
-  reviewStatus    KnowledgeReviewStatus @default(IMPORTED)
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  id             String                 @id @default(cuid())
+  code           String                 @unique
+  canonicalName  String
+  normalizedName String                 @unique
+  category       LaboratoryTestCategory @default(OTHER)
+  loincCode      String?
+  description    String?
+  methodNotes    String?
+  reviewStatus   KnowledgeReviewStatus  @default(IMPORTED)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
 
   synonyms        LaboratoryTestSynonym[]
   specimens       LaboratoryTestSpecimen[]
@@ -3071,13 +3145,13 @@ model LaboratoryTestSynonym {
 }
 
 model LaboratorySpecimen {
-  id          String                    @id @default(cuid())
-  code        String                    @unique
-  name        String
-  type        LaboratorySpecimenType    @default(OTHER)
-  createdAt   DateTime                  @default(now())
+  id        String                 @id @default(cuid())
+  code      String                 @unique
+  name      String
+  type      LaboratorySpecimenType @default(OTHER)
+  createdAt DateTime               @default(now())
 
-  tests LaboratoryTestSpecimen[]
+  tests  LaboratoryTestSpecimen[]
   ranges LaboratoryReferenceRange[]
 }
 
@@ -3118,11 +3192,11 @@ model LaboratoryTestMethod {
 }
 
 model LaboratoryTestUnit {
-  id         String   @id @default(cuid())
-  testId     String
-  unitId     String
-  isPreferred Boolean @default(false)
-  createdAt  DateTime @default(now())
+  id          String   @id @default(cuid())
+  testId      String
+  unitId      String
+  isPreferred Boolean  @default(false)
+  createdAt   DateTime @default(now())
 
   test LaboratoryTest @relation(fields: [testId], references: [id], onDelete: Cascade)
   unit ClinicalUnit   @relation(fields: [unitId], references: [id], onDelete: Restrict)
@@ -3131,7 +3205,7 @@ model LaboratoryTestUnit {
 }
 
 model LaboratoryReferenceRange {
-  id                 String                 @id @default(cuid())
+  id                 String                @id @default(cuid())
   testId             String
   unitId             String
   sourceVersionId    String?
@@ -3140,27 +3214,27 @@ model LaboratoryReferenceRange {
   methodId           String?
   sex                Gender?
   pregnancyTrimester Int?
-  ageMinimum         Decimal?               @db.Decimal(8, 3)
-  ageMaximum         Decimal?               @db.Decimal(8, 3)
+  ageMinimum         Decimal?              @db.Decimal(8, 3)
+  ageMaximum         Decimal?              @db.Decimal(8, 3)
   ageUnit            String?
-  lowerLimit         Decimal?               @db.Decimal(18, 8)
-  upperLimit         Decimal?               @db.Decimal(18, 8)
-  criticalLow        Decimal?               @db.Decimal(18, 8)
-  criticalHigh       Decimal?               @db.Decimal(18, 8)
+  lowerLimit         Decimal?              @db.Decimal(18, 8)
+  upperLimit         Decimal?              @db.Decimal(18, 8)
+  criticalLow        Decimal?              @db.Decimal(18, 8)
+  criticalHigh       Decimal?              @db.Decimal(18, 8)
   notes              String?
   effectiveAt        DateTime?
   expiresAt          DateTime?
   reviewStatus       KnowledgeReviewStatus @default(IMPORTED)
   reviewedAt         DateTime?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @updatedAt
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
 
-  test          LaboratoryTest        @relation(fields: [testId], references: [id], onDelete: Cascade)
-  unit          ClinicalUnit          @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  sourceVersion MedicalSourceVersion?  @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
-  organization  Organization?          @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  specimen      LaboratorySpecimen?    @relation(fields: [specimenId], references: [id], onDelete: SetNull)
-  method        LaboratoryMethod?      @relation(fields: [methodId], references: [id], onDelete: SetNull)
+  test          LaboratoryTest                @relation(fields: [testId], references: [id], onDelete: Cascade)
+  unit          ClinicalUnit                  @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  sourceVersion MedicalSourceVersion?         @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  organization  Organization?                 @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  specimen      LaboratorySpecimen?           @relation(fields: [specimenId], references: [id], onDelete: SetNull)
+  method        LaboratoryMethod?             @relation(fields: [methodId], references: [id], onDelete: SetNull)
   evidence      LaboratoryReferenceEvidence[]
 
   @@index([testId, reviewStatus, effectiveAt])
@@ -3169,12 +3243,12 @@ model LaboratoryReferenceRange {
 }
 
 model LaboratoryReferenceEvidence {
-  id               String                  @id @default(cuid())
+  id               String                   @id @default(cuid())
   referenceRangeId String
   evidenceId       String
   relation         ClinicalEvidenceRelation
   notes            String?
-  createdAt        DateTime                @default(now())
+  createdAt        DateTime                 @default(now())
 
   referenceRange LaboratoryReferenceRange @relation(fields: [referenceRangeId], references: [id], onDelete: Cascade)
   evidence       ClinicalEvidenceRecord   @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
@@ -3184,17 +3258,17 @@ model LaboratoryReferenceEvidence {
 }
 
 model LaboratoryUnitConversion {
-  id              String   @id @default(cuid())
+  id              String                @id @default(cuid())
   testId          String
   fromUnitId      String
   toUnitId        String
-  multiplier      Decimal  @db.Decimal(24, 12)
-  offset          Decimal  @default(0) @db.Decimal(24, 12)
+  multiplier      Decimal               @db.Decimal(24, 12)
+  offset          Decimal               @default(0) @db.Decimal(24, 12)
   conditions      Json?
   sourceVersionId String?
   reviewStatus    KnowledgeReviewStatus @default(IMPORTED)
   reviewedAt      DateTime?
-  createdAt       DateTime @default(now())
+  createdAt       DateTime              @default(now())
 
   test          LaboratoryTest        @relation(fields: [testId], references: [id], onDelete: Cascade)
   fromUnit      ClinicalUnit          @relation("LabConversionFrom", fields: [fromUnitId], references: [id], onDelete: Restrict)
@@ -3206,13 +3280,13 @@ model LaboratoryUnitConversion {
 }
 
 model ClinicalCalculator {
-  id             String             @id @default(cuid())
-  code           String             @unique
-  name           String
-  description    String?
-  category       CalculatorCategory @default(OTHER)
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  id          String             @id @default(cuid())
+  code        String             @unique
+  name        String
+  description String?
+  category    CalculatorCategory @default(OTHER)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   versions ClinicalCalculatorVersion[]
 
@@ -3220,7 +3294,7 @@ model ClinicalCalculator {
 }
 
 model ClinicalCalculatorVersion {
-  id              String                 @id @default(cuid())
+  id              String                @id @default(cuid())
   calculatorId    String
   version         String
   formulaSpec     Json
@@ -3230,18 +3304,18 @@ model ClinicalCalculatorVersion {
   exclusions      String?
   effectiveAt     DateTime?
   expiresAt       DateTime?
-  reviewStatus    KnowledgeReviewStatus  @default(PENDING_REVIEW)
+  reviewStatus    KnowledgeReviewStatus @default(PENDING_REVIEW)
   reviewedAt      DateTime?
   publishedAt     DateTime?
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
 
-  calculator ClinicalCalculator     @relation(fields: [calculatorId], references: [id], onDelete: Cascade)
-  inputs     CalculatorInputDefinition[]
-  outputs    CalculatorOutputDefinition[]
-  bands      CalculatorInterpretationBand[]
-  testCases  CalculatorTestCase[]
-  evidence   CalculatorVersionEvidence[]
+  calculator          ClinicalCalculator             @relation(fields: [calculatorId], references: [id], onDelete: Cascade)
+  inputs              CalculatorInputDefinition[]
+  outputs             CalculatorOutputDefinition[]
+  bands               CalculatorInterpretationBand[]
+  testCases           CalculatorTestCase[]
+  evidence            CalculatorVersionEvidence[]
   patientCalculations ClinicalCalculation[]
 
   @@unique([calculatorId, version])
@@ -3249,20 +3323,20 @@ model ClinicalCalculatorVersion {
 }
 
 model CalculatorInputDefinition {
-  id              String             @id @default(cuid())
+  id              String              @id @default(cuid())
   versionId       String
   code            String
   label           String
   description     String?
   valueType       CalculatorValueType @default(NUMBER)
   unitId          String?
-  isRequired      Boolean            @default(true)
+  isRequired      Boolean             @default(true)
   defaultValue    Json?
-  minimumValue    Decimal?           @db.Decimal(24, 8)
-  maximumValue    Decimal?           @db.Decimal(24, 8)
+  minimumValue    Decimal?            @db.Decimal(24, 8)
+  maximumValue    Decimal?            @db.Decimal(24, 8)
   allowedValues   Json?
   validationRules Json?
-  displayOrder    Int                @default(0)
+  displayOrder    Int                 @default(0)
 
   version ClinicalCalculatorVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
   unit    ClinicalUnit?             @relation(fields: [unitId], references: [id], onDelete: SetNull)
@@ -3272,18 +3346,18 @@ model CalculatorInputDefinition {
 }
 
 model CalculatorOutputDefinition {
-  id              String             @id @default(cuid())
-  versionId       String
-  code            String
-  label           String
-  description     String?
-  valueType       CalculatorValueType @default(NUMBER)
-  unitId          String?
-  displayOrder    Int                @default(0)
-  interpretation  String?
+  id             String              @id @default(cuid())
+  versionId      String
+  code           String
+  label          String
+  description    String?
+  valueType      CalculatorValueType @default(NUMBER)
+  unitId         String?
+  displayOrder   Int                 @default(0)
+  interpretation String?
 
-  version ClinicalCalculatorVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
-  unit    ClinicalUnit?             @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  version ClinicalCalculatorVersion      @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  unit    ClinicalUnit?                  @relation(fields: [unitId], references: [id], onDelete: SetNull)
   bands   CalculatorInterpretationBand[]
 
   @@unique([versionId, code])
@@ -3302,7 +3376,7 @@ model CalculatorInterpretationBand {
   warning        String?
   displayOrder   Int      @default(0)
 
-  version ClinicalCalculatorVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  version ClinicalCalculatorVersion   @relation(fields: [versionId], references: [id], onDelete: Cascade)
   output  CalculatorOutputDefinition? @relation(fields: [outputId], references: [id], onDelete: Cascade)
 
   @@unique([versionId, code])
@@ -3327,12 +3401,12 @@ model CalculatorTestCase {
 }
 
 model CalculatorVersionEvidence {
-  id          String                  @id @default(cuid())
-  versionId   String
-  evidenceId  String
-  relation    ClinicalEvidenceRelation
-  notes       String?
-  createdAt   DateTime                @default(now())
+  id         String                   @id @default(cuid())
+  versionId  String
+  evidenceId String
+  relation   ClinicalEvidenceRelation
+  notes      String?
+  createdAt  DateTime                 @default(now())
 
   version  ClinicalCalculatorVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
   evidence ClinicalEvidenceRecord    @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
@@ -3341,14 +3415,14 @@ model CalculatorVersionEvidence {
 }
 
 model ClinicalGuideline {
-  id             String   @id @default(cuid())
-  code           String   @unique
-  title          String
-  topicCode      String?
-  topicSystem    String?
-  countryCode    String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  topicCode   String?
+  topicSystem String?
+  countryCode String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   versions ClinicalGuidelineVersion[]
 
@@ -3356,22 +3430,22 @@ model ClinicalGuideline {
 }
 
 model ClinicalGuidelineVersion {
-  id              String                 @id @default(cuid())
+  id              String                @id @default(cuid())
   guidelineId     String
   sourceVersionId String?
   version         String
   publishedAt     DateTime?
   effectiveAt     DateTime?
   expiresAt       DateTime?
-  reviewStatus    KnowledgeReviewStatus  @default(IMPORTED)
+  reviewStatus    KnowledgeReviewStatus @default(IMPORTED)
   reviewedAt      DateTime?
   sourceUrl       String?
   checksum        String?
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
 
-  guideline    ClinicalGuideline     @relation(fields: [guidelineId], references: [id], onDelete: Cascade)
-  sourceVersion MedicalSourceVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  guideline       ClinicalGuideline         @relation(fields: [guidelineId], references: [id], onDelete: Cascade)
+  sourceVersion   MedicalSourceVersion?     @relation(fields: [sourceVersionId], references: [id], onDelete: SetNull)
   recommendations GuidelineRecommendation[]
 
   @@unique([guidelineId, version])
@@ -3379,7 +3453,7 @@ model ClinicalGuidelineVersion {
 }
 
 model GuidelineRecommendation {
-  id                 String                        @id @default(cuid())
+  id                 String                          @id @default(cuid())
   guidelineVersionId String
   code               String
   text               String
@@ -3391,13 +3465,13 @@ model GuidelineRecommendation {
   sourceLocator      String?
   sourcePageNumber   Int?
   extractionMethod   String?
-  reviewStatus       KnowledgeReviewStatus         @default(IMPORTED)
+  reviewStatus       KnowledgeReviewStatus           @default(IMPORTED)
   reviewedAt         DateTime?
-  displayOrder       Int                           @default(0)
-  createdAt          DateTime                      @default(now())
-  updatedAt          DateTime                      @updatedAt
+  displayOrder       Int                             @default(0)
+  createdAt          DateTime                        @default(now())
+  updatedAt          DateTime                        @updatedAt
 
-  guidelineVersion ClinicalGuidelineVersion @relation(fields: [guidelineVersionId], references: [id], onDelete: Cascade)
+  guidelineVersion ClinicalGuidelineVersion          @relation(fields: [guidelineVersionId], references: [id], onDelete: Cascade)
   evidence         GuidelineRecommendationEvidence[]
 
   @@unique([guidelineVersionId, code])
@@ -3406,15 +3480,15 @@ model GuidelineRecommendation {
 }
 
 model GuidelineRecommendationEvidence {
-  id                 String                  @id @default(cuid())
-  recommendationId   String
-  evidenceId         String
-  relation           ClinicalEvidenceRelation
-  notes              String?
-  createdAt          DateTime                @default(now())
+  id               String                   @id @default(cuid())
+  recommendationId String
+  evidenceId       String
+  relation         ClinicalEvidenceRelation
+  notes            String?
+  createdAt        DateTime                 @default(now())
 
   recommendation GuidelineRecommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
-  evidence       ClinicalEvidenceRecord   @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+  evidence       ClinicalEvidenceRecord  @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
 
   @@unique([recommendationId, evidenceId, relation])
 }

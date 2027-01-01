@@ -8,7 +8,6 @@ import {
   HeartPulse,
   LockKeyhole,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import type { Locale } from '@/lib/i18n';
 import { LogoMark } from '@/components/brand/logo';
@@ -168,7 +167,7 @@ export function CareOrbit({ locale }: { locale: Locale }) {
             </div>
             <div className="mt-2.5 flex items-center justify-between border-t border-line pt-2 text-[8px] font-semibold text-slate-400">
               <span>{ar ? 'زيارات · وصفات · نتائج' : 'Visits · Rx · results'}</span>
-              <Sparkles className="h-3 w-3 text-blue-400" />
+              <HeartPulse className="h-3 w-3 text-blue-400" />
             </div>
           </div>
         </div>

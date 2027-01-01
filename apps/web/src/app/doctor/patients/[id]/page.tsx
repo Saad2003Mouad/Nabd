@@ -1,20 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Building2,
-  CalendarDays,
-  FileHeart,
-  FlaskConical,
-  MapPin,
-  Phone,
-  Pill,
-  ScanLine,
-  ShieldCheck,
-  Sparkles,
-  Stethoscope,
-} from 'lucide-react';
+import { BrainCircuit, AlertTriangle, ArrowLeft, Building2, CalendarDays, FileHeart, FlaskConical, MapPin, Phone, Pill, ScanLine, ShieldCheck, Stethoscope } from 'lucide-react';
 import { prisma } from '@nabd/db';
 import { formatDateInZone, getPatientChart, writeAudit } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
@@ -145,7 +131,7 @@ export default async function DoctorPatientChartPage({
               href={`/doctor/patients/${id}/clinical?organization=${practice.organizationId}`}
               className="inline-flex h-8 items-center gap-1.5 rounded-full bg-blue-600 px-3 text-[9px] font-bold text-white"
             >
-              <Sparkles className="h-3 w-3" /> {ar ? 'الذكاء السريري' : 'Clinical intelligence'}
+              <BrainCircuit className="h-3 w-3"  /> {ar ? 'الذكاء السريري' : 'Clinical intelligence'}
             </Link>
             <StartConversationButton
               organizationPatientId={practice.id}

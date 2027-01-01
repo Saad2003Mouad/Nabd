@@ -1,6 +1,6 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
-import { requirePlatformAdmin } from '@nabd/auth';
+import { requirePlatformPermission } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 
@@ -10,10 +10,7 @@ const schema = z.object({
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    if (!['SUPER_ADMIN', 'SUPPORT'].includes(admin.platformRole ?? '')) {
-      return fail(403, 'PERMISSION_DENIED', 'إدارة تذاكر الدعم تتطلب صلاحية الدعم');
-    }
+    const admin = await requirePlatformPermission(request, 'support:manage');
     const { id } = await params;
     const input = schema.parse(await readJson(request));
 

@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/portal/ui';
 export default async function OrgAppointmentsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/appointments');
+  const { organization } = await requireOrg('/org/appointments', 'appointments:read');
   const now = new Date();
   const from = new Date(now.getTime() - 45 * 24 * 60 * 60_000);
   const to = new Date(now.getTime() + 75 * 24 * 60 * 60_000);

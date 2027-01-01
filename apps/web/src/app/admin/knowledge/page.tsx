@@ -6,7 +6,7 @@ import { AdminKnowledgeConsole } from '@/components/portal/admin-knowledge-conso
 export default async function AdminKnowledgePage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const admin = await requireAdmin('/admin/knowledge');
+  const admin = await requireAdmin('/admin/knowledge', 'knowledge:review');
 
   return (
     <div className="space-y-5">

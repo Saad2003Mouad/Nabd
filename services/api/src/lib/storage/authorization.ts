@@ -1,5 +1,5 @@
 import { prisma } from '@nabd/db';
-import { HttpError, requireSession, type AuthenticatedUser } from '@nabd/auth';
+import { HttpError, hasPlatformPermission, requireSession, type AuthenticatedUser } from '@nabd/auth';
 
 export type StoredFileRecord = {
   id: string;
@@ -41,8 +41,12 @@ export function requireOrganizationPermission(user: AuthenticatedUser, organizat
   }
 }
 
-function isPlatformReviewer(user: AuthenticatedUser) {
-  return user.platformRole === 'SUPER_ADMIN' || user.platformRole === 'COMPLIANCE';
+function hasDoctorReviewAccess(user: AuthenticatedUser) {
+  return hasPlatformPermission(user, 'doctors:review');
+}
+
+function hasOrganizationReviewAccess(user: AuthenticatedUser) {
+  return hasPlatformPermission(user, 'organizations:review');
 }
 
 async function hasFileConsent(
@@ -139,12 +143,12 @@ export async function assertStoredFileReadAccess(user: AuthenticatedUser, file: 
     }
     case 'DOCTOR_PROFILE':
       if (file.bucket !== 'doctor-verification' || !file.ownerId) break;
-      if (user.doctorProfileId === file.ownerId || isPlatformReviewer(user)) return;
+      if (user.doctorProfileId === file.ownerId || hasDoctorReviewAccess(user)) return;
       break;
     case 'ORGANIZATION':
       if (file.bucket !== 'organization-documents' || !file.organizationId || file.ownerId !== file.organizationId) break;
       if (hasOrganizationPermission(user, file.organizationId, 'settings:read') ||
-        hasOrganizationPermission(user, file.organizationId, 'settings:write') || isPlatformReviewer(user)) return;
+        hasOrganizationPermission(user, file.organizationId, 'settings:write') || hasOrganizationReviewAccess(user)) return;
       break;
     case 'MESSAGE_ATTACHMENT': {
       if (file.bucket !== 'patient-documents' || !file.ownerId) break;
@@ -181,14 +185,14 @@ export async function assertStoredFileDeleteAccess(user: AuthenticatedUser, file
         });
         if (!verification || ['PENDING', 'ADDITIONAL_INFO_REQUIRED'].includes(verification.status)) return;
       }
-      if (isPlatformReviewer(user)) return;
+      if (hasDoctorReviewAccess(user)) return;
       break;
     case 'ORGANIZATION':
       if (file.organizationId && hasOrganizationPermission(user, file.organizationId, 'settings:write')) return;
-      if (isPlatformReviewer(user)) return;
+      if (hasOrganizationReviewAccess(user)) return;
       break;
     case 'PLATFORM':
-      if (file.bucket === 'public-media' && user.platformRole === 'SUPER_ADMIN') return;
+      if (file.bucket === 'public-media' && hasPlatformPermission(user, 'media:manage')) return;
       break;
     case 'MESSAGE_ATTACHMENT': {
       if (file.bucket !== 'patient-documents' || !file.ownerId) break;

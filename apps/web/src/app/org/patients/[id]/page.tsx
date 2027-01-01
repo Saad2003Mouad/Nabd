@@ -21,7 +21,7 @@ import { EmptyState, InfoRow, PageHeader, Panel, StatusBadge } from '@/component
 export default async function OrgPatientChartPage({ params }: { params: Promise<{ id: string }> }) {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { user, membership, organization } = await requireOrg('/org/patients');
+  const { user, membership, organization } = await requireOrg('/org/patients', 'patients:read');
   if (!can(membership, 'clinical:read')) notFound();
   const { id } = await params;
 

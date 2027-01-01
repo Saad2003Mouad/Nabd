@@ -1,5 +1,6 @@
 import { Search, UserRound, Users } from 'lucide-react';
 import { prisma } from '@nabd/db';
+import { hasPlatformPermission } from '@nabd/auth';
 import { formatDateInZone } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
 import { requireAdmin } from '@/lib/portal';
@@ -13,7 +14,7 @@ const statusText: Record<string, { ar: string; en: string }> = { ACTIVE: { ar: '
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const admin = await requireAdmin('/admin/users');
+  const admin = await requireAdmin('/admin/users', 'users:read');
   const params = await searchParams;
   const query = (first(params.q) ?? '').trim().slice(0, 100);
   const where = query ? { OR: [{ name: { contains: query, mode: 'insensitive' as const } }, { email: { contains: query, mode: 'insensitive' as const } }, { phone: { contains: query } }] } : {};
@@ -26,7 +27,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     } }),
     prisma.user.count(), prisma.user.count({ where: { status: 'ACTIVE' } }), prisma.user.count({ where: { status: 'SUSPENDED' } }),
   ]);
-  const canManage = admin.platformRole === 'SUPER_ADMIN';
+  const canManage = hasPlatformPermission(admin, 'users:manage');
 
   return <div className="space-y-5">
     <PageHeader title={ar ? 'حسابات المستخدمين' : 'User accounts'} subtitle={ar ? 'حسابات المنصة والأدوار والعضويات والجلسات السارية.' : 'Platform accounts, roles, organization memberships, and unexpired sessions.'} />

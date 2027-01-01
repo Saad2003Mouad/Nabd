@@ -1,4 +1,4 @@
-﻿import type { ClinicalText } from './types';
+import type { ClinicalText } from './types';
 
 export type QualityIndicatorKey =
   | 'ENCOUNTER_COMPLETENESS'
@@ -201,9 +201,9 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
   const indicators: QualityIndicator[] = [
     {
       key: 'ENCOUNTER_COMPLETENESS',
-      title: { ar: 'Ø§ÙƒØªÙ…Ø§Ù„ Ø§Ù„Ø²ÙŠØ§Ø±Ø© Ø§Ù„Ù…ÙˆÙ‚Ø¹Ø©', en: 'Signed encounter completeness' },
+      title: { ar: 'اكتمال الزيارة الموقعة', en: 'Signed encounter completeness' },
       description: {
-        ar: 'Ù†Ø³Ø¨Ø© Ø§Ù„Ø²ÙŠØ§Ø±Ø§Øª Ø§Ù„Ù…ÙˆÙ‚Ø¹Ø© Ø§Ù„ØªÙŠ ØªØ­ØªÙˆÙŠ Ø´ÙƒÙˆÙ‰ Ø±Ø¦ÙŠØ³ÙŠØ© ÙˆØªÙ‚ÙŠÙŠÙ…Ù‹Ø§ ÙˆØ®Ø·Ø© Ù…ÙƒØªÙˆØ¨Ø©.',
+        ar: 'نسبة الزيارات الموقعة التي تحتوي شكوى رئيسية وتقييمًا وخطة مكتوبة.',
         en: 'Share of signed encounters with a chief complaint, assessment, and plan documented.',
       },
       numerator: completeEncounters,
@@ -212,15 +212,15 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
       target: 0.95,
       status: statusFor(rate(completeEncounters, input.encounters.length), 0.95, 0.85),
       limitation: {
-        ar: 'ÙŠÙ‚ÙŠØ³ ÙˆØ¬ÙˆØ¯ Ø§Ù„Ø­Ù‚ÙˆÙ„ ÙÙ‚Ø·ØŒ ÙˆÙ„Ø§ ÙŠØ­ÙƒÙ… Ø¹Ù„Ù‰ Ø¯Ù‚Ø© Ø§Ù„Ù…Ø­ØªÙˆÙ‰ Ø£Ùˆ Ù…Ù„Ø§Ø¡Ù…ØªÙ‡ Ø§Ù„Ø³Ø±ÙŠØ±ÙŠØ©.',
+        ar: 'يقيس وجود الحقول فقط، ولا يحكم على دقة المحتوى أو ملاءمته السريرية.',
         en: 'Measures field presence only; it does not judge clinical accuracy or appropriateness.',
       },
     },
     {
       key: 'SIGNATURE_TIMELINESS',
-      title: { ar: 'Ø§Ù„ØªÙˆÙ‚ÙŠØ¹ Ø®Ù„Ø§Ù„ 24 Ø³Ø§Ø¹Ø©', en: 'Signed within 24 hours' },
+      title: { ar: 'التوقيع خلال 24 ساعة', en: 'Signed within 24 hours' },
       description: {
-        ar: 'Ù†Ø³Ø¨Ø© Ø§Ù„Ø²ÙŠØ§Ø±Ø§Øª Ø§Ù„Ù…ÙˆÙ‚Ø¹Ø© Ø®Ù„Ø§Ù„ 24 Ø³Ø§Ø¹Ø© Ù…Ù† Ø¨Ø¯Ø¡ Ø§Ù„Ù…Ø³ÙˆØ¯Ø©.',
+        ar: 'نسبة الزيارات الموقعة خلال 24 ساعة من بدء المسودة.',
         en: 'Share of signed encounters signed within 24 hours of starting the draft.',
       },
       numerator: signedWithinDay,
@@ -229,15 +229,15 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
       target: 0.9,
       status: statusFor(rate(signedWithinDay, input.encounters.length), 0.9, 0.75),
       limitation: {
-        ar: 'Ù‚Ø¯ ØªÙƒÙˆÙ† Ø§Ù„Ù…Ø³ÙˆØ¯Ø© Ø§Ù„Ø·ÙˆÙŠÙ„Ø© Ù…Ø´Ø±ÙˆØ¹Ø©ØŒ ÙˆØ§Ù„ØªØ£Ø®ÙŠØ± Ù„Ø§ ÙŠØ¹Ù†ÙŠ Ø¨Ø§Ù„Ø¶Ø±ÙˆØ±Ø© Ø¥Ù‡Ù…Ø§Ù„Ù‹Ø§ Ø³Ø±ÙŠØ±ÙŠÙ‹Ø§.',
+        ar: 'قد تكون المسودة الطويلة مشروعة، والتأخير لا يعني بالضرورة إهمالًا سريريًا.',
         en: 'A long draft may be legitimate; delay does not necessarily mean clinical neglect.',
       },
     },
     {
       key: 'ALLERGY_DOCUMENTATION',
-      title: { ar: 'ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø­Ø³Ø§Ø³ÙŠØ© Ù‚Ø¨Ù„ Ø§Ù„Ø£Ø¯ÙˆÙŠØ©', en: 'Allergy record for medicated patients' },
+      title: { ar: 'تسجيل الحساسية قبل الأدوية', en: 'Allergy record for medicated patients' },
       description: {
-        ar: 'Ù†Ø³Ø¨Ø© Ø§Ù„Ù…Ø±Ø¶Ù‰ Ø§Ù„Ø°ÙŠÙ† Ù„Ø¯ÙŠÙ‡Ù… Ø¯ÙˆØ§Ø¡ Ù†Ø´Ø· ÙˆÙ…Ø³Ø¬Ù„ Ù„Ø¯ÙŠÙ‡Ù… Ø³Ø¬Ù„ Ø­Ø³Ø§Ø³ÙŠØ© ÙˆØ§Ø­Ø¯ Ø¹Ù„Ù‰ Ø§Ù„Ø£Ù‚Ù„.',
+        ar: 'نسبة المرضى الذين لديهم دواء نشط ومسجل لديهم سجل حساسية واحد على الأقل.',
         en: 'Share of patients with an active medicine who have at least one allergy record.',
       },
       numerator: patientsWithAllergy,
@@ -246,15 +246,15 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
       target: 0.9,
       status: statusFor(rate(patientsWithAllergy, input.medicationPatients.length), 0.9, 0.75),
       limitation: {
-        ar: 'ØºÙŠØ§Ø¨ Ø§Ù„Ø³Ø¬Ù„ Ù‚Ø¯ ÙŠØ¹Ù†ÙŠ Ø¹Ø¯Ù… ÙˆØ¬ÙˆØ¯ Ø­Ø³Ø§Ø³ÙŠØ© Ù…Ø¹Ø±ÙˆÙØ©ØŒ ÙˆÙ„ÙŠØ³ Ø¨Ø§Ù„Ø¶Ø±ÙˆØ±Ø© Ù†Ù‚ØµÙ‹Ø§ ÙÙŠ Ø§Ù„Ø±Ø¹Ø§ÙŠØ©. Ù„Ø§ ØªÙˆØ¬Ø¯ Ø­Ø§Ù„ÙŠÙ‹Ø§ Ø­Ø§Ù„Ø© "Ù„Ø§ ØªÙˆØ¬Ø¯ Ø­Ø³Ø§Ø³ÙŠØ© Ù…Ø¹Ø±ÙˆÙØ©" Ù…Ù†ÙØµÙ„Ø©.',
+        ar: 'غياب السجل قد يعني عدم وجود حساسية معروفة، وليس بالضرورة نقصًا في الرعاية. لا توجد حاليًا حالة "لا توجد حساسية معروفة" منفصلة.',
         en: 'An absent record may mean no known allergy rather than missing care. There is currently no separate "no known allergies" flag.',
       },
     },
     {
       key: 'ABNORMAL_LAB_FOLLOW_UP',
-      title: { ar: 'Ù…ØªØ§Ø¨Ø¹Ø© Ø§Ù„Ù†ØªØ§Ø¦Ø¬ ØºÙŠØ± Ø§Ù„Ø·Ø¨ÙŠØ¹ÙŠØ©', en: 'Abnormal lab follow-up' },
+      title: { ar: 'متابعة النتائج غير الطبيعية', en: 'Abnormal lab follow-up' },
       description: {
-        ar: 'Ù†Ø³Ø¨Ø© Ø§Ù„Ù†ØªØ§Ø¦Ø¬ ØºÙŠØ± Ø§Ù„Ø·Ø¨ÙŠØ¹ÙŠØ© Ø§Ù„ØªÙŠ ØªØ¨Ø¹Ù‡Ø§ Ø·Ø¨ÙŠØ¨ Ø¨Ø²ÙŠØ§Ø±Ø© Ù…ÙˆÙ‚Ø¹Ø© Ø®Ù„Ø§Ù„ 7 Ø£ÙŠØ§Ù… ÙÙŠ Ù†ÙØ³ Ø§Ù„Ù…Ø¤Ø³Ø³Ø©.',
+        ar: 'نسبة النتائج غير الطبيعية التي تبعها طبيب بزيارة موقعة خلال 7 أيام في نفس المؤسسة.',
         en: 'Share of abnormal results followed by a signed clinician encounter within 7 days in the same organization.',
       },
       numerator: followedUpLabs,
@@ -263,15 +263,15 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
       target: 0.95,
       status: statusFor(rate(followedUpLabs, input.abnormalLabs.length), 0.95, 0.8),
       limitation: {
-        ar: 'Ø§Ù„Ù…ØªØ§Ø¨Ø¹Ø© Ù‚Ø¯ ØªØ­Ø¯Ø« Ø®Ø§Ø±Ø¬ NABD Ø£Ùˆ ÙÙŠ Ù…Ø¤Ø³Ø³Ø© Ø£Ø®Ø±Ù‰Ø› Ø§Ù„ØºÙŠØ§Ø¨ Ù‡Ù†Ø§ Ù„ÙŠØ³ Ø¯Ù„ÙŠÙ„Ù‹Ø§ Ø¹Ù„Ù‰ Ø¹Ø¯Ù… Ø§Ù„Ù…ØªØ§Ø¨Ø¹Ø©.',
+        ar: 'المتابعة قد تحدث خارج NABD أو في مؤسسة أخرى؛ الغياب هنا ليس دليلًا على عدم المتابعة.',
         en: 'Follow-up may occur outside NABD or at another organization; absence here is not proof of missed care.',
       },
     },
     {
       key: 'PRESCRIPTION_COMPLETENESS',
-      title: { ar: 'Ø§ÙƒØªÙ…Ø§Ù„ Ø§Ù„ÙˆØµÙØ§Øª', en: 'Prescription completeness' },
+      title: { ar: 'اكتمال الوصفات', en: 'Prescription completeness' },
       description: {
-        ar: 'Ù†Ø³Ø¨Ø© Ø§Ù„ÙˆØµÙØ§Øª Ø§Ù„ØµØ§Ø¯Ø±Ø© Ø§Ù„ØªÙŠ ØªØ­ØªÙˆÙŠ ÙƒÙ„ Ø¨Ù†Ø¯ Ù…Ù†Ù‡Ø§ Ø¹Ù„Ù‰ Ø¬Ø±Ø¹Ø© ÙˆØªÙƒØ±Ø§Ø± ÙˆÙ…Ø¯Ø©.',
+        ar: 'نسبة الوصفات الصادرة التي تحتوي كل بند منها على جرعة وتكرار ومدة.',
         en: 'Share of issued prescriptions where every item has a dose, frequency, and duration.',
       },
       numerator: completePrescriptions,
@@ -280,15 +280,15 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
       target: 0.95,
       status: statusFor(rate(completePrescriptions, input.prescriptions.length), 0.95, 0.85),
       limitation: {
-        ar: 'Ø§Ù„Ø­Ù‚ÙˆÙ„ Ø§Ù„Ù…ÙƒØªÙ…Ù„Ø© Ù„Ø§ ØªØ¶Ù…Ù† ØµØ­Ø© Ø§Ù„Ø¬Ø±Ø¹Ø© Ø£Ùˆ Ù…Ù„Ø§Ø¡Ù…ØªÙ‡Ø§ Ù„Ù„Ù…Ø±ÙŠØ¶.',
+        ar: 'الحقول المكتملة لا تضمن صحة الجرعة أو ملاءمتها للمريض.',
         en: 'Complete fields do not guarantee the dose is correct or appropriate for the patient.',
       },
     },
     {
       key: 'BREAK_GLASS_REVIEW',
-      title: { ar: 'Ù…Ø±Ø§Ø¬Ø¹Ø© Ø§Ù„ÙˆØµÙˆÙ„ Ø§Ù„Ø·Ø§Ø±Ø¦', en: 'Break-glass review' },
+      title: { ar: 'مراجعة الوصول الطارئ', en: 'Break-glass review' },
       description: {
-        ar: 'Ù†Ø³Ø¨Ø© Ø­Ø§Ù„Ø§Øª Ø§Ù„ÙˆØµÙˆÙ„ Ø§Ù„Ø·Ø§Ø±Ø¦ Ø§Ù„ØªÙŠ Ø±Ø§Ø¬Ø¹ØªÙ‡Ø§ Ø¥Ø¯Ø§Ø±Ø© Ø§Ù„Ù…Ø¤Ø³Ø³Ø© Ø¨Ø¹Ø¯ Ø§Ù„Ø§Ø³ØªØ®Ø¯Ø§Ù….',
+        ar: 'نسبة حالات الوصول الطارئ التي راجعتها إدارة المؤسسة بعد الاستخدام.',
         en: 'Share of break-glass access events reviewed by organization administration after use.',
       },
       numerator: reviewedBreakGlass,
@@ -297,7 +297,7 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
       target: 1,
       status: statusFor(rate(reviewedBreakGlass, input.emergencyAccesses.length), 1, 0.8),
       limitation: {
-        ar: 'ÙŠØ´Ù…Ù„ ÙÙ‚Ø· Ø­Ø§Ù„Ø§Øª Ø§Ù„Ø·ÙˆØ§Ø±Ø¦ Ø§Ù„Ù…Ø³Ø¬Ù„Ø© ÙÙŠ NABDØŒ ÙˆÙ„Ø§ ÙŠÙ‚ÙŠØ³ Ù…Ù„Ø§Ø¡Ù…Ø© Ù‚Ø±Ø§Ø± Ø§Ù„ÙˆØµÙˆÙ„ Ù†ÙØ³Ù‡.',
+        ar: 'يشمل فقط حالات الطوارئ المسجلة في NABD، ولا يقيس ملاءمة قرار الوصول نفسه.',
         en: 'Covers only break-glass events recorded in NABD; it does not judge whether access itself was appropriate.',
       },
     },
@@ -315,9 +315,9 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
       occurredAt: (item.row.signedAt ?? item.row.createdAt).toISOString(),
       href: `/org/patients/${item.row.organizationPatientId}`,
       detail: {
-        ar: `Ø²ÙŠØ§Ø±Ø© Ù…ÙˆÙ‚Ø¹Ø© Ù†Ø§Ù‚ØµØ©: ${item.missing
-          .map((field) => (field === 'chiefComplaint' ? 'Ø§Ù„Ø´ÙƒÙˆÙ‰' : field === 'assessment' ? 'Ø§Ù„ØªÙ‚ÙŠÙŠÙ…' : 'Ø§Ù„Ø®Ø·Ø©'))
-          .join('ØŒ ')}`,
+        ar: `زيارة موقعة ناقصة: ${item.missing
+          .map((field) => (field === 'chiefComplaint' ? 'الشكوى' : field === 'assessment' ? 'التقييم' : 'الخطة'))
+          .join('، ')}`,
         en: `Signed encounter missing: ${item.missing
           .map((field) => (field === 'chiefComplaint' ? 'complaint' : field === 'assessment' ? 'assessment' : 'plan'))
           .join(', ')}`,
@@ -339,7 +339,7 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
         occurredAt: row.signedAt.toISOString(),
         href: `/org/patients/${row.organizationPatientId}`,
         detail: {
-          ar: `ÙˆÙÙ‚Ø¹Øª Ø¨Ø¹Ø¯ ${hours} Ø³Ø§Ø¹Ø© Ù…Ù† Ø¨Ø¯Ø¡ Ø§Ù„Ù…Ø³ÙˆØ¯Ø©`,
+          ar: `وُقعت بعد ${hours} ساعة من بدء المسودة`,
           en: `Signed ${hours} hours after the draft started`,
         },
       });
@@ -357,7 +357,7 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
         occurredAt: now.toISOString(),
         href: `/org/patients/${row.organizationPatientId}`,
         detail: {
-          ar: `${row.activeMedicationCount} Ø¯ÙˆØ§Ø¡ Ù†Ø´Ø· Ø¨Ø¯ÙˆÙ† Ø³Ø¬Ù„ Ø­Ø³Ø§Ø³ÙŠØ©`,
+          ar: `${row.activeMedicationCount} دواء نشط بدون سجل حساسية`,
           en: `${row.activeMedicationCount} active medicine(s) without an allergy record`,
         },
       });
@@ -375,8 +375,8 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
       occurredAt: row.resultedAt.toISOString(),
       href: `/org/patients/${row.organizationPatientId}`,
       detail: {
-        ar: `${row.testName}: ${row.value ?? 'â€”'} ${row.unit ?? ''} (${row.flag ?? 'ØºÙŠØ± Ø·Ø¨ÙŠØ¹ÙŠ'}) Ø¨Ø¯ÙˆÙ† Ø²ÙŠØ§Ø±Ø© Ù…ÙˆÙ‚Ø¹Ø© Ø®Ù„Ø§Ù„ 7 Ø£ÙŠØ§Ù…`,
-        en: `${row.testName}: ${row.value ?? 'â€”'} ${row.unit ?? ''} (${row.flag ?? 'abnormal'}) without a signed encounter within 7 days`,
+        ar: `${row.testName}: ${row.value ?? '—'} ${row.unit ?? ''} (${row.flag ?? 'غير طبيعي'}) بدون زيارة موقعة خلال 7 أيام`,
+        en: `${row.testName}: ${row.value ?? '—'} ${row.unit ?? ''} (${row.flag ?? 'abnormal'}) without a signed encounter within 7 days`,
       },
     });
   }
@@ -396,7 +396,7 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
         occurredAt: row.issuedAt.toISOString(),
         href: `/org/patients/${row.organizationPatientId}`,
         detail: {
-          ar: !row.items.length ? 'ÙˆØµÙØ© ØµØ§Ø¯Ø±Ø© Ø¨Ø¯ÙˆÙ† Ø¨Ù†ÙˆØ¯' : `${incompleteItems.length} Ø¨Ù†Ø¯ Ù†Ø§Ù‚Øµ Ø§Ù„Ø¬Ø±Ø¹Ø© Ø£Ùˆ Ø§Ù„ØªÙƒØ±Ø§Ø± Ø£Ùˆ Ø§Ù„Ù…Ø¯Ø©`,
+          ar: !row.items.length ? 'وصفة صادرة بدون بنود' : `${incompleteItems.length} بند ناقص الجرعة أو التكرار أو المدة`,
           en: !row.items.length ? 'Issued prescription has no items' : `${incompleteItems.length} item(s) missing dose, frequency, or duration`,
         },
       });
@@ -414,7 +414,7 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
         occurredAt: row.createdAt.toISOString(),
         href: '/org/emergency-access',
         detail: {
-          ar: `ÙˆØµÙˆÙ„ Ø·Ø§Ø±Ø¦ Ø¨ÙˆØ§Ø³Ø·Ø© ${row.actorName} Ù„Ù… ØªØªÙ… Ù…Ø±Ø§Ø¬Ø¹ØªÙ‡`,
+          ar: `وصول طارئ بواسطة ${row.actorName} لم تتم مراجعته`,
           en: `Break-glass access by ${row.actorName} is unreviewed`,
         },
       });
@@ -442,15 +442,15 @@ export function buildQualitySafety(input: QualitySafetyInput): QualitySafetySnap
     },
     limitations: [
       {
-        ar: 'Ù‡Ø°Ù‡ Ù…Ø¤Ø´Ø±Ø§Øª Ø¥Ø¬Ø±Ø§Ø¦ÙŠØ© Ù…Ø¨Ù†ÙŠØ© Ø¹Ù„Ù‰ Ù…Ø§ Ø³ÙØ¬Ù„ ÙÙŠ NABD ÙÙ‚Ø·ØŒ ÙˆÙ„ÙŠØ³Øª ØªÙ‚ÙŠÙŠÙ…Ù‹Ø§ Ù„Ø¬ÙˆØ¯Ø© Ø§Ù„Ø±Ø¹Ø§ÙŠØ© Ø§Ù„Ø³Ø±ÙŠØ±ÙŠØ© Ø£Ùˆ Ø§Ù„ØªØ´Ø®ÙŠØµ.',
+        ar: 'هذه مؤشرات إجرائية مبنية على ما سُجل في NABD فقط، وليست تقييمًا لجودة الرعاية السريرية أو التشخيص.',
         en: 'These are process indicators based only on what was recorded in NABD; they are not a judgment of clinical care quality or diagnosis.',
       },
       {
-        ar: 'Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¯Ø±Ø¬Ø© Ø¬ÙˆØ¯Ø© Ù…Ø±ÙƒØ¨Ø©. ÙƒÙ„ Ù…Ø¤Ø´Ø± ÙŠÙØ¹Ø±Ø¶ Ù…Ø¹ Ù…Ù‚Ø§Ù…Ù‡ ÙˆØ­Ø¯ÙˆØ¯Ù‡ Ù„ØªØ¬Ù†Ø¨ Ø§Ù„Ø§Ø³ØªÙ†ØªØ§Ø¬Ø§Øª Ø§Ù„Ù…Ø¶Ù„Ù„Ø©.',
+        ar: 'لا توجد درجة جودة مركبة. كل مؤشر يُعرض مع مقامه وحدوده لتجنب الاستنتاجات المضللة.',
         en: 'There is no composite quality score. Each indicator is shown with its denominator and limitations to avoid misleading conclusions.',
       },
       {
-        ar: 'Ø§Ù„Ù…Ù‚Ø§ÙŠÙŠØ³ Ù„ÙŠØ³Øª Ù…Ø¹Ø§ÙŠÙŽØ±ÙŽØ© Ø¶Ø¯ Ù…Ø¹Ø§ÙŠÙŠØ± ÙˆØ·Ù†ÙŠØ© Ø£Ùˆ Ø¯ÙˆÙ„ÙŠØ©ØŒ ÙˆÙŠØ¬Ø¨ Ø§Ø¹ØªÙ…Ø§Ø¯Ù‡Ø§ Ù…Ù† Ù„Ø¬Ù†Ø© Ø§Ù„Ø¬ÙˆØ¯Ø© Ø§Ù„Ø³Ø±ÙŠØ±ÙŠØ© Ù‚Ø¨Ù„ Ø§Ù„Ø§Ø³ØªØ®Ø¯Ø§Ù… Ø§Ù„ØªØ¹Ø§Ù‚Ø¯ÙŠ.',
+        ar: 'المقاييس ليست معايَرَة ضد معايير وطنية أو دولية، ويجب اعتمادها من لجنة الجودة السريرية قبل الاستخدام التعاقدي.',
         en: 'The thresholds are not calibrated against national or international standards and require clinical quality committee approval before contractual use.',
       },
     ],

@@ -8,34 +8,46 @@ export default async function OrgLayout({ children }: { children: React.ReactNod
   const t = getDictionary(locale);
   const { user, membership, organization } = await requireOrg('/org');
 
-  const nav: PortalNavItem[] = [
-    { href: '/org', label: t.organization.dashboard, icon: 'layout-dashboard' },
-    { href: '/org/appointments', label: t.organization.appointments, icon: 'calendar-days' },
-    { href: '/org/queue', label: locale === 'ar' ? 'قائمة الانتظار' : 'Live queue', icon: 'list-ordered' },
-    { href: '/org/patients', label: t.organization.patients, icon: 'users' },
-    { href: '/org/labs', label: locale === 'ar' ? 'المختبر والنتائج' : 'Lab & results', icon: 'briefcase-medical' },
-    { href: '/org/imaging', label: locale === 'ar' ? 'الأشعة والتقارير' : 'Imaging & reports', icon: 'briefcase-medical' },
-    { href: '/org/inventory', label: locale === 'ar' ? 'المخزون الطبي' : 'Medical inventory', icon: 'briefcase-medical' },
-    { href: '/org/staff', label: t.organization.staff, icon: 'user-cog' },
-    { href: '/org/departments', label: locale === 'ar' ? 'الأقسام' : 'Departments', icon: 'layers' },
-    { href: '/org/services', label: t.organization.services, icon: 'briefcase-medical' },
-    { href: '/org/affiliations', label: locale === 'ar' ? 'الأطباء والارتباطات' : 'Doctors & affiliations', icon: 'stethoscope' },
-    { href: '/org/availability', label: locale === 'ar' ? 'جداول الأطباء' : 'Doctor schedules', icon: 'clock' },
-    { href: '/org/finance', label: t.organization.finance, icon: 'wallet' },
-    { href: '/org/branches', label: t.organization.branches, icon: 'building-2' },
-    { href: '/org/reports', label: t.organization.reports, icon: 'chart-no-axes-combined' },
-    { href: '/org/ads', label: t.organization.ads, icon: 'megaphone' },
+  const candidates: Array<PortalNavItem & { permission: string }> = [
+    { href: '/org', label: t.organization.dashboard, icon: 'layout-dashboard', permission: 'org:read' },
+    { href: '/org/appointments', label: t.organization.appointments, icon: 'calendar-days', permission: 'appointments:read' },
+    { href: '/org/queue', label: locale === 'ar' ? 'قائمة الانتظار' : 'Live queue', icon: 'list-ordered', permission: 'queue:read' },
+    { href: '/org/patients', label: t.organization.patients, icon: 'users', permission: 'patients:read' },
+    { href: '/org/labs', label: locale === 'ar' ? 'المختبر والنتائج' : 'Lab & results', icon: 'briefcase-medical', permission: 'labs:read' },
+    { href: '/org/imaging', label: locale === 'ar' ? 'الأشعة والتقارير' : 'Imaging & reports', icon: 'briefcase-medical', permission: 'imaging:read' },
+    { href: '/org/inventory', label: locale === 'ar' ? 'المخزون الطبي' : 'Medical inventory', icon: 'briefcase-medical', permission: 'inventory:read' },
+    { href: '/org/staff', label: t.organization.staff, icon: 'user-cog', permission: 'staff:read' },
+    { href: '/org/departments', label: locale === 'ar' ? 'الأقسام' : 'Departments', icon: 'layers', permission: 'org:read' },
+    { href: '/org/services', label: t.organization.services, icon: 'briefcase-medical', permission: 'org:read' },
+    { href: '/org/affiliations', label: locale === 'ar' ? 'الأطباء والارتباطات' : 'Doctors & affiliations', icon: 'stethoscope', permission: 'org:read' },
+    { href: '/org/availability', label: locale === 'ar' ? 'جداول الأطباء' : 'Doctor schedules', icon: 'clock', permission: 'org:read' },
+    { href: '/org/finance', label: t.organization.finance, icon: 'wallet', permission: 'finance:read' },
+    { href: '/org/branches', label: t.organization.branches, icon: 'building-2', permission: 'org:read' },
+    { href: '/org/reports', label: t.organization.reports, icon: 'chart-no-axes-combined', permission: 'reports:read' },
+    { href: '/org/flow', label: locale === 'ar' ? 'ذكاء تدفق المستشفى' : 'Hospital flow', icon: 'chart-no-axes-combined', permission: 'reports:read' },
+    { href: '/org/referrals', label: locale === 'ar' ? 'الإحالات الطبية' : 'Referrals', icon: 'file-heart', permission: 'clinical:read' },
+    { href: '/org/quality', label: locale === 'ar' ? 'الجودة والسلامة' : 'Quality & safety', icon: 'shield-check', permission: 'clinical:read' },
+    { href: '/org/emergency-access', label: locale === 'ar' ? 'مراجعة الوصول الطارئ' : 'Emergency access review', icon: 'shield', permission: 'emergency:review' },
   ];
-  if (can(membership, 'clinical:read')) nav.splice(4, 0, { href: '/org/referrals', label: locale === 'ar' ? 'الإحالات الطبية' : 'Referrals', icon: 'file-heart' });
-  if (can(membership, 'reports:read')) nav.push({ href: '/org/flow', label: locale === 'ar' ? 'ذكاء تدفق المستشفى' : 'Hospital flow', icon: 'chart-no-axes-combined' });
-  if (can(membership, 'clinical:read')) nav.push({ href: '/org/quality', label: locale === 'ar' ? 'الجودة والسلامة' : 'Quality & safety', icon: 'shield-check' });
-  if (can(membership, 'audit:read')) nav.push({ href: '/org/emergency-access', label: locale === 'ar' ? 'مراجعة الوصول الطارئ' : 'Emergency access review', icon: 'shield' });
 
-  const secondaryNav: PortalNavItem[] = [
-    { href: '/org/verification', label: t.organization.verification, icon: 'badge-check' },
-    { href: '/org/settings', label: t.organization.settings, icon: 'settings' },
-    { href: '/doctors', label: locale === 'ar' ? 'الدليل العام' : 'Public directory', icon: 'stethoscope' },
+  // `/org/ads` is intentionally absent: advertising is platform-admin-only.
+  const nav: PortalNavItem[] = candidates
+    .filter((item) => can(membership, item.permission))
+    .map(({ permission: _permission, ...item }) => item);
+
+  const secondaryCandidates: Array<PortalNavItem & { permission: string }> = [
+    { href: '/org/verification', label: t.organization.verification, icon: 'badge-check', permission: 'settings:read' },
+    { href: '/org/settings', label: t.organization.settings, icon: 'settings', permission: 'settings:read' },
   ];
+  const secondaryNav: PortalNavItem[] = secondaryCandidates
+    .filter((item) => can(membership, item.permission))
+    .map(({ permission: _permission, ...item }) => item);
+
+  secondaryNav.push({
+    href: '/doctors',
+    label: locale === 'ar' ? 'الدليل العام' : 'Public directory',
+    icon: 'stethoscope',
+  });
   if (user.doctorProfileId) {
     secondaryNav.unshift({
       href: '/doctor',

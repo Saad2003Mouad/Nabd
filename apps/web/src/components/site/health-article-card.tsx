@@ -13,6 +13,7 @@ export function HealthArticleCard({
 }) {
   const ar = locale === 'ar';
   const Arrow = ar ? ArrowLeft : ArrowRight;
+  const remoteImage = /^https?:\/\//i.test(article.image);
 
   return (
     <Link
@@ -20,13 +21,23 @@ export function HealthArticleCard({
       className="group flex h-full flex-col overflow-hidden rounded-[26px] border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-float"
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-sand-100">
-        <Image
-          src={article.image}
-          alt={article.imageAlt}
-          fill
-          sizes="(max-width: 767px) 100vw, (max-width: 1199px) 50vw, 33vw"
-          className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-        />
+        {remoteImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={article.image}
+            alt={article.imageAlt}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+          />
+        ) : (
+          <Image
+            src={article.image}
+            alt={article.imageAlt}
+            fill
+            sizes="(max-width: 767px) 100vw, (max-width: 1199px) 50vw, 33vw"
+            className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+          />
+        )}
         <span className="absolute start-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/92 px-3 py-1.5 text-[10px] font-bold text-navy-900 shadow-sm ring-1 ring-white/70 backdrop-blur">
           {article.category}
         </span>

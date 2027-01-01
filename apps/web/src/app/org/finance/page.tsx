@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/portal/ui';
 export default async function OrgFinancePage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/finance');
+  const { organization } = await requireOrg('/org/finance', 'finance:read');
 
   const [invoices, patients] = await Promise.all([
     prisma.invoice.findMany({

@@ -1,6 +1,6 @@
-import { redirect } from 'next/navigation';
+import { forbidden, redirect } from 'next/navigation';
 import { prisma } from '@nabd/db';
-import type { AuthenticatedUser } from '@nabd/auth';
+import { hasAnyPermission, hasPlatformPermission, type AuthenticatedUser } from '@nabd/auth';
 import { getPortalUser } from './session';
 
 /**
@@ -11,6 +11,10 @@ import { getPortalUser } from './session';
  * to. Reads stay inside the Next.js server to avoid a second network hop;
  * writes go through the API so validation, permissions, and audit logging are
  * enforced in one place.
+ *
+ * Hiding a navigation item is never an authorization boundary: every page
+ * passes the permission it needs to `requireOrg` / `requireAdmin`, which
+ * renders a real 403 using Next.js `forbidden()`.
  */
 
 export function homeFor(user: AuthenticatedUser) {
@@ -39,7 +43,11 @@ export async function requireDoctor(next = '/doctor') {
   return { user, doctorProfileId: user.doctorProfileId };
 }
 
-export async function requireOrg(next = '/org', preferredOrganizationId?: string) {
+export async function requireOrg(
+  next = '/org',
+  permission?: string | readonly string[],
+  preferredOrganizationId?: string,
+) {
   const user = await requireUser(next);
   const organizations = user.memberships.filter((membership) => membership.organizationId !== 'platform');
   const membership =
@@ -48,6 +56,9 @@ export async function requireOrg(next = '/org', preferredOrganizationId?: string
       : undefined) ?? organizations[0];
 
   if (!membership) redirect(homeFor(user));
+  if (permission && !hasAnyPermission(membership.permissions, permission)) {
+    forbidden();
+  }
 
   const organization = await prisma.organization.findUnique({
     where: { id: membership.organizationId },
@@ -70,18 +81,23 @@ export async function requireOrg(next = '/org', preferredOrganizationId?: string
   return { user, membership, organization };
 }
 
-export async function requireAdmin(next = '/admin') {
+export async function requireAdmin(next = '/admin', permission?: string | readonly string[]) {
+  const user = await requireUser(next);
+  if (!user.platformRole) redirect(homeFor(user));
+  const required = permission ?? 'platform:read';
+  if (!hasPlatformPermission(user, required)) forbidden();
+  return user;
+}
+
+/** Layout-level platform check only; each page enforces its own permission. */
+export async function requirePlatformUser(next = '/admin') {
   const user = await requireUser(next);
   if (!user.platformRole) redirect(homeFor(user));
   return user;
 }
 
-export function can(membership: { permissions: string[] }, permission: string) {
-  return membership.permissions.some((granted) => {
-    if (granted === '*' || granted === permission) return true;
-    if (granted.endsWith(':*')) return permission.startsWith(granted.slice(0, -1));
-    return false;
-  });
+export function can(membership: { permissions: string[] }, permission: string | readonly string[]) {
+  return hasAnyPermission(membership.permissions, permission);
 }
 
 export function displayName(name: string, locale: 'ar' | 'en') {

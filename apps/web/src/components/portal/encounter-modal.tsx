@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Loader2, PenLine, Save, ShieldCheck, Sparkles, Stethoscope, X } from 'lucide-react';
+import { CheckCircle2, Lightbulb, Loader2, PenLine, Save, ShieldCheck, Stethoscope, X } from 'lucide-react';
 import { PortalModal } from './modal';
 
 export type EncounterDraft = {
@@ -289,7 +289,7 @@ export function EncounterModal({
             <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="flex items-center gap-1.5 text-[10px] font-extrabold text-violet-900">
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Lightbulb className="h-3.5 w-3.5" />
                   {ar ? 'مسودة مساعدة للمراجعة' : 'Assistance draft for review'}
                 </p>
                 <button type="button" onClick={() => setAiDraft(null)} className="grid h-6 w-6 place-items-center rounded-md text-violet-500 hover:bg-violet-100" aria-label={ar ? 'تجاهل المسودة' : 'Discard draft'}>
@@ -398,7 +398,7 @@ export function EncounterModal({
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={onClose} className="h-9 rounded-lg border border-slate-200 px-3 text-[10px] font-bold text-slate-500">{ar ? 'إغلاق' : 'Close'}</button>
               <button type="button" onClick={generateAiDraft} disabled={saving || aiBusy} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-[10px] font-bold text-violet-700 disabled:opacity-60">
-                {aiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                {aiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Lightbulb className="h-3.5 w-3.5" />}
                 {ar ? 'مسودة مساعدة' : 'Assist draft'}
               </button>
               <button type="button" onClick={() => submit('SAVE')} disabled={saving || aiBusy} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-[10px] font-bold text-white disabled:opacity-60">

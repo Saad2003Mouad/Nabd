@@ -31,7 +31,7 @@ const severityIcons = {
 export default async function OrgFlowPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { membership, organization } = await requireOrg('/org/flow');
+  const { membership, organization } = await requireOrg('/org/flow', 'reports:read');
 
   if (!can(membership, 'reports:read')) {
     return (

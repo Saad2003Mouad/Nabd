@@ -1,10 +1,8 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
-import { requirePlatformAdmin } from '@nabd/auth';
+import { requirePlatformPermission } from '@nabd/auth';
 import { evaluateClinicalReviewerCredential, writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
-
-const ALLOWED_ROLES = new Set(['SUPER_ADMIN', 'COMPLIANCE']);
 
 const createSchema = z.object({
   userId: z.string().min(1).max(120),
@@ -24,18 +22,9 @@ const patchSchema = z.object({
   notes: z.string().trim().max(1000).optional(),
 });
 
-function denyIfUnauthorized(user: Awaited<ReturnType<typeof requirePlatformAdmin>>) {
-  if (!user.platformRole || !ALLOWED_ROLES.has(user.platformRole)) {
-    return fail(403, 'PERMISSION_DENIED', 'إدارة اعتمادات المراجعين السريريين تتطلب صلاحية مشرف منصة أو امتثال');
-  }
-  return null;
-}
-
 export async function GET(request: Request) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    const denied = denyIfUnauthorized(admin);
-    if (denied) return denied;
+    const admin = await requirePlatformPermission(request, 'knowledge:manage');
 
     const [credentials, candidates] = await Promise.all([
       prisma.clinicalReviewerCredential.findMany({
@@ -50,7 +39,7 @@ export async function GET(request: Request) {
         where: {
           status: 'ACTIVE',
           OR: [
-            { platformRole: { in: ['SUPER_ADMIN', 'COMPLIANCE'] } },
+            { platformRole: { not: null } },
             { doctorProfile: { isNot: null } },
           ],
         },
@@ -79,9 +68,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    const denied = denyIfUnauthorized(admin);
-    if (denied) return denied;
+    const admin = await requirePlatformPermission(request, 'knowledge:manage');
 
     const input = createSchema.parse(await readJson(request));
     const targetUser = await prisma.user.findUnique({
@@ -132,9 +119,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    const denied = denyIfUnauthorized(admin);
-    if (denied) return denied;
+    const admin = await requirePlatformPermission(request, 'knowledge:manage');
 
     const input = patchSchema.parse(await readJson(request));
     const existing = await prisma.clinicalReviewerCredential.findUnique({ where: { id: input.id } });

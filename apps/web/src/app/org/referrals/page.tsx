@@ -17,7 +17,7 @@ const STATUS: Record<string, { ar: string; en: string }> = {
 export default async function OrganizationReferralsPage({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { user, membership, organization } = await requireOrg('/org/referrals');
+  const { user, membership, organization } = await requireOrg('/org/referrals', 'clinical:read');
   if (!can(membership, 'clinical:read')) return <EmptyState icon={<ShieldCheck className="h-5 w-5" />} title={ar ? 'لا تملك صلاحية الإحالات الطبية' : 'You do not have permission to view referrals'} />;
 
   const params = await searchParams;

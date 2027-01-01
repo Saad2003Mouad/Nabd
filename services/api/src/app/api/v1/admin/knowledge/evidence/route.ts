@@ -1,10 +1,8 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
-import { requirePlatformAdmin } from '@nabd/auth';
+import { requirePlatformPermission } from '@nabd/auth';
 import { SUPPORTED_REVIEW_ENTITY_TYPES, isKnowledgeEntityType, writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
-
-const ALLOWED_ROLES = new Set(['SUPER_ADMIN', 'COMPLIANCE']);
 
 const linkSchema = z.object({
   mode: z.literal('link'),
@@ -42,18 +40,9 @@ const createEvidenceSchema = z.object({
 
 const bodySchema = z.discriminatedUnion('mode', [linkSchema, createEvidenceSchema]);
 
-function denyIfUnauthorized(user: Awaited<ReturnType<typeof requirePlatformAdmin>>) {
-  if (!user.platformRole || !ALLOWED_ROLES.has(user.platformRole)) {
-    return fail(403, 'PERMISSION_DENIED', 'الوصول إلى مصادر وأدلة المعرفة يتطلب صلاحية مشرف منصة أو امتثال');
-  }
-  return null;
-}
-
 export async function GET(request: Request) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    const denied = denyIfUnauthorized(admin);
-    if (denied) return denied;
+    const admin = await requirePlatformPermission(request, 'knowledge:manage');
 
     const [sources, evidenceRecords] = await Promise.all([
       prisma.medicalSource.findMany({
@@ -86,9 +75,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    const denied = denyIfUnauthorized(admin);
-    if (denied) return denied;
+    const admin = await requirePlatformPermission(request, 'knowledge:manage');
 
     const input = bodySchema.parse(await readJson(request));
 
@@ -195,9 +182,7 @@ const licensePatchSchema = z.object({
  */
 export async function PATCH(request: Request) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    const denied = denyIfUnauthorized(admin);
-    if (denied) return denied;
+    const admin = await requirePlatformPermission(request, 'knowledge:manage');
 
     const input = licensePatchSchema.parse(await readJson(request));
     const existing = await prisma.medicalSourceLicense.findUnique({

@@ -1,6 +1,6 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
-import { requirePlatformAdmin } from '@nabd/auth';
+import { requirePlatformPermission } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 
@@ -20,10 +20,7 @@ const schema = z.object({
 
 export async function PATCH(request: Request) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    if (admin.platformRole !== 'SUPER_ADMIN') {
-      return fail(403, 'PERMISSION_DENIED', 'تعديل إعدادات المنصة يتطلب صلاحية مشرف المنصة');
-    }
+    const admin = await requirePlatformPermission(request, 'settings:manage');
     const input = schema.parse(await readJson(request));
     if (!ALLOWED.has(input.key)) {
       return fail(422, 'KEY_NOT_ALLOWED', 'هذا الإعداد غير قابل للتعديل من هنا');

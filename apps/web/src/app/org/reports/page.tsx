@@ -18,7 +18,7 @@ import { OperationsBarChart } from '@/components/portal/charts';
 export default async function OrgReportsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/reports');
+  const { organization } = await requireOrg('/org/reports', 'reports:read');
 
   const now = new Date();
   const since = new Date(now.getTime() - 30 * 24 * 60 * 60_000);

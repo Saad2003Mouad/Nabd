@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Calculator, CheckCircle2, Info, Loader2, Save, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, Calculator, CheckCircle2, Info, Loader2, Save, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { cn } from '@nabd/ui-web';
 import type {
   CalculatorCategory,
@@ -159,6 +160,26 @@ export function ClinicalWorkbench({
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!calculators.length) {
+    return (
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[10px] leading-5 text-amber-950">
+        <p className="flex items-center gap-1.5 text-[11px] font-bold">
+          <ShieldAlert className="h-4 w-4 shrink-0" />
+          {ar ? 'لا توجد حاسبات معتمدة سريريًا للحفظ في الملف بعد' : 'No clinically approved calculators available to save yet'}
+        </p>
+        <p className="mt-1.5">
+          {ar
+            ? 'يمكنك معاينة جميع الحاسبات الـ 22 ومراجعة حالة اعتماد كل نسخة من صفحة الذكاء السريري. حفظ نتيجة في ملف المريض يتطلب نسخة معتمدة ومنشورة من مراجع سريري مؤهل ضمن نافذة الصلاحية.'
+            : 'You can preview all 22 calculators and check the approval status of each version from the clinical intelligence page. Saving a result in the patient file requires a version approved and published by a qualified clinical reviewer within its validity window.'}
+        </p>
+        <Link href="/doctor/clinical" className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-xl bg-navy-900 px-3.5 text-[10px] font-bold text-white">
+          <Calculator className="h-3.5 w-3.5" />
+          {ar ? 'عرض الحاسبات وحالة الاعتماد' : 'View calculators and review status'}
+        </Link>
+      </div>
+    );
   }
 
   return (

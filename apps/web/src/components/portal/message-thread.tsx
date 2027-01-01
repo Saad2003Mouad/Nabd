@@ -4,12 +4,12 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import {
   CheckCheck,
   Download,
+  FileSearch,
   FileText,
   Loader2,
   Paperclip,
   Send,
   ShieldAlert,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { cn } from '@nabd/ui-web';
@@ -273,7 +273,7 @@ export function MessageThread({
                                 mine ? 'bg-white/15 text-white' : 'bg-violet-50 text-violet-700 ring-1 ring-violet-100',
                               )}
                             >
-                              {analyzing === attachment.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                              {analyzing === attachment.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <FileSearch className="h-3 w-3" />}
                               {ar ? 'ملخص مساعد للمراجعة' : 'Assistive reading summary'}
                             </button>
                           ) : null}

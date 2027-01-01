@@ -13,6 +13,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { prisma } from '@nabd/db';
+import { hasPlatformPermission } from '@nabd/auth';
 import { getLocale } from '@/lib/i18n';
 import { requireAdmin } from '@/lib/portal';
 import { formatMoney } from '@/lib/format';
@@ -40,7 +41,7 @@ export default async function AdminAdDetailPage({ params }: { params: Promise<{ 
   const locale = await getLocale();
   const ar = locale === 'ar';
   const Arrow = ar ? ArrowLeft : ArrowRight;
-  const admin = await requireAdmin(`/admin/ads/${id}`);
+  const admin = await requireAdmin(`/admin/ads/${id}`, 'ads:manage');
 
   const campaign = await prisma.adCampaign.findUnique({
     where: { id },
@@ -79,7 +80,7 @@ export default async function AdminAdDetailPage({ params }: { params: Promise<{ 
     },
   });
 
-  const canManage = admin.platformRole === 'SUPER_ADMIN';
+  const canManage = hasPlatformPermission(admin, 'ads:manage');
   const canDelete =
     canManage &&
     ['DRAFT', 'REJECTED'].includes(campaign.status) &&

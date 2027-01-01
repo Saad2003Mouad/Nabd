@@ -20,7 +20,7 @@ import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from '@/componen
 export default async function OrgDashboard() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org');
+  const { organization } = await requireOrg('/org', 'org:read');
   const now = new Date();
   const todayKey = zonedDateKey(now, organization.timezone);
   const { start, end } = zonedDayRange(todayKey, organization.timezone);

@@ -13,12 +13,11 @@ import {
   Megaphone,
   ServerCog,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
   Users,
   Wallet,
 } from 'lucide-react';
-import type { AuthenticatedUser } from '@nabd/auth';
+import { hasPlatformPermission, type AuthenticatedUser } from '@nabd/auth';
 import { prisma } from '@nabd/db';
 import { formatDateInZone, zonedDateKey, zonedDayRange } from '@nabd/core';
 import { getPlatformStatus } from '@/lib/platform-status';
@@ -28,7 +27,7 @@ import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from '@/componen
 
 export default async function AdminDashboard() {
   const locale = await getLocale();
-  const admin = await requireAdmin('/admin');
+  const admin = await requireAdmin('/admin', 'platform:read');
 
   try {
     return await AdminDashboardContent({ locale, admin });
@@ -40,7 +39,7 @@ export default async function AdminDashboard() {
       <AdminDashboardError
         locale={locale}
         message={error instanceof Error ? error.message : String(error)}
-        showDetails={admin.platformRole === 'SUPER_ADMIN'}
+        showDetails={hasPlatformPermission(admin, 'security:read')}
       />
     );
   }
@@ -337,7 +336,7 @@ async function AdminDashboardContent({ locale, admin }: { locale: Locale; admin:
         <span className="ms-auto flex flex-wrap items-center gap-3 text-slate-400">
           <span className="flex items-center gap-1"><Database className="h-3 w-3" /> {platform.database === 'up' ? 'Postgres up' : 'Postgres —'}</span>
           <span className="flex items-center gap-1"><HardDrive className="h-3 w-3" /> Storage {platform.features.secureStorage ? 'on' : 'off'}</span>
-          <span className="flex items-center gap-1"><Sparkles className="h-3 w-3" /> AI {platform.ai?.enabled ? platform.ai.model : 'grounded'}</span>
+          <span className="flex items-center gap-1"><Activity className="h-3 w-3" /> AI {platform.ai?.enabled ? platform.ai.model : 'grounded'}</span>
           <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {openInvoices._count._all} {ar ? 'فاتورة مفتوحة' : 'open invoices'}</span>
         </span>
       </div>

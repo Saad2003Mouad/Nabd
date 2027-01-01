@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/portal/ui';
 export default async function OrgQueuePage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/queue');
+  const { organization } = await requireOrg('/org/queue', 'queue:read');
   const now = new Date();
   const todayKey = zonedDateKey(now, organization.timezone);
   const { start, end } = zonedDayRange(todayKey, organization.timezone);

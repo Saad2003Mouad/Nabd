@@ -50,7 +50,7 @@ export default async function OrgQualityPage({
 }) {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { membership, organization } = await requireOrg('/org/quality');
+  const { membership, organization } = await requireOrg('/org/quality', 'clinical:read');
 
   if (!can(membership, 'clinical:read')) {
     return (

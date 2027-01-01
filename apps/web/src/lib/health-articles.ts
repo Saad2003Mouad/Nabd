@@ -1,9 +1,10 @@
 import type { Locale } from '@/lib/i18n';
 
 /**
- * Editorial health library. Kept in code because the production HealthArticle
- * table is empty in this build and its schema has no image column. Every
- * article cites public health sources and avoids individual diagnosis.
+ * Editorial health library. The admin-managed HealthArticle table is the
+ * primary source; these bundled articles remain as sourced fallback content
+ * when the table has no published row for a slug/locale. Every article cites
+ * public health sources and avoids individual diagnosis.
  */
 
 type Bilingual = { ar: string; en: string };
@@ -692,6 +693,103 @@ export function getStaticHealthArticles(locale: Locale): LocalizedHealthArticle[
 export function getStaticHealthArticle(slug: string, locale: Locale): LocalizedHealthArticle | null {
   const article = staticHealthArticles.find((item) => item.slug === slug);
   return article ? localizeHealthArticle(article, locale) : null;
+}
+
+/** Shape of a persisted HealthArticle row used by the public template. */
+export interface DbHealthArticleRecord {
+  slug: string;
+  locale: string;
+  title: string;
+  summary: string;
+  body: string;
+  category: string;
+  coverImageUrl: string | null;
+  coverImageAlt: string | null;
+  readMinutes: number | null;
+  keyPoints: unknown;
+  seekCare: unknown;
+  sourceReferences: unknown;
+  publishedAt: Date | string | null;
+  updatedAt?: Date | string | null;
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0) : [];
+}
+
+function sourceList(value: unknown): Array<{ title: string; url: string }> {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const record = item as { title?: unknown; url?: unknown };
+    if (typeof record.title !== 'string' || typeof record.url !== 'string') return [];
+    return [{ title: record.title, url: record.url }];
+  });
+}
+
+/**
+ * Plain-text/Markdown-lite body parsing for admin-authored articles.
+ * Optional `## Heading` lines create sections; everything else becomes
+ * paragraphs separated by blank lines, matching the editorial template.
+ */
+export function parseHealthArticleBody(body: string): {
+  sections: Array<{ heading: string; paragraphs: string[] }>;
+  paragraphs: string[];
+} {
+  const lines = body.replace(/\r\n/g, '\n').split('\n');
+  const sections: Array<{ heading: string; paragraphs: string[] }> = [];
+  const lead: string[] = [];
+  let current: { heading: string; lines: string[] } | null = null;
+
+  const pushCurrent = () => {
+    if (!current) return;
+    const paragraphs = current.lines
+      .join('\n')
+      .split(/\n{2,}/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (paragraphs.length) sections.push({ heading: current.heading, paragraphs });
+    current = null;
+  };
+
+  for (const line of lines) {
+    const heading = line.match(/^##\s+(.+?)\s*$/);
+    if (heading) {
+      pushCurrent();
+      current = { heading: heading[1], lines: [] };
+    } else if (current) {
+      current.lines.push(line);
+    } else {
+      lead.push(line);
+    }
+  }
+  pushCurrent();
+
+  const paragraphs = lead
+    .join('\n')
+    .split(/\n{2,}/)
+    .map((value) => value.trim())
+    .filter(Boolean);
+  return { sections, paragraphs };
+}
+
+export function dbHealthArticleToLocalized(article: DbHealthArticleRecord): LocalizedHealthArticle {
+  const parsed = parseHealthArticleBody(article.body);
+  return {
+    slug: article.slug,
+    category: article.category,
+    title: article.title,
+    summary: article.summary,
+    image: article.coverImageUrl || '/images/articles/checkup.jpg',
+    imageAlt: article.coverImageAlt || article.title,
+    publishedAt: article.publishedAt ? new Date(article.publishedAt).toISOString() : new Date().toISOString(),
+    readMinutes: article.readMinutes ?? Math.max(1, Math.round(article.body.split(/\s+/).length / 200)),
+    intro: parsed.paragraphs.length > 0 && parsed.sections.length > 0 ? parsed.paragraphs.join('\n\n') : '',
+    sections: parsed.sections,
+    keyPoints: stringList(article.keyPoints),
+    seekCare: stringList(article.seekCare),
+    sources: sourceList(article.sourceReferences),
+  };
 }
 
 export function formatHealthArticleDate(value: string | Date | null | undefined, locale: Locale): string {

@@ -18,6 +18,7 @@
     "seed": "tsx src/seed.ts"
   },
   "dependencies": {
+    "@nabd/contracts": "*",
     "@prisma/client": "6.19.3",
     "bcryptjs": "^3.0.2"
   },

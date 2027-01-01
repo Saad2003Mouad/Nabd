@@ -1,23 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import {
-  Activity,
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  Calculator,
-  FileHeart,
-  FlaskConical,
-  HeartPulse,
-  Microscope,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  TrendingDown,
-  TrendingUp,
-  Minus,
-} from 'lucide-react';
+import { BrainCircuit, Activity, AlertTriangle, ArrowLeft, ArrowRight, Building2, Calculator, FileHeart, FlaskConical, HeartPulse, Microscope, ShieldAlert, ShieldCheck, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import { prisma } from '@nabd/db';
 import {
   buildClinicalIntelligence,
@@ -260,7 +243,7 @@ export default async function DoctorPatientClinicalPage({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-blue-600 rtl:tracking-normal">
-              <Sparkles className="h-3.5 w-3.5" /> {ar ? 'الذكاء السريري' : 'Clinical intelligence'}
+              <BrainCircuit className="h-3.5 w-3.5"  /> {ar ? 'الذكاء السريري' : 'Clinical intelligence'}
             </p>
             <h1 className="mt-1 text-xl font-extrabold text-navy-900">{profile.user.name}</h1>
             <p className="mt-0.5 text-[11px] text-slate-500">
@@ -510,7 +493,7 @@ export default async function DoctorPatientClinicalPage({
               <li className="flex items-start gap-1.5"><ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" />{ar ? 'القراءة داخل المؤسسة المختارة ووفق موافقات مشاركة المريض.' : 'Read within the selected organization and patient sharing consents.'}</li>
               <li className="flex items-start gap-1.5"><FileHeart className="mt-0.5 h-3 w-3 shrink-0 text-blue-500" />{ar ? 'كل حساب يُسجل في سجل تدقيق المؤسسة مع هوية الطبيب.' : 'Every calculation is written to the organization audit log with the doctor identity.'}</li>
               <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />{ar ? 'المحتوى السريري يحتاج اعتمادًا من مراجعين سريريين قبل الاعتماد السريري الواسع، ولا يغني عن الحكم الطبي.' : 'Clinical content requires clinician sign-off before broad clinical adoption and does not replace clinical judgement.'}</li>
-              <li className="flex items-start gap-1.5"><Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-violet-500" />{ar ? 'غياب التنبيه لا يعني انعدام الخطر. لا تشخيص ولا وصف تلقائي.' : 'No alert does not mean no risk. No automatic diagnosis or prescribing.'}</li>
+              <li className="flex items-start gap-1.5"><BrainCircuit className="mt-0.5 h-3 w-3 shrink-0 text-blue-600"  />{ar ? 'غياب التنبيه لا يعني انعدام الخطر. لا تشخيص ولا وصف تلقائي.' : 'No alert does not mean no risk. No automatic diagnosis or prescribing.'}</li>
             </ul>
           </Panel>
         </div>

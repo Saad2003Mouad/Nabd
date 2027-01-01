@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -30,9 +30,11 @@ const typeLabels: Record<string, { ar: string; en: string }> = {
 
 export default function BookAppointmentScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ q?: string }>();
+  const initialQuery = typeof params.q === 'string' ? params.q : '';
   const { status, token } = useAuth();
   const { ar, t } = useLocale();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [doctors, setDoctors] = useState<DoctorSummary[]>([]);
   const [doctor, setDoctor] = useState<DoctorDetails | null>(null);
   const [selectedLocation, setSelectedLocation] = useState<WorkLocation | null>(null);
@@ -57,7 +59,7 @@ export default function BookAppointmentScreen() {
   const service = selectedLocation?.organization.services.find((item) => item.id === serviceId) ?? null;
   const dateChoices = useMemo(() => createDateChoices(selectedLocation?.organization.timezone ?? 'Asia/Aden', ar), [ar, selectedLocation]);
 
-  async function searchDoctors() {
+  async function searchDoctors(term?: string) {
     setLoadingDoctors(true);
     setError('');
     setDoctor(null);
@@ -66,8 +68,9 @@ export default function BookAppointmentScreen() {
     setServiceId('');
     setSlots([]);
     setSlot(null);
+    const searchTerm = (term ?? query).trim();
     try {
-      const result = await apiRequest<{ items: DoctorSummary[] }>('/api/v1/public/doctors?page=1&pageSize=30' + (query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ''));
+      const result = await apiRequest<{ items: DoctorSummary[] }>('/api/v1/public/doctors?page=1&pageSize=30' + (searchTerm ? `&q=${encodeURIComponent(searchTerm)}` : ''));
       setDoctors(result.items ?? []);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : (ar ? 'تعذر البحث عن الأطباء.' : 'Could not search for doctors.'));
@@ -132,6 +135,12 @@ export default function BookAppointmentScreen() {
   }, [ar, branch, dateKey, doctor, selectedLocation, service]);
 
   useEffect(() => { void loadSlots(); }, [loadSlots]);
+
+  useEffect(() => {
+    if (initialQuery.trim()) void searchDoctors(initialQuery);
+    // Run only for the initial deep link query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function confirmBooking() {
     if (!doctor || !selectedLocation || !branch || !service || !slot || !token) return;

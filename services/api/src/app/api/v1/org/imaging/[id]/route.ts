@@ -12,7 +12,7 @@ const schema = z.object({
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const tenant = await getTenantContext(request, 'clinical:write');
+    const tenant = await getTenantContext(request, 'imaging:write');
     const { id } = await params;
     const input = schema.parse(await readJson(request));
     const hasReport = Boolean(input.findings || input.impression);

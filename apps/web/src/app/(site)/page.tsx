@@ -12,11 +12,11 @@ import {
   Globe2,
   HeartPulse,
   Languages,
+  ListChecks,
   Lock,
   MapPin,
   ScanLine,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
   Users,
 } from 'lucide-react';
@@ -128,7 +128,7 @@ export default async function HomePage() {
 
   const principles = [
     {
-      icon: Sparkles,
+      icon: ListChecks,
       ar: 'وضوح قبل الحجز',
       en: 'Clarity before booking',
       arBody: 'تخصص الطبيب، المؤسسة، رسوم الزيارة، وأقرب موعد — كلها ظاهرة قبل أن تلتزم.',

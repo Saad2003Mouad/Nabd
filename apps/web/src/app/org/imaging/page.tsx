@@ -9,7 +9,7 @@ import { EmptyState, PageHeader, Panel, StatusBadge } from '@/components/portal/
 export default async function OrganizationImagingPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/imaging');
+  const { organization } = await requireOrg('/org/imaging', 'imaging:read');
   const orders = await prisma.imagingOrder.findMany({ where: { organizationId: organization.id }, orderBy: [{ status: 'asc' }, { orderedAt: 'desc' }], take: 100, select: {
     id: true, status: true, priority: true, modality: true, bodyPart: true, notes: true, orderedAt: true,
     doctorProfile: { select: { user: { select: { name: true } } } },

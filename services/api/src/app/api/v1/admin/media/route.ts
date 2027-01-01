@@ -1,4 +1,4 @@
-import { prisma } from '@nabd/db';
+import { hasPlatformPermission } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { clientIp, enforceRateLimit, fail, handleError, ok } from '@/lib/http';
 import { requireActiveUser } from '@/lib/storage/authorization';
@@ -11,7 +11,9 @@ export const runtime = 'nodejs';
 export async function POST(request: Request) {
   try {
     const user = await requireActiveUser(request);
-    if (user.platformRole !== 'SUPER_ADMIN') return fail(403, 'PLATFORM_ADMIN_REQUIRED', 'رفع الوسائط العامة مخصص لمدير المنصة');
+    if (!hasPlatformPermission(user, 'media:manage')) {
+      return fail(403, 'PERMISSION_DENIED', 'رفع الوسائط العامة يتطلب صلاحية إدارة الوسائط العامة');
+    }
     await enforceRateLimit({ key: `storage-upload:${user.id}`, limit: 30, windowMs: 60 * 60_000 });
     const maxUploadBytes = storageUploadLimit('public-media');
     const upload = await readSingleFileForm(request, maxUploadBytes);

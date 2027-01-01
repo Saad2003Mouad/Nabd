@@ -1,6 +1,6 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
-import { requirePlatformAdmin } from '@nabd/auth';
+import { requirePlatformPermission } from '@nabd/auth';
 import { promoteEligibleAffiliations, writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 
@@ -11,10 +11,7 @@ const schema = z.object({
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    if (!['SUPER_ADMIN', 'COMPLIANCE'].includes(admin.platformRole ?? '')) {
-      return fail(403, 'PERMISSION_DENIED', 'مراجعة اعتماد الأطباء تتطلب صلاحية الامتثال');
-    }
+    const admin = await requirePlatformPermission(request, 'doctors:review');
     const { id } = await params;
     const input = schema.parse(await readJson(request));
 

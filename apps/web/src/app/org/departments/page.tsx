@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/portal/ui';
 export default async function OrgDepartmentsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization, membership } = await requireOrg('/org/departments');
+  const { organization, membership } = await requireOrg('/org/departments', 'org:read');
 
   const [departments, branches] = await Promise.all([
     prisma.department.findMany({

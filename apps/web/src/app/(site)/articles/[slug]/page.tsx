@@ -16,7 +16,12 @@ import { prisma } from '@nabd/db';
 import { getLocale } from '@/lib/i18n';
 import { pageMetadata } from '@/lib/seo';
 import { SITE_URL } from '@/lib/site';
-import { formatHealthArticleDate, getStaticHealthArticle } from '@/lib/health-articles';
+import {
+  dbHealthArticleToLocalized,
+  formatHealthArticleDate,
+  getStaticHealthArticle,
+  parseHealthArticleBody,
+} from '@/lib/health-articles';
 import { JsonLd } from '@/components/seo/json-ld';
 
 type SourceReference = { title: string; url: string };
@@ -42,6 +47,40 @@ type ArticleView = {
 };
 
 async function getArticle(slug: string, locale: 'ar' | 'en'): Promise<ArticleView | null> {
+  // Admin-managed articles in the database take precedence over the bundled
+  // editorial seed so edits made in the admin panel are reflected immediately.
+  const article = await prisma.healthArticle
+    .findFirst({
+      where: { slug, locale, status: 'PUBLISHED' },
+      include: { author: { select: { name: true } } },
+    })
+    .catch(() => null);
+
+  if (article) {
+    const localized = dbHealthArticleToLocalized(article);
+    const parsed = parseHealthArticleBody(article.body);
+    const image = article.coverImageUrl || null;
+    return {
+      slug: article.slug,
+      title: article.title,
+      summary: article.summary,
+      category: article.category,
+      publishedAt: article.publishedAt,
+      updatedAt: article.updatedAt,
+      authorName: article.author.name,
+      image,
+      imageAlt: image ? localized.imageAlt : null,
+      intro: parsed.paragraphs.length > 0 && parsed.sections.length > 0 ? parsed.paragraphs.join('\n\n') : null,
+      readMinutes: localized.readMinutes,
+      sections: parsed.sections,
+      paragraphs: parsed.sections.length > 0 ? [] : parsed.paragraphs,
+      keyPoints: localized.keyPoints,
+      seekCare: localized.seekCare,
+      sources: localized.sources,
+      isStatic: false,
+    };
+  }
+
   const staticArticle = getStaticHealthArticle(slug, locale);
   if (staticArticle) {
     return {
@@ -65,36 +104,7 @@ async function getArticle(slug: string, locale: 'ar' | 'en'): Promise<ArticleVie
     };
   }
 
-  const article = await prisma.healthArticle.findFirst({
-    where: { slug, locale, status: 'PUBLISHED' },
-    include: { author: { select: { name: true } } },
-  });
-  if (!article) return null;
-
-  return {
-    slug: article.slug,
-    title: article.title,
-    summary: article.summary,
-    category: article.category,
-    publishedAt: article.publishedAt,
-    updatedAt: article.updatedAt,
-    authorName: article.author.name,
-    image: null,
-    imageAlt: null,
-    intro: null,
-    readMinutes: null,
-    sections: [],
-    paragraphs: article.body
-      .split(/\n{2,}/)
-      .map((value) => value.trim())
-      .filter(Boolean),
-    keyPoints: [],
-    seekCare: [],
-    sources: Array.isArray(article.sourceReferences)
-      ? (article.sourceReferences as SourceReference[])
-      : [],
-    isStatic: false,
-  };
+  return null;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -107,7 +117,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description: article.summary,
     path: `/articles/${article.slug}`,
     type: 'article',
-    ...(article.isStatic && article.image
+    ...(article.image
       ? {
           image: article.image,
           imageWidth: 1400,
@@ -138,7 +148,9 @@ export default async function HealthArticlePage({ params }: { params: Promise<{ 
     inLanguage: ar ? 'ar' : 'en',
     datePublished: publishedIso,
     dateModified: updatedIso,
-    ...(article.image ? { image: [`${SITE_URL}${article.image}`] } : {}),
+    ...(article.image
+      ? { image: [article.image.startsWith('http') ? article.image : `${SITE_URL}${article.image}`] }
+      : {}),
     author: article.isStatic
       ? { '@type': 'Organization', name: ar ? 'نبض | NABD' : 'NABD', url: SITE_URL }
       : { '@type': 'Person', name: article.authorName ?? 'NABD' },
@@ -175,14 +187,23 @@ export default async function HealthArticlePage({ params }: { params: Promise<{ 
           <article className="mt-5 overflow-hidden rounded-[28px] border border-line bg-white shadow-card">
             {article.image ? (
               <div className="relative aspect-[16/9] w-full overflow-hidden bg-sand-100">
-                <Image
-                  src={article.image}
-                  alt={article.imageAlt ?? article.title}
-                  fill
-                  priority
-                  sizes="(max-width: 960px) 100vw, 912px"
-                  className="object-cover"
-                />
+                {/^https?:\/\//i.test(article.image) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={article.image}
+                    alt={article.imageAlt ?? article.title}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                ) : (
+                  <Image
+                    src={article.image}
+                    alt={article.imageAlt ?? article.title}
+                    fill
+                    priority
+                    sizes="(max-width: 960px) 100vw, 912px"
+                    className="object-cover"
+                  />
+                )}
                 <span className="absolute bottom-3 end-3 rounded-full bg-navy-950/70 px-2.5 py-1 text-[9px] font-bold text-white backdrop-blur">
                   {ar ? 'صورة توضيحية' : 'Illustrative image'}
                 </span>
@@ -235,11 +256,13 @@ export default async function HealthArticlePage({ params }: { params: Promise<{ 
                 </p>
               ) : null}
 
-              {article.sections.map((section) => (
-                <section key={section.heading} className="mt-8 first:mt-0">
-                  <h2 className="text-lg font-extrabold text-navy-950 sm:text-xl">{section.heading}</h2>
-                  {section.paragraphs.map((paragraph) => (
-                    <p key={paragraph} className="mt-3 text-sm leading-8 text-slate-700 sm:text-[15px]">
+              {article.sections.map((section, sectionIndex) => (
+                <section key={`${section.heading}-${sectionIndex}`} className="mt-8 first:mt-0">
+                  {section.heading ? (
+                    <h2 className="text-lg font-extrabold text-navy-950 sm:text-xl">{section.heading}</h2>
+                  ) : null}
+                  {section.paragraphs.map((paragraph, paragraphIndex) => (
+                    <p key={paragraphIndex} className="mt-3 text-sm leading-8 text-slate-700 sm:text-[15px]">
                       {paragraph}
                     </p>
                   ))}

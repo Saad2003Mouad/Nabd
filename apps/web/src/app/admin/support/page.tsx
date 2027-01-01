@@ -1,5 +1,6 @@
 import { LifeBuoy } from 'lucide-react';
 import { prisma } from '@nabd/db';
+import { hasPlatformPermission } from '@nabd/auth';
 import { formatDateInZone } from '@nabd/core';
 import { getLocale } from '@/lib/i18n';
 import { requireAdmin } from '@/lib/portal';
@@ -23,7 +24,7 @@ const priorityLabels: Record<string, { ar: string; en: string }> = {
 export default async function AdminSupportPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const admin = await requireAdmin('/admin/support');
+  const admin = await requireAdmin('/admin/support', 'support:manage');
   const tickets = await prisma.supportTicket.findMany({
     orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
     take: 100,
@@ -34,7 +35,7 @@ export default async function AdminSupportPage() {
       assignedTo: { select: { name: true } },
     },
   });
-  const canManage = ['SUPER_ADMIN', 'SUPPORT'].includes(admin.platformRole ?? '');
+  const canManage = hasPlatformPermission(admin, 'support:manage');
 
   return <div className="space-y-5">
     <PageHeader title={ar ? 'مركز الدعم' : 'Support center'} subtitle={ar ? 'طلبات الدعم المسجلة ومتابعة حالتها.' : 'Recorded support requests and their current status.'} />

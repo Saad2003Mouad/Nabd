@@ -30,7 +30,7 @@ const DOC_LABELS: Record<string, { ar: string; en: string }> = {
 export default async function OrgVerificationPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization, membership } = await requireOrg('/org/verification');
+  const { organization, membership } = await requireOrg('/org/verification', 'settings:read');
 
   const [details, documents, audit, publishReadiness, approvedAvailability] = await Promise.all([
     prisma.organization.findUniqueOrThrow({

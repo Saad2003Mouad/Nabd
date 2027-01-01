@@ -17,7 +17,7 @@ const schema = z.object({
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const tenant = await getTenantContext(request, 'clinical:write');
+    const tenant = await getTenantContext(request, 'labs:write');
     const { id } = await params;
     const input = schema.parse(await readJson(request));
     if (!input.status && !input.results?.length) return fail(422, 'EMPTY_UPDATE', 'أدخل نتيجة أو حالة جديدة');

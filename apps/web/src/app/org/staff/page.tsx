@@ -1,30 +1,16 @@
-import { Building2, Mail, ShieldCheck, Stethoscope, UserCog, Users } from 'lucide-react';
+import { Building2, Mail, Stethoscope } from 'lucide-react';
 import { prisma } from '@nabd/db';
-import { listOrganizationStaff } from '@nabd/core';
-import { formatDate } from '@/lib/format';
 import { getLocale } from '@/lib/i18n';
 import { requireOrg } from '@/lib/portal';
-import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from '@/components/portal/ui';
-
-const ROLE_LABELS: Record<string, { ar: string; en: string }> = {
-  ORG_OWNER: { ar: 'مالك المؤسسة', en: 'Organization owner' },
-  ORG_ADMIN: { ar: 'مدير المؤسسة', en: 'Organization admin' },
-  DOCTOR: { ar: 'طبيب', en: 'Doctor' },
-  RECEPTIONIST: { ar: 'استقبال', en: 'Receptionist' },
-  NURSE: { ar: 'تمريض', en: 'Nurse' },
-  ACCOUNTANT: { ar: 'محاسب', en: 'Accountant' },
-  LAB_TECH: { ar: 'فني مختبر', en: 'Lab technician' },
-  RADIOLOGIST: { ar: 'أخصائي أشعة', en: 'Radiologist' },
-  PHARMACIST: { ar: 'صيدلي', en: 'Pharmacist' },
-};
+import { EmptyState, PageHeader, Panel, StatusBadge } from '@/components/portal/ui';
+import { OrgStaffManager } from '@/components/portal/org-staff-manager';
 
 export default async function OrgStaffPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/staff');
+  const { organization } = await requireOrg('/org/staff', 'staff:read');
 
-  const [staff, doctors, branches] = await Promise.all([
-    listOrganizationStaff(organization.id),
+  const [doctors, branches] = await Promise.all([
     prisma.doctorOrganization.findMany({
       where: { organizationId: organization.id, status: 'ACTIVE' },
       orderBy: { createdAt: 'asc' },
@@ -36,22 +22,14 @@ export default async function OrgStaffPage() {
     prisma.organizationBranch.count({ where: { organizationId: organization.id, isActive: true } }),
   ]);
 
-  const active = staff.filter((item) => item.status === 'ACTIVE').length;
-  const invited = staff.filter((item) => item.status === 'INVITED').length;
-
   return (
     <div className="space-y-5">
       <PageHeader
         title={ar ? 'فريق المؤسسة' : 'Organization team'}
-        subtitle={ar ? 'الأعضاء والصلاحيات والأطباء المرتبطون بكل فرع.' : 'Members, permissions, and the doctors linked to each branch.'}
+        subtitle={ar ? 'إدارة الأعضاء والدعوات والأدوار والصلاحيات ضمن سقف تفويضك.' : 'Manage members, invitations, roles, and permissions within your delegation authority.'}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label={ar ? 'موظف نشط' : 'Active staff'} value={active} tone="emerald" icon={<Users className="h-4 w-4" />} />
-        <StatCard label={ar ? 'دعوات معلقة' : 'Pending invites'} value={invited} tone={invited ? 'amber' : 'slate'} icon={<UserCog className="h-4 w-4" />} />
-        <StatCard label={ar ? 'أطباء' : 'Doctors'} value={doctors.length} tone="blue" icon={<Stethoscope className="h-4 w-4" />} />
-        <StatCard label={ar ? 'فروع' : 'Branches'} value={branches} tone="violet" icon={<Building2 className="h-4 w-4" />} />
-      </div>
+      <OrgStaffManager locale={locale} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title={ar ? `الأطباء (${doctors.length})` : `Doctors (${doctors.length})`}>
@@ -77,40 +55,12 @@ export default async function OrgStaffPage() {
           ) : <EmptyState icon={<Stethoscope className="h-5 w-5" />} title={ar ? 'لا أطباء مرتبطون' : 'No linked doctors'} />}
         </Panel>
 
-        <Panel title={ar ? `الأعضاء (${staff.length})` : `Members (${staff.length})`}>
-          {staff.length ? (
-            <div className="space-y-2">
-              {staff.map((member) => (
-                <div key={member.id} className="rounded-xl border border-slate-100 p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-[11px] font-bold text-navy-900">{member.user.name}</p>
-                      <p className="mt-0.5 text-[9px] text-slate-500">{member.title ?? member.user.email}</p>
-                    </div>
-                    <StatusBadge status={member.status} locale={locale} />
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {member.roles.map((role) => (
-                      <span key={role.role.key} className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[8px] font-bold text-blue-700">
-                        <ShieldCheck className="h-2.5 w-2.5" />{ROLE_LABELS[role.role.key]?.[locale] ?? role.role.name}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="mt-1.5 text-[8px] text-slate-400">
-                    {member.joinedAt ? `${ar ? 'انضم' : 'Joined'} ${formatDate(member.joinedAt, locale)}` : member.invitedAt ? `${ar ? 'دُعي' : 'Invited'} ${formatDate(member.invitedAt, locale)}` : ''}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : <EmptyState icon={<Users className="h-5 w-5" />} title={ar ? 'لا أعضاء' : 'No members'} />}
+        <Panel title={ar ? 'الفروع' : 'Branches'}>
+          <p className="text-3xl font-extrabold text-navy-900">{branches}</p>
+          <p className="mt-1 text-[10px] text-slate-500">
+            {ar ? 'فرع نشط مسجل لهذه المؤسسة.' : 'active branches registered for this organization.'}
+          </p>
         </Panel>
-      </div>
-
-      <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[10px] leading-5 text-slate-500">
-        <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-500" />
-        {ar
-          ? 'إدارة الفريق تعرض الأعضاء الحقيقيين والصلاحيات الممنوحة. إضافة عضو جديد تتطلب حسابًا مسجلًا ودعوة مقبولة، ولا تُنشأ كلمات مرور تلقائيًا.'
-          : 'Team management shows real members and granted permissions. Adding a member requires an existing account and an accepted invitation; no passwords are generated automatically.'}
       </div>
     </div>
   );

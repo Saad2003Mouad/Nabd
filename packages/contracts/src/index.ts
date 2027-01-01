@@ -276,3 +276,5 @@ export type SessionUser = {
     permissions: string[];
   }>;
 };
+
+export * from './permissions';

@@ -32,30 +32,29 @@ export function PageHero({
   const Chevron = ar ? ChevronLeft : ChevronRight;
 
   return (
-    <section className={cn('relative', className)}>
+    <section className={cn('relative isolate', className)}>
       {/* Soft accents live inside their own clipped layer so the section itself
           stays open at the bottom and merges into the next one. */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
         <div className="absolute -start-32 -top-40 h-[460px] w-[460px] rounded-full bg-blue-300/20 blur-[100px] animate-aurora" />
         <div className="absolute -end-24 top-6 h-[360px] w-[360px] rounded-full bg-red-300/10 blur-[100px] animate-float-slow" />
       </div>
 
-      {/* The full brand mark spans the boundary with the next section: its top
-          sits in the hero, its bottom flows into the section below, and it is
-          never clipped by the hero's edge. Kept behind all page content. */}
+      {/* Full brand watermark kept inside the hero bounds so it is never cut
+          by the following section, and lifted above the ambient background. */}
       <div
         className={cn(
-          'pointer-events-none absolute bottom-[-118px] -z-10 hidden opacity-[0.07] animate-pulse-soft lg:block',
-          aside ? 'left-1/2 h-[260px] w-[350px] -translate-x-1/2' : 'end-4 h-[250px] w-[336px] xl:end-10',
+          'pointer-events-none absolute top-1/2 z-0 hidden -translate-y-1/2 opacity-[0.06] lg:block',
+          aside ? 'left-1/2 h-[190px] w-[420px] -translate-x-1/2' : 'end-6 h-[190px] w-[420px] xl:end-12',
         )}
         aria-hidden
       >
-        <LogoMark sizes="350px" />
+        <LogoMark sizes="420px" />
       </div>
 
-      <div className="relative mx-auto max-w-[1360px] px-6 py-10 sm:py-14">
+      <div className="relative z-10 mx-auto max-w-[1360px] px-6 pb-10 pt-5 sm:pb-12 sm:pt-7">
         {breadcrumb?.length ? (
-          <nav aria-label={ar ? 'مسار التنقل' : 'Breadcrumb'} className="mb-6 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-slate-400">
+          <nav aria-label={ar ? 'مسار التنقل' : 'Breadcrumb'} className="mb-4 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-slate-400">
             <Link href="/" className="transition hover:text-navy-900">
               {ar ? 'الرئيسية' : 'Home'}
             </Link>

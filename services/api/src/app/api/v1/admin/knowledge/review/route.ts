@@ -1,6 +1,6 @@
 import { prisma } from '@nabd/db';
 import { z } from 'zod';
-import { requirePlatformAdmin } from '@nabd/auth';
+import { requirePlatformPermission } from '@nabd/auth';
 import {
   KnowledgeReviewError,
   SUPPORTED_REVIEW_ENTITY_TYPES,
@@ -22,8 +22,6 @@ import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
  * user. Nothing here auto-approves; every decision is recorded in the
  * tamper-evident review history chain plus the platform audit log.
  */
-const REVIEWER_ROLES = new Set(['SUPER_ADMIN', 'COMPLIANCE']);
-
 const reviewSchema = z.object({
   entityType: z.string().min(1).max(80),
   entityId: z.string().min(1).max(120),
@@ -47,13 +45,6 @@ const PENDING_MODELS: Record<string, { model: string; label: string }> = {
   ClinicalEvidenceRecord: { model: 'clinicalEvidenceRecord', label: 'title' },
 };
 
-function authorizeReviewer(user: Awaited<ReturnType<typeof requirePlatformAdmin>>) {
-  if (!user.platformRole || !REVIEWER_ROLES.has(user.platformRole)) {
-    return fail(403, 'PERMISSION_DENIED', 'مراجعة المعرفة السريرية تتطلب صلاحية مشرف منصة أو امتثال');
-  }
-  return null;
-}
-
 function reviewError(error: unknown) {
   if (!(error instanceof KnowledgeReviewError)) return null;
   const status = error.code === 'ENTITY_NOT_FOUND' || error.code === 'EVIDENCE_NOT_FOUND' ? 404 : 422;
@@ -62,9 +53,7 @@ function reviewError(error: unknown) {
 
 export async function GET(request: Request) {
   try {
-    const user = await requirePlatformAdmin(request);
-    const denied = authorizeReviewer(user);
-    if (denied) return denied;
+    const user = await requirePlatformPermission(request, 'knowledge:review');
 
     const url = new URL(request.url);
     const entityType = url.searchParams.get('entityType')?.trim();
@@ -134,9 +123,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const user = await requirePlatformAdmin(request);
-    const denied = authorizeReviewer(user);
-    if (denied) return denied;
+    const user = await requirePlatformPermission(request, 'knowledge:review');
 
     const input = reviewSchema.parse(await readJson(request));
     if (!isKnowledgeEntityType(input.entityType)) {

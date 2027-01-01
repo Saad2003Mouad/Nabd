@@ -1,81 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import {
+  ORGANIZATION_ROLE_DEFAULTS,
+  ORGANIZATION_ROLE_LABELS,
+  PERMISSION_CATALOG,
+} from '@nabd/contracts';
 import { prisma, Prisma, type AffiliationStatus } from '@nabd/db';
 
 type DbClient = Prisma.TransactionClient;
-
-const ORG_PERMISSIONS = [
-  ['org:read', 'organization'],
-  ['org:write', 'organization'],
-  ['patients:read', 'patients'],
-  ['patients:write', 'patients'],
-  ['appointments:read', 'appointments'],
-  ['appointments:write', 'appointments'],
-  ['queue:read', 'queue'],
-  ['queue:write', 'queue'],
-  ['clinical:read', 'clinical'],
-  ['clinical:write', 'clinical'],
-  ['prescriptions:read', 'prescriptions'],
-  ['prescriptions:write', 'prescriptions'],
-  ['labs:read', 'labs'],
-  ['labs:write', 'labs'],
-  ['imaging:read', 'imaging'],
-  ['imaging:write', 'imaging'],
-  ['inventory:read', 'inventory'],
-  ['inventory:write', 'inventory'],
-  ['finance:read', 'finance'],
-  ['finance:write', 'finance'],
-  ['staff:read', 'staff'],
-  ['staff:write', 'staff'],
-  ['settings:read', 'settings'],
-  ['settings:write', 'settings'],
-  ['reports:read', 'reports'],
-  ['audit:read', 'audit'],
-  ['ads:read', 'ads'],
-  ['ads:write', 'ads'],
-] as const;
-
-const ALL_PERMISSION_KEYS = ORG_PERMISSIONS.map(([key]) => key);
-
-const ORG_ROLE_BLUEPRINTS: Array<{ key: string; name: string; grants: string[] }> = [
-  { key: 'ORG_OWNER', name: 'مالك المؤسسة', grants: [...ALL_PERMISSION_KEYS] },
-  {
-    key: 'ORG_ADMIN',
-    name: 'مدير المؤسسة',
-    grants: [
-      'org:read', 'org:write', 'patients:read', 'patients:write', 'appointments:read',
-      'appointments:write', 'queue:read', 'queue:write', 'clinical:read', 'inventory:read',
-      'inventory:write', 'finance:read', 'staff:read', 'staff:write', 'settings:read',
-      'settings:write', 'reports:read', 'audit:read', 'ads:read', 'ads:write',
-    ],
-  },
-  {
-    key: 'DOCTOR',
-    name: 'طبيب',
-    grants: [
-      'patients:read', 'appointments:read', 'appointments:write', 'queue:read', 'clinical:read',
-      'clinical:write', 'prescriptions:read', 'prescriptions:write', 'labs:read', 'labs:write',
-      'imaging:read', 'imaging:write', 'reports:read',
-    ],
-  },
-  {
-    key: 'RECEPTIONIST',
-    name: 'استقبال',
-    grants: [
-      'patients:read', 'patients:write', 'appointments:read', 'appointments:write', 'queue:read',
-      'queue:write', 'finance:read',
-    ],
-  },
-  {
-    key: 'NURSE',
-    name: 'ممرض',
-    grants: ['patients:read', 'appointments:read', 'queue:read', 'queue:write', 'clinical:read', 'clinical:write'],
-  },
-  {
-    key: 'ACCOUNTANT',
-    name: 'محاسب',
-    grants: ['finance:read', 'finance:write', 'reports:read', 'patients:read'],
-  },
-];
 
 const LIVE_AFFILIATION_STATUSES: AffiliationStatus[] = [
   'REQUESTED',
@@ -85,36 +16,64 @@ const LIVE_AFFILIATION_STATUSES: AffiliationStatus[] = [
   'SUSPENDED',
 ];
 
+/**
+ * Ensures the central permission catalog and the default organization roles
+ * exist for an organization. Grants are written explicitly; runtime checks read
+ * the RolePermission rows and never fall back to an in-memory wildcard map.
+ */
 export async function ensureOrganizationRoles(tx: DbClient, organizationId: string) {
-  for (const [key, module] of ORG_PERMISSIONS) {
+  for (const permission of PERMISSION_CATALOG) {
     await tx.permission.upsert({
-      where: { key },
-      update: { module },
-      create: { key, module },
+      where: { key: permission.key },
+      update: {
+        module: permission.module,
+        nameAr: permission.nameAr,
+        nameEn: permission.nameEn,
+        description: permission.description,
+        scope: permission.scope,
+        sensitivity: permission.sensitivity,
+        isActive: permission.isActive,
+      },
+      create: {
+        key: permission.key,
+        module: permission.module,
+        nameAr: permission.nameAr,
+        nameEn: permission.nameEn,
+        description: permission.description,
+        scope: permission.scope,
+        sensitivity: permission.sensitivity,
+        isActive: permission.isActive,
+      },
     });
   }
+
+  const activeKeys = new Set(
+    PERMISSION_CATALOG.filter((permission) => permission.isActive).map((permission) => permission.key),
+  );
   const permissions = await tx.permission.findMany({
-    where: { key: { in: [...ALL_PERMISSION_KEYS] } },
+    where: { key: { in: [...activeKeys] } },
     select: { id: true, key: true },
   });
   const permissionIdByKey = new Map(permissions.map((permission) => [permission.key, permission.id]));
 
-  for (const blueprint of ORG_ROLE_BLUEPRINTS) {
+  for (const [key, grants] of Object.entries(ORGANIZATION_ROLE_DEFAULTS)) {
+    const name = ORGANIZATION_ROLE_LABELS[key]?.ar ?? key;
     const existing = await tx.role.findFirst({
-      where: { organizationId, key: blueprint.key },
+      where: { organizationId, key },
       select: { id: true },
     });
     const role = existing
       ? await tx.role.update({
           where: { id: existing.id },
-          data: { name: blueprint.name, isSystem: true },
+          data: { name, isSystem: true },
         })
       : await tx.role.create({
-          data: { organizationId, key: blueprint.key, name: blueprint.name, isSystem: true },
+          data: { organizationId, key, name, isSystem: true },
         });
     await tx.rolePermission.deleteMany({ where: { roleId: role.id } });
-    const permissionRows = blueprint.grants
-      .map((key) => permissionIdByKey.get(key))
+    const permissionRows = grants
+      .filter((permissionKey) => activeKeys.has(permissionKey))
+      .map((permissionKey) => permissionIdByKey.get(permissionKey))
       .filter((id): id is string => Boolean(id));
     if (permissionRows.length) {
       await tx.rolePermission.createMany({

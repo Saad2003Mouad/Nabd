@@ -1,5 +1,5 @@
 import { prisma } from '@nabd/db';
-import { requirePlatformAdmin } from '@nabd/auth';
+import { requirePlatformPermission } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { z } from 'zod';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
@@ -12,8 +12,7 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    if (admin.platformRole !== 'SUPER_ADMIN') return fail(403, 'PERMISSION_DENIED', 'إرسال الإشعارات يتطلب صلاحية مالك المنصة');
+    const admin = await requirePlatformPermission(request, 'notifications:manage');
     const input = schema.parse(await readJson(request));
     const campaign = await prisma.notificationCampaign.create({
       data: { ...input, channels: ['IN_APP'], status: 'DRAFT', createdById: admin.id },

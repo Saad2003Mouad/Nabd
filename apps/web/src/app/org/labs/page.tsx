@@ -10,7 +10,7 @@ import { EmptyState, PageHeader, Panel, StatusBadge } from '@/components/portal/
 export default async function OrganizationLabsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization, membership } = await requireOrg('/org/labs');
+  const { organization, membership } = await requireOrg('/org/labs', 'labs:read');
   const orders = await prisma.labOrder.findMany({
     where: { organizationId: organization.id }, orderBy: [{ status: 'asc' }, { orderedAt: 'desc' }], take: 100,
     select: {

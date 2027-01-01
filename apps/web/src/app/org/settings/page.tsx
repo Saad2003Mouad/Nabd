@@ -3,9 +3,9 @@ import {
   CheckCircle2,
   KeyRound,
   Lock,
+  Info,
   PlugZap,
   ShieldCheck,
-  Sparkles,
   Users,
 } from 'lucide-react';
 import { prisma } from '@nabd/db';
@@ -17,7 +17,7 @@ import { InfoRow, PageHeader, Panel, StatusBadge } from '@/components/portal/ui'
 export default async function OrgSettingsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { user, organization, membership } = await requireOrg('/org/settings');
+  const { user, organization, membership } = await requireOrg('/org/settings', 'settings:read');
 
   const [details, subscription, branches, staff, sessions] = await Promise.all([
     prisma.organization.findUniqueOrThrow({
@@ -149,7 +149,7 @@ export default async function OrgSettingsPage() {
           </Panel>
 
           <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[9px] leading-5 text-amber-900">
-            <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {ar ? 'التخزين المشفر والمساعد السريري غير مفعّلين بعد.' : 'Encrypted storage and the clinical scribe are not enabled yet.'}
           </div>
 

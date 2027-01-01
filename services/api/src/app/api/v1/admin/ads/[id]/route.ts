@@ -1,6 +1,6 @@
 import { prisma, type Prisma } from '@nabd/db';
 import { z } from 'zod';
-import { requirePlatformAdmin } from '@nabd/auth';
+import { requirePlatformPermission } from '@nabd/auth';
 import { writeAudit } from '@nabd/core';
 import { clientIp, fail, handleError, ok, readJson } from '@/lib/http';
 
@@ -16,7 +16,7 @@ const editableSchema = z.object({
 
 const schema = editableSchema
   .extend({
-    status: z.enum(['ACTIVE', 'PAUSED', 'REJECTED', 'ENDED']).optional(),
+    status: z.enum(['PENDING_REVIEW', 'ACTIVE', 'PAUSED', 'REJECTED', 'ENDED']).optional(),
     note: z.string().trim().max(1000).optional(),
   })
   .refine((input) => Object.keys(input).some((key) => key !== 'note'), {
@@ -36,10 +36,7 @@ function targetingWithCity(targeting: unknown, city: string | null | undefined) 
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    if (admin.platformRole !== 'SUPER_ADMIN') {
-      return fail(403, 'PERMISSION_DENIED', 'إدارة الإعلانات تتطلب صلاحية مشرف المنصة');
-    }
+    const admin = await requirePlatformPermission(request, 'ads:manage');
     const { id } = await params;
     const input = schema.parse(await readJson(request));
 
@@ -63,6 +60,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       },
     });
     if (!campaign) return fail(404, 'NOT_FOUND', 'الحملة غير موجودة');
+    if (input.status === 'PENDING_REVIEW' && campaign.status !== 'DRAFT') {
+      return fail(409, 'INVALID_TRANSITION', 'لا يمكن إرسال الحملة للمراجعة إلا من حالة المسودة.');
+    }
     if (input.status === 'REJECTED' && !input.note) {
       return fail(422, 'NOTE_REQUIRED', 'سبب الرفض مطلوب');
     }
@@ -148,10 +148,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    if (admin.platformRole !== 'SUPER_ADMIN') {
-      return fail(403, 'PERMISSION_DENIED', 'حذف الإعلانات يتطلب صلاحية مشرف المنصة');
-    }
+    const admin = await requirePlatformPermission(request, 'ads:manage');
     const { id } = await params;
 
     const campaign = await prisma.adCampaign.findUnique({

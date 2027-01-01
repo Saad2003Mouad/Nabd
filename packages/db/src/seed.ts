@@ -1,6 +1,13 @@
 import { createHmac } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import {
+  ORGANIZATION_ROLE_DEFAULTS,
+  ORGANIZATION_ROLE_LABELS,
+  PERMISSION_CATALOG,
+  PLATFORM_ROLE_DEFAULTS,
+  PLATFORM_ROLE_LABELS,
+} from '@nabd/contracts';
 
 const prisma = new PrismaClient();
 
@@ -83,81 +90,81 @@ async function seedPlatformSettings() {
   console.log(`✓ Platform settings: ${settings.length}`);
 }
 
-async function seedPermissionsAndRoles(organizationId: string) {
-  const permissions = [
-    ['org:read', 'organization'], ['org:write', 'organization'],
-    ['patients:read', 'patients'], ['patients:write', 'patients'],
-    ['appointments:read', 'appointments'], ['appointments:write', 'appointments'],
-    ['queue:read', 'queue'], ['queue:write', 'queue'],
-    ['clinical:read', 'clinical'], ['clinical:write', 'clinical'],
-    ['prescriptions:read', 'prescriptions'], ['prescriptions:write', 'prescriptions'],
-    ['labs:read', 'labs'], ['labs:write', 'labs'],
-    ['imaging:read', 'imaging'], ['imaging:write', 'imaging'],
-    ['inventory:read', 'inventory'], ['inventory:write', 'inventory'],
-    ['finance:read', 'finance'], ['finance:write', 'finance'],
-    ['staff:read', 'staff'], ['staff:write', 'staff'],
-    ['settings:read', 'settings'], ['settings:write', 'settings'],
-    ['reports:read', 'reports'],
-    ['audit:read', 'audit'],
-    ['ads:read', 'ads'], ['ads:write', 'ads'],
-  ] as const;
-
-  for (const [key, module] of permissions) {
+export async function seedCatalogsAndRoles(organizationId: string | null) {
+  for (const permission of PERMISSION_CATALOG) {
     await prisma.permission.upsert({
-      where: { key },
-      update: { module },
-      create: { key, module },
+      where: { key: permission.key },
+      update: {
+        module: permission.module,
+        nameAr: permission.nameAr,
+        nameEn: permission.nameEn,
+        description: permission.description,
+        scope: permission.scope,
+        sensitivity: permission.sensitivity,
+        isActive: permission.isActive,
+      },
+      create: {
+        key: permission.key,
+        module: permission.module,
+        nameAr: permission.nameAr,
+        nameEn: permission.nameEn,
+        description: permission.description,
+        scope: permission.scope,
+        sensitivity: permission.sensitivity,
+        isActive: permission.isActive,
+      },
     });
   }
 
-  const roles: Array<{ key: string; name: string; grants: string[] }> = [
-    { key: 'ORG_OWNER', name: 'مالك المؤسسة', grants: permissions.map(([key]) => key) },
-    {
-      key: 'ORG_ADMIN', name: 'مدير المؤسسة',
-      grants: ['org:read', 'org:write', 'patients:read', 'patients:write', 'appointments:read', 'appointments:write', 'queue:read', 'queue:write', 'clinical:read', 'inventory:read', 'inventory:write', 'finance:read', 'staff:read', 'staff:write', 'settings:read', 'settings:write', 'reports:read', 'audit:read', 'ads:read', 'ads:write'],
-    },
-    {
-      key: 'DOCTOR', name: 'طبيب',
-      grants: ['patients:read', 'appointments:read', 'appointments:write', 'queue:read', 'clinical:read', 'clinical:write', 'prescriptions:read', 'prescriptions:write', 'labs:read', 'labs:write', 'imaging:read', 'imaging:write', 'reports:read'],
-    },
-    {
-      key: 'RECEPTIONIST', name: 'استقبال',
-      grants: ['patients:read', 'patients:write', 'appointments:read', 'appointments:write', 'queue:read', 'queue:write', 'finance:read'],
-    },
-    { key: 'NURSE', name: 'ممرض', grants: ['patients:read', 'appointments:read', 'queue:read', 'queue:write', 'clinical:read', 'clinical:write'] },
-    { key: 'ACCOUNTANT', name: 'محاسب', grants: ['finance:read', 'finance:write', 'reports:read', 'patients:read'] },
-  ];
+  const activeKeys = new Set(PERMISSION_CATALOG.filter((permission) => permission.isActive).map((permission) => permission.key));
 
-  for (const role of roles) {
-    const existing = await prisma.role.findFirst({ where: { organizationId, key: role.key } });
+  async function grantRole(role: { key: string; name: string }, grants: readonly string[], scope: 'organization' | 'platform') {
+    const existing = await prisma.role.findFirst({
+      where: { organizationId: scope === 'platform' ? null : organizationId, key: role.key },
+      select: { id: true },
+    });
     const row = existing
-      ? await prisma.role.update({ where: { id: existing.id }, data: { name: role.name } })
-      : await prisma.role.create({ data: { organizationId, key: role.key, name: role.name, isSystem: true } });
-    const permissionRows = await prisma.permission.findMany({ where: { key: { in: role.grants } }, select: { id: true } });
+      ? await prisma.role.update({
+          where: { id: existing.id },
+          data: { name: role.name, isSystem: true },
+        })
+      : await prisma.role.create({
+          data: {
+            ...(scope === 'organization' && organizationId ? { organizationId } : {}),
+            key: role.key,
+            name: role.name,
+            isSystem: true,
+          },
+        });
+    const permissionRows = await prisma.permission.findMany({
+      where: { key: { in: [...grants].filter((key) => activeKeys.has(key)) } },
+      select: { id: true },
+    });
     await prisma.rolePermission.deleteMany({ where: { roleId: row.id } });
     if (permissionRows.length) {
-      await prisma.rolePermission.createMany({ data: permissionRows.map((permission) => ({ roleId: row.id, permissionId: permission.id })) });
+      await prisma.rolePermission.createMany({
+        data: permissionRows.map((permission) => ({ roleId: row.id, permissionId: permission.id })),
+        skipDuplicates: true,
+      });
     }
   }
 
-  const platformRoles = [
-    { key: 'SUPER_ADMIN', name: 'مشرف المنصة', grants: permissions.map(([key]) => key) },
-    { key: 'SUPPORT', name: 'الدعم', grants: ['org:read', 'patients:read', 'appointments:read', 'audit:read'] },
-    { key: 'COMPLIANCE', name: 'الامتثال', grants: ['org:read', 'clinical:read', 'audit:read', 'staff:read'] },
-    { key: 'FINANCE', name: 'المالية', grants: ['finance:read', 'reports:read', 'audit:read'] },
-  ];
-  for (const role of platformRoles) {
-    const existing = await prisma.role.findFirst({ where: { organizationId: null, key: role.key } });
-    const row = existing
-      ? await prisma.role.update({ where: { id: existing.id }, data: { name: role.name } })
-      : await prisma.role.create({ data: { key: role.key, name: role.name, isSystem: true } });
-    const permissionRows = await prisma.permission.findMany({ where: { key: { in: role.grants } }, select: { id: true } });
-    await prisma.rolePermission.deleteMany({ where: { roleId: row.id } });
-    if (permissionRows.length) {
-      await prisma.rolePermission.createMany({ data: permissionRows.map((permission) => ({ roleId: row.id, permissionId: permission.id })) });
+  if (organizationId) {
+    for (const [key, grants] of Object.entries(ORGANIZATION_ROLE_DEFAULTS)) {
+      const label = ORGANIZATION_ROLE_LABELS[key] ?? { ar: key, en: key };
+      await grantRole({ key, name: label.ar }, grants, 'organization');
     }
   }
-  console.log(`✓ Permissions: ${permissions.length}, roles: ${roles.length + platformRoles.length}`);
+
+  for (const [key, grants] of Object.entries(PLATFORM_ROLE_DEFAULTS)) {
+    const label = PLATFORM_ROLE_LABELS[key] ?? { ar: key, en: key };
+    await grantRole({ key, name: label.ar }, grants, 'platform');
+  }
+
+  const organizationRoleCount = organizationId ? Object.keys(ORGANIZATION_ROLE_DEFAULTS).length : 0;
+  console.log(
+    `✓ Permissions: ${PERMISSION_CATALOG.length}, roles: ${organizationRoleCount + Object.keys(PLATFORM_ROLE_DEFAULTS).length}`,
+  );
 }
 
 async function upsertUser(input: {
@@ -225,7 +232,7 @@ async function seedDemo() {
     },
   });
 
-  await seedPermissionsAndRoles(organization.id);
+  await seedCatalogsAndRoles(organization.id);
 
   const owner = await upsertUser({
     email: 'owner@nabd.test',
@@ -1107,6 +1114,8 @@ async function main() {
   console.log('Seeding NABD database…');
   await seedPlans();
   await seedPlatformSettings();
+  // Catalog and platform roles are required even when demo data is skipped.
+  await seedCatalogsAndRoles(null);
   if (SEED_DEMO) {
     await seedDemo();
   } else {

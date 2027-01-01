@@ -1,5 +1,6 @@
 import { BadgeCheck, Building2 } from 'lucide-react';
 import { prisma } from '@nabd/db';
+import { hasPlatformPermission } from '@nabd/auth';
 import { getLocale } from '@/lib/i18n';
 import { requireAdmin } from '@/lib/portal';
 import { AdminActions } from '@/components/portal/admin-action';
@@ -13,7 +14,7 @@ const statuses: Record<string, { ar: string; en: string }> = {
 export default async function AdminOrganizationsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const admin = await requireAdmin('/admin/organizations');
+  const admin = await requireAdmin('/admin/organizations', 'organizations:review');
   const [organizations, total, approved, pending] = await Promise.all([
     prisma.organization.findMany({ orderBy: { createdAt: 'desc' }, take: 100, select: {
       id: true, name: true, slug: true, type: true, status: true, city: true, currency: true, createdAt: true,
@@ -23,7 +24,7 @@ export default async function AdminOrganizationsPage() {
     prisma.organization.count({ where: { status: 'APPROVED' } }),
     prisma.organization.count({ where: { status: { in: ['SUBMITTED', 'UNDER_REVIEW', 'ADDITIONAL_INFO_REQUIRED'] } } }),
   ]);
-  const canReview = ['SUPER_ADMIN', 'COMPLIANCE'].includes(admin.platformRole ?? '');
+  const canReview = hasPlatformPermission(admin, 'organizations:review');
 
   return <div className="space-y-5">
     <PageHeader title={ar ? 'المؤسسات الصحية' : 'Healthcare organizations'} subtitle={ar ? 'بيانات المؤسسات وفروعها وعضوياتها المسجلة. إجراءات الاعتماد تُسجّل في سجل التدقيق.' : 'Recorded organizations, branches, and memberships. Verification actions are written to the audit trail.'} />

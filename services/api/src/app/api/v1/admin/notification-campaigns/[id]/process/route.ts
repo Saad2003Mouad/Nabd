@@ -1,13 +1,12 @@
 import { prisma } from '@nabd/db';
-import { requirePlatformAdmin } from '@nabd/auth';
+import { requirePlatformPermission } from '@nabd/auth';
 import { fail, handleError, ok } from '@/lib/http';
 
 const BATCH_SIZE = 250;
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const admin = await requirePlatformAdmin(request);
-    if (admin.platformRole !== 'SUPER_ADMIN') return fail(403, 'PERMISSION_DENIED', 'معالجة الحملات تتطلب صلاحية مالك المنصة');
+    const admin = await requirePlatformPermission(request, 'notifications:manage');
     const { id } = await params;
     const result = await prisma.$transaction(async (tx) => {
       const campaign = await tx.notificationCampaign.findUnique({ where: { id } });

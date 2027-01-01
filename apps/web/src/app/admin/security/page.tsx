@@ -10,7 +10,7 @@ import { MfaManager } from '@/components/portal/mfa-manager';
 export default async function AdminSecurityPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  await requireAdmin('/admin/security');
+  await requireAdmin('/admin/security', 'security:read');
   const now = new Date();
   const since = new Date(now.getTime() - 30 * 24 * 60 * 60_000);
   const [sessions, activeConsents, expiredConsents, mfaCount, securityEvents, platform] = await Promise.all([

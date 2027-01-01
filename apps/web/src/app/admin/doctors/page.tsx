@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { BadgeCheck, Search, Stethoscope } from 'lucide-react';
 import { prisma } from '@nabd/db';
+import { hasPlatformPermission } from '@nabd/auth';
 import { getLocale } from '@/lib/i18n';
 import { requireAdmin } from '@/lib/portal';
 import { AdminActions } from '@/components/portal/admin-action';
@@ -16,7 +17,7 @@ function first(value: string | string[] | undefined) { return Array.isArray(valu
 export default async function AdminDoctorsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const admin = await requireAdmin('/admin/doctors');
+  const admin = await requireAdmin('/admin/doctors', 'doctors:review');
   const params = await searchParams;
   const query = (first(params.q) ?? '').trim().slice(0, 100);
   const where = query ? { OR: [
@@ -35,7 +36,7 @@ export default async function AdminDoctorsPage({ searchParams }: { searchParams:
     prisma.doctorProfile.count({ where: { verificationStatus: 'VERIFIED' } }),
     prisma.doctorProfile.count({ where: { verificationStatus: { in: ['SUBMITTED', 'UNDER_REVIEW'] } } }),
   ]);
-  const canReview = ['SUPER_ADMIN', 'COMPLIANCE'].includes(admin.platformRole ?? '');
+  const canReview = hasPlatformPermission(admin, 'doctors:review');
 
   return <div className="space-y-5">
     <PageHeader title={ar ? 'الأطباء' : 'Doctors'} subtitle={ar ? 'ملفات الأطباء وارتباطاتهم المهنية المسجلة عبر المؤسسات والفروع.' : 'Doctor profiles and their recorded affiliations across organizations and branches.'} action={<Link href="/admin/verification?tab=doctors" className="inline-flex h-9 items-center gap-2 rounded-xl bg-navy-900 px-3 text-[10px] font-bold text-white"><BadgeCheck className="h-3.5 w-3.5" />{ar ? 'طلبات الاعتماد' : 'Verification queue'}</Link>} />

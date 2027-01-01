@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { Eye, Megaphone, MousePointerClick, Pencil, ShieldCheck } from 'lucide-react';
 import { prisma } from '@nabd/db';
+import { hasPlatformPermission } from '@nabd/auth';
 import { getLocale } from '@/lib/i18n';
 import { requireAdmin } from '@/lib/portal';
 import { AdminActions } from '@/components/portal/admin-action';
+import { AdminAdCreateForm, type AdvertiserOption } from '@/components/portal/admin-ad-create-form';
 import { EmptyState, PageHeader, Panel, StatCard } from '@/components/portal/ui';
 import { formatMoney } from '@/lib/format';
 
@@ -25,8 +27,8 @@ function cityOf(targeting: unknown) {
 export default async function AdminAdsPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const admin = await requireAdmin('/admin/ads');
-  const [campaigns, pending, active] = await Promise.all([
+  const admin = await requireAdmin('/admin/ads', 'ads:manage');
+  const [campaigns, pending, active, organizations, doctors] = await Promise.all([
     prisma.adCampaign.findMany({
       orderBy: { createdAt: 'desc' },
       take: 100,
@@ -48,8 +50,14 @@ export default async function AdminAdsPage() {
     }),
     prisma.adCampaign.count({ where: { status: 'PENDING_REVIEW' } }),
     prisma.adCampaign.count({ where: { status: 'ACTIVE' } }),
+    prisma.organization.findMany({ orderBy: { name: 'asc' }, take: 200, select: { id: true, name: true } }),
+    prisma.doctorProfile.findMany({ orderBy: { createdAt: 'desc' }, take: 200, select: { id: true, user: { select: { name: true } } } }),
   ]);
-  const canManage = admin.platformRole === 'SUPER_ADMIN';
+  const advertisers: AdvertiserOption[] = [
+    ...organizations.map((organization) => ({ organizationId: organization.id, doctorProfileId: null, label: `${organization.name} — ${ar ? 'مؤسسة' : 'Organization'}` })),
+    ...doctors.map((doctor) => ({ organizationId: null, doctorProfileId: doctor.id, label: `${doctor.user.name} — ${ar ? 'طبيب' : 'Doctor'}` })),
+  ];
+  const canManage = hasPlatformPermission(admin, 'ads:manage');
   const totalImpressions = campaigns.reduce((sum, campaign) => sum + campaign._count.impressions, 0);
   const totalClicks = campaigns.reduce((sum, campaign) => sum + campaign._count.clicks, 0);
   const dateFormat = locale === 'ar' ? 'ar' : 'en';
@@ -64,6 +72,7 @@ export default async function AdminAdsPage() {
             : 'Review the creative before approving a campaign. Campaigns and impression/click counts are recorded; health data must not be used for ad targeting.'
         }
       />
+      {canManage ? <AdminAdCreateForm locale={locale} advertisers={advertisers} /> : null}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={ar ? 'الحملات' : 'Campaigns'} value={campaigns.length} tone="blue" icon={<Megaphone className="h-4 w-4" />} />
         <StatCard label={ar ? 'بانتظار المراجعة' : 'Pending review'} value={pending} tone="amber" icon={<ShieldCheck className="h-4 w-4" />} />

@@ -27,7 +27,7 @@ export default async function AdminAuditPage({
 }) {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  await requireAdmin('/admin/audit');
+  await requireAdmin('/admin/audit', 'platform:audit');
 
   const params = await searchParams;
   const query = (first(params.q) ?? '').trim().slice(0, 100);

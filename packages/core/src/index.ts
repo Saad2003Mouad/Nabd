@@ -33,6 +33,8 @@ const MANDATORY_AUDIT_PREFIXES = [
   'ai.phi_consent',
   'auth.mfa',
   'admin.',
+  'staff.',
+  'permission.',
 ];
 
 export async function writeAudit(input: AuditInput) {

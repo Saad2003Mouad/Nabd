@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/portal/ui';
 export default async function OrgBranchesPage() {
   const locale = await getLocale();
   const ar = locale === 'ar';
-  const { organization } = await requireOrg('/org/branches');
+  const { organization } = await requireOrg('/org/branches', 'org:read');
 
   const branches = await prisma.organizationBranch.findMany({
     where: { organizationId: organization.id },
